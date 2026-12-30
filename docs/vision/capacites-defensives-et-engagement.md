@@ -98,16 +98,16 @@ Deux exigences :
 | --- | --- | --- |
 | Réseau et transport | TTL, MSS, fenêtre, ordre et options TCP, particularités IP/ICMP, dialecte SMB | Pile de l'hôte ou pile simulée, déclarée par profil (arbitrage en ADR) |
 | TLS | Versions, suites et leur ordre, extensions, courbes, ALPN, certificats (sujet, chaîne, dates, algorithme) ; JA3/JA4/JA4S | Profil TLS déclaratif, certificats générés par le leurre |
-| Protocole applicatif | Bannière et en-tête Server, ordre et casse des en-têtes, en-têtes par défaut, codes et pages d'erreur, redirections, cookies, compression, méthodes acceptées, comportement HTTP/1.0, HTTP/2 SETTINGS, 100-continue | Tables d'en-têtes ordonnées, gabarits de réponses et d'erreurs, réglages de connexion |
+| Protocole applicatif | Bannière et en-tête Server, ordre et casse des en-têtes, en-têtes par défaut, codes et pages d'erreur, réponses aux sondes génériques (méthode inconnue, chemin inexistant, protocole inattendu), redirections, cookies, compression, méthodes acceptées, comportement HTTP/1.0, HTTP/2 SETTINGS, 100-continue | Tables d'en-têtes ordonnées, gabarits de réponses et d'erreurs, réglages de connexion |
 | Ressources par défaut | Favicon (empreinte du fichier), robots.txt, pages d'index par défaut, chemins d'installation, fichiers statiques, versions exposées | Fichiers statiques synthétiques déclarés par la règle ou le profil |
 | Contenu applicatif | Formulaire de connexion, thème, langue, messages d'erreur, pied de page de version, numéro de build | Gabarits de pages et de messages |
 | Identité et hébergement | Noms d'hôtes, PTR, certificats, cohérence ASN/rôle (une imprimante n'est pas derrière un CDN) | Profil de déploiement du leurre |
-| Temps | Latence, gigue, keep-alive, entropie des identifiants de session | Budgets de latence et générateurs seedés |
+| Temps | Latence, gigue, keep-alive, entropie des identifiants de session | Budgets de latence bornés (vérifiés par intervalles) et générateurs seedés |
 
 ### 5.3 Qui porte quoi : la règle et le leurre
 
 - **La règle porte les marqueurs du produit** : bannière, en-têtes, pages d'erreur, ressources par défaut, chaînes de version du composant vulnérable. C'est ce que la CVE, l'avis et le correctif décrivent.
-- **Le leurre porte un profil d'empreinte complet** : pile réseau, TLS, serveur, modules, voisins, noms d'hôtes. Un même produit émulé sur plusieurs leurres peut présenter des empreintes différentes (sous-version, modules, thème, nom d'hôte) : une flotte clonée se repère.
+- **Le leurre porte un profil d'empreinte complet** : pile réseau, TLS, serveur, modules, voisins, noms d'hôtes. Les marqueurs du produit restent ceux de la version émulée ; varient les marqueurs d'environnement (nom d'hôte, certificat, thème, modules légitimes compatibles, latence) : une flotte uniforme se repère.
 - **Cohérence de bout en bout** : toutes les couches racontent la même histoire. Un contrôle croisé compare bannière, en-têtes, page d'erreur, certificat, favicon et dialecte TLS.
 
 ### 5.4 Déclaratif, comme le reste
@@ -117,6 +117,7 @@ Deux exigences :
 - Le catalogue de primitives d'empreinte est fermé : une règle n'expose que ce que le moteur sait servir, tout le reste est refusé par le schéma.
 - Aucune identité réelle usurpée : noms d'hôtes, domaines et certificats fictifs, jamais ceux d'une organisation existante.
 - Certificats et fichiers par défaut sont générés de façon déterministe et seedée (invariant 7).
+- Droits et marques : un fichier par défaut repris d'un produit réel (page d'erreur, favicon, image) n'entre pas dans le dépôt sans vérification de licence ; le gabarit est synthétisé. Quand l'empreinte dépend des octets exacts (favicon), soit l'écart est assumé et documenté, soit on atteint le hash cible par réglage d'un nonce sur un fichier synthétique, sans copier l'original (à arbitrer en ADR).
 
 ### 5.5 Tester l'empreinte
 
@@ -127,6 +128,7 @@ Mesurable, donc testé, avec la même taxonomie que le reste :
 - **ErrorPath** — méthode inconnue, chemin inexistant, en-tête malformé, TLS incomplet : page d'erreur cohérente avec le produit émulé ; aucune fuite de la pile réelle (pas de trace de debug, pas d'en-tête du framework).
 - **Boundaries** — tailles, nombre d'en-têtes, valeurs aux limites : l'empreinte reste stable et bornée.
 - **Anti-détection** — aucun marqueur connu de honeypot ; les leurres d'une même règle ne sont pas des clones.
+- **Outillage** — le gate automatique vérifie nos propres assertions sur les octets émis ; les sondes tierces (nmap, whatweb, httpx, nuclei) servent en campagnes de calibration en laboratoire, versions figées, jamais comme dépendance bloquante de la CI.
 - **Mutation ≥ 95 %** sur le moteur d'empreinte (négociation TLS, tables d'en-têtes, gabarits de pages d'erreur).
 - **Calibration** — captures de référence d'instances réelles en laboratoire isolé, jamais exposées ni committées ; seule la fixture inerte attendue entre dans le dépôt.
 
@@ -136,6 +138,7 @@ Mesurable, donc testé, avec la même taxonomie que le reste :
 - Chaque règle note son niveau d'empreinte couvert (surface automatisée, interaction manuelle, exploit complet) et ses écarts connus.
 - La télémétrie prime sur l'apparence (invariant 6) : un profil d'empreinte ne retarde jamais l'émission des événements.
 - Un attaquant qui creuse au-delà de ce que la règle couvre finira par voir l'écart : c'est le prix de l'absence de vraie vulnérabilité, et c'est documenté.
+- Le moteur ne doit pas être le maillon qui trahit : ordre des en-têtes, valeurs HTTP/2 SETTINGS ou ordre des suites TLS dépendent de la bibliothèque réseau ; l'ADR de stack doit imposer ce niveau de contrôle.
 
 ## 6. Engagement et canaris : collecter, retenir, détecter
 

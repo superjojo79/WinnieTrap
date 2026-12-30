@@ -40,7 +40,7 @@ Deux rôles d'agent, à ne pas confondre :
 15. **Crédibilité de l'engagement.** Le ralentissement (tarpit) et les leurres de données (canaris) respectent des budgets de temps et de ressources, restent cohérents avec le produit émulé, et ne dégradent jamais la disponibilité, la télémétrie ou l'isolation.
 16. **Fidélité des canaris.** Un canari ne contient jamais de donnée ni de secret réel. Son canal de rappel passe exclusivement par une infrastructure contrôlée et dédiée. Toute utilisation est journalisée, corrélée et ne peut être ni perdue ni noyée. Les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés par conception ou par liste d'exclusion documentée, jamais par suppression du signal. Un canari n'est jamais requis au fonctionnement d'un service.
 17. **Collecteurs entrants.** Un collecteur d'interactions entrantes reçoit, journalise et répond de façon inerte : il n'initie jamais de connexion vers l'attaquant, ne relaie pas, n'exécute ni ne désérialise ce qu'il reçoit. Il vit sur une infrastructure dédiée, en segment isolé, sans sortie Internet, avec des bornes de taille, de durée et de débit.
-18. **Fidélité d'empreinte.** Un leurre se présente avec une empreinte cohérente de bout en bout (pile réseau, TLS, protocole, bannières, pages d'erreur, ressources par défaut, timing) correspondant au produit, à la version et au rôle émulés. L'empreinte est déclarative et servie par les primitives du moteur : jamais une vraie version vulnérable ni un composant réel exposé, jamais de marqueur de honeypot, jamais deux leurres clones, jamais l'identité réelle d'une organisation. Les écarts de fidélité sont documentés et testés ; un leurre dont l'empreinte se trahit n'est pas livré.
+18. **Fidélité d'empreinte.** Un leurre se présente avec une empreinte cohérente de bout en bout (pile réseau, TLS, protocole, bannières, pages d'erreur, réponses par défaut, ressources par défaut, timing) correspondant au produit, à la version et au rôle émulés. L'empreinte est déclarée en données (règle et profil du leurre) et rendue par le moteur ou par la configuration de l'hôte : jamais une vraie version vulnérable ni un composant réel exposé, jamais de marqueur de honeypot, jamais l'identité réelle d'une organisation. Les marqueurs du produit restent identiques d'un leurre à l'autre ; les marqueurs d'environnement (nom d'hôte, certificat, thème, latence) varient. Les écarts de fidélité sont documentés et testés ; le gate refuse un profil incohérent entre ses couches ou non conforme aux sondes de référence.
 
 ## 3. Qualité : exigences bloquantes
 
@@ -52,14 +52,14 @@ Chaque règle embarque ses cas de test dans son paquet :
 - **ErrorPath** — entrées malformées, tronquées, mauvaise méthode ou version, encodage invalide, payload inconnu : réponse neutre, événement d'erreur, zéro effet de bord, zéro crash.
 - **Boundaries** — bornes de taille, de profondeur, encodages et normalisations (unicode, surlongueur, double encodage), fragmentation et chunking, timeouts, concurrence, quotas, valeurs aux limites ±1.
 - Pour chaque cas : les réponses **et** les événements attendus sont vérifiés.
-- **Empreinte** — réponses de reconnaissance conformes au profil (bannière, en-têtes, pages d'erreur, TLS, ressources par défaut) et cohérence croisée des couches ; aucune fuite de la pile réelle.
+- **Empreinte** (vérifiée dans les trois cas) — réponses de reconnaissance conformes au profil (bannière, en-têtes, pages d'erreur, TLS, ressources par défaut), cohérence croisée des couches, aucune fuite de la pile réelle.
 - Pour les règles dotées d'un profil d'engagement : le tarpit respecte ses budgets, reste dans les bornes de latence et ne retarde jamais l'émission des événements.
 
 ### 3.2 Tests d'intégration
 
 - Leurre réel, socket réel, protocole réel, de la requête jusqu'à l'événement reçu par le sink de test.
 - Conditions dégradées incluses : sink indisponible, file d'attente, pas de perte silencieuse.
-- Chaque leurre est confronté à des sondes réelles (nmap -sV, whatweb, httpx, openssl s_client, curl) : les réponses observées correspondent au profil d'empreinte déclaré.
+- En campagne d'intégration dédiée ou en laboratoire, chaque leurre est confronté à des sondes réelles (nmap -sV, whatweb, httpx, openssl s_client, curl), versions figées : les réponses observées correspondent au profil d'empreinte déclaré.
 
 ### 3.3 Tests de mutation
 
@@ -140,7 +140,7 @@ Un paquet de règle contient au minimum :
 - **Engagement (optionnel)** — profil de ralentissement, profondeur de la comédie, budgets temps et ressources, canaris embarqués.
 - **Sûreté** — limites, interdictions, signaux ignorés.
 - **Tests** — cas HappyPath, ErrorPath, Boundaries, empreinte et fixtures inertes.
-- **Documentation** — sources, notes de fidélité, écarts connus.
+- **Documentation** — sources, notes de fidélité (dont niveau d'empreinte couvert : surface automatisée, interaction manuelle, exploit complet), écarts connus.
 
 Règles de forme :
 

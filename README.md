@@ -128,7 +128,7 @@ La réflexion détaillée, le catalogue d'actions par environnement, les garde-f
 - Comportement fail-closed : une entrée inattendue ou une erreur interne donne une réponse neutre et un événement d'erreur, jamais un crash ni une fuite.
 - Tests des canaris : un déclenchement produit le rappel et l'événement attendus ; le canal de rappel n'accepte que l'infrastructure contrôlée ; les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés et testés ; rotation et retrait vérifiés.
 - Tests des collecteurs entrants : protocoles réels, capture complète et corrélée, entrées malformées ou surdimensionnées refusées, aucune sortie réseau, aucun relais, aucune désérialisation, quotas respectés.
-- Tests d'empreinte : chaque leurre oppose aux sondes de reconnaissance (nmap -sV, whatweb, httpx, nuclei, openssl s_client, curl) les marques attendues de son profil ; cohérence croisée des couches (bannière, en-têtes, page d'erreur, TLS, favicon) ; aucun marqueur de honeypot ; pas deux leurres clones ; mutation ≥ 95 % sur le moteur d'empreinte.
+- Tests d'empreinte : chaque leurre oppose aux sondes de reconnaissance (nmap -sV, whatweb, httpx, nuclei, openssl s_client, curl ; versions figées, en laboratoire) les marques attendues de son profil ; cohérence croisée des couches (bannière, en-têtes, page d'erreur, TLS, favicon) ; aucun marqueur de honeypot ; pas deux leurres clones ; mutation ≥ 95 % sur le moteur d'empreinte.
 
 ### Chaîne d'approvisionnement
 
