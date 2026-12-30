@@ -8,7 +8,7 @@
 
 WinnieTrap (clin d'œil au pot de miel de Winnie) est un pot de miel (honeypot) conçu pour tromper un attaquant en émulant le comportement défaillant de vulnérabilités connues (CVE).
 
-Là où un honeypot classique expose un service réel ou un leurre statique, WinnieTrap interprète des règles pour reproduire le comportement fautif d'un composant vulnérable — y compris dans sa dimension interactive — assez fidèlement et assez longtemps pour que l'attaquant révèle ses outils, ses techniques, ses intentions et sa chaîne d'exploitation.
+Là où un honeypot classique expose un service réel ou un leurre statique, WinnieTrap interprète des règles pour reproduire le comportement fautif d'un composant vulnérable — empreinte comprise (bannière, en-têtes, pages d'erreur, TLS, ressources par défaut) — y compris dans sa dimension interactive, assez fidèlement et assez longtemps pour que l'attaquant révèle ses outils, ses techniques, ses intentions et sa chaîne d'exploitation.
 
 WinnieTrap va plus loin : à partir de ce qu'il observe, il peut **déclencher des mesures défensives ciblées** pour couper les voies d'attaque dans les environnements Windows, Entra ID et Azure, sur Linux via Wazuh et, optionnellement, sur Fortinet. Et chaque attaque contre WinnieTrap doit **coûter cher à l'attaquant** : maximum d'informations recueillies sur lui, maximum de temps perdu, de manière crédible.
 
@@ -16,7 +16,7 @@ La détection ne s'arrête pas aux leurres : des canaris (honeytokens) peuvent �
 
 Objectifs, par ordre de priorité :
 
-1. **Tromper** — donner à l'attaquant une cible crédible et exploitable en apparence.
+1. **Tromper** — donner à l'attaquant une cible crédible et exploitable en apparence : comportement fautif et empreinte cohérente du produit émulé.
 2. **Observer** — journaliser chaque interaction et collecter un maximum d'informations sur l'attaquant (infrastructure, outils, payloads, techniques, intentions) sans jamais exécuter son code.
 3. **Retenir** — lui faire perdre un maximum de temps de manière crédible (tarpit borné, fausses pistes cohérentes, canaris), sans épuiser nos ressources.
 4. **Restituer** — fournir des événements normalisés exploitables par un SIEM, et des captures brutes inertes pour l'analyse.
@@ -73,6 +73,7 @@ Objectifs, par ordre de priorité :
 | Règle | Artefact de données versionné décrivant comment émuler un comportement vulnérable et quoi capturer. Interprété par le moteur, jamais compilé en code exécutable arbitraire. |
 | Paquet de règle | La règle, ses fixtures, ses tests et sa documentation. C'est l'unité de publication et de versionnement. |
 | Leurre (decoy) | Instance exposée d'une règle : un service en apparence vulnérable, déployé sur un réseau et un port. |
+| Profil d'empreinte (fingerprint) | Description déclarative de l'apparence d'un leurre couche par couche : pile réseau, TLS, protocole, bannière, en-têtes, pages d'erreur, ressources par défaut, timing. Cohérente avec le produit et la version émulés ; jamais une vraie version vulnérable, jamais un marqueur de honeypot. |
 | Moteur | Interprète les règles, sert les leurres, applique les limites de sûreté et émet la télémétrie. |
 | Skill | Savoir-faire empaqueté (procédure, schéma, exemples, checklists) mis à disposition de l'agent générateur de règles. |
 | Agent générateur de règles | Agent qui transforme une CVE en règle candidate, avec ses tests, via le skill et le gate qualité. |
@@ -93,6 +94,7 @@ Objectifs, par ordre de priorité :
 - **Identité et provenance** — identifiant stable, CVE(s), produit et versions vulnérables/corrigées, sources, auteur (humain ou agent), version, licence.
 - **Surface émulée** — protocole, points d'entrée, méthode/route/commande, conditions de déclenchement.
 - **Comportement fautif** — réponses et machine à états qui donnent à l'attaquant l'illusion que l'exploitation réussit (contenu de fichier fictif, session forgée, résultat de requête factice...).
+- **Empreinte** — marqueurs de reconnaissance du produit et de la version émulés : bannière, en-têtes, pages d'erreur, ressources par défaut, TLS ; complétés par le profil d'empreinte du leurre.
 - **Capture** — ce qu'il faut observer et conserver : en-têtes, identifiants tentés, payloads décodés, commandes, empreintes d'outils...
 - **Télémétrie** — événements émis, champs, sévérité, mapping ATT&CK.
 - **Engagement (optionnel)** — profil de ralentissement crédible, profondeur de la comédie, budgets, canaris embarqués.
@@ -112,8 +114,9 @@ WinnieTrap détecte et coupe les voies d'attaque à partir de ce qu'il observe s
 - **Garde-fous** — catalogue fermé et refus par défaut, anti-lockout, corroboration des signaux, audit intégral, moindre privilège, interrupteur d'arrêt global.
 - **Ligne rouge** — uniquement des mesures défensives sur nos actifs : aucune contre-attaque, aucun accès aux systèmes de l'attaquant, même pour collecter du renseignement.
 - **Engagement** — profilage profond (réseau, TLS, outillage, payloads, comportement, canaris) et tarpit crédible borné par des budgets de temps et de ressources.
+- **Fidélité d'empreinte** — chaque leurre présente une empreinte cohérente du produit émulé, couche par couche (pile réseau, TLS, protocole, bannière, pages d'erreur, ressources par défaut, timing), sans marqueur de honeypot ni clone de flotte : sans elle, l'attaquant ne mord pas.
 
-La réflexion détaillée, le catalogue d'actions par environnement, les garde-fous et les questions ouvertes sont dans [docs/vision/capacites-defensives-et-engagement.md](docs/vision/capacites-defensives-et-engagement.md).
+La réflexion détaillée, le catalogue d'actions par environnement, les garde-fous, la fidélité d'empreinte et les questions ouvertes sont dans [docs/vision/capacites-defensives-et-engagement.md](docs/vision/capacites-defensives-et-engagement.md).
 
 ## Exigences non négociables
 
@@ -125,6 +128,7 @@ La réflexion détaillée, le catalogue d'actions par environnement, les garde-f
 - Comportement fail-closed : une entrée inattendue ou une erreur interne donne une réponse neutre et un événement d'erreur, jamais un crash ni une fuite.
 - Tests des canaris : un déclenchement produit le rappel et l'événement attendus ; le canal de rappel n'accepte que l'infrastructure contrôlée ; les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés et testés ; rotation et retrait vérifiés.
 - Tests des collecteurs entrants : protocoles réels, capture complète et corrélée, entrées malformées ou surdimensionnées refusées, aucune sortie réseau, aucun relais, aucune désérialisation, quotas respectés.
+- Tests d'empreinte : chaque leurre oppose aux sondes de reconnaissance (nmap -sV, whatweb, httpx, nuclei, openssl s_client, curl) les marques attendues de son profil ; cohérence croisée des couches (bannière, en-têtes, page d'erreur, TLS, favicon) ; aucun marqueur de honeypot ; pas deux leurres clones ; mutation ≥ 95 % sur le moteur d'empreinte.
 
 ### Chaîne d'approvisionnement
 
@@ -161,6 +165,7 @@ La réflexion détaillée, le catalogue d'actions par environnement, les garde-f
 | Ingestion et registre de règles | Intake des CVE, normalisation des sources, cycle de vie et provenance des règles. |
 | Moteur d'interprétation | Charge les règles, exécute les machines à états, applique les limites de sûreté, émet les événements. |
 | Adaptateurs de protocole / runtime de leurres | Exposent les leurres (HTTP en premier candidat) et traduisent le trafic en interactions interprétables. |
+| Moteur et profils d'empreinte | Servent l'apparence des leurres (bannière, en-têtes, pages d'erreur, TLS, ressources par défaut, timing) à partir de profils déclaratifs hérités des règles. |
 | Magasin de captures | Conserve les preuves brutes inertes, chiffrées, bornées et à durée de vie contrôlée. |
 | Télémétrie et connecteurs SIEM | Normalise les événements et les pousse vers les SIEM (ECS, OTel, CEF/LEEF, syslog, webhook... à arbitrer). |
 | Analyse et profilage | Corrèle les événements, mappe ATT&CK, caractérise outils et infrastructure de l'attaquant. |
@@ -177,7 +182,7 @@ Les choix technologiques, le format de règle et le modèle de déploiement fero
 ## Hors périmètre (V1)
 
 - Scanner de vulnérabilités ou outil d'exploitation.
-- Réexposition de vrais composants vulnérables.
+- Réexposition de vrais composants vulnérables : l'empreinte est émulée, jamais un produit réel exposé.
 - Attribution formelle d'un attaquant.
 - Exécution ou sandbox d'exécution de code attaquant.
 - Contre-attaque, hacking back, action offensive ou accès aux systèmes de l'attaquant.
@@ -189,8 +194,8 @@ Les choix technologiques, le format de règle et le modèle de déploiement fero
 | Phase | Contenu | Statut |
 | --- | --- | --- |
 | 0 | Documents fondateurs (README, AGENTS, AGENT, CLAUDE) | Terminé |
-| 1 | Réflexion et ADR (format de règle, stack, isolation, télémétrie, défense active, engagement), glossaire | En cours |
-| 2 | Socle : schéma de règle, moteur minimal, un leurre HTTP de bout en bout | À venir |
+| 1 | Réflexion et ADR (format de règle, stack, isolation, télémétrie, défense active, engagement, empreinte), glossaire | En cours |
+| 2 | Socle : schéma de règle, moteur minimal, profil d'empreinte, un leurre HTTP de bout en bout | À venir |
 | 3 | Skill et agent cve-to-rule, gate qualité complet (mutation, SCA) | À venir |
 | 4 | Connecteurs SIEM, capture, profilage, engagement (tarpit), canaris de leurre et de détection, collecteurs d'interactions entrantes | À venir |
 | 5 | Défense active : moteur de playbooks, garde-fous, connecteurs Microsoft, Wazuh, Fortinet | À venir |
@@ -203,7 +208,7 @@ Les choix technologiques, le format de règle et le modèle de déploiement fero
 | [AGENTS.md](AGENTS.md) | Source de vérité des règles de travail pour tous les agents, et pour les humains. |
 | [AGENT.md](AGENT.md) | Alias de compatibilité qui pointe vers `AGENTS.md`. |
 | [CLAUDE.md](CLAUDE.md) | Point d'entrée Claude Code, qui importe `AGENTS.md`. |
-| [docs/vision/capacites-defensives-et-engagement.md](docs/vision/capacites-defensives-et-engagement.md) | Réflexion sur la défense active, les garde-fous et l'engagement de l'attaquant. |
+| [docs/vision/capacites-defensives-et-engagement.md](docs/vision/capacites-defensives-et-engagement.md) | Réflexion sur la défense active, les garde-fous, la fidélité d'empreinte et l'engagement de l'attaquant. |
 | `docs/adr/`, glossaire | À venir. |
 
 ## Contribuer

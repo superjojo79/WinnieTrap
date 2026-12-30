@@ -2,11 +2,11 @@
 
 > Source de vérité pour tous les agents (et les humains) qui travaillent dans ce dépôt. Tout autre fichier d'instructions (`AGENT.md`, `CLAUDE.md`, règles d'outils) doit renvoyer ici sans dupliquer le contenu.
 >
-> Version 0.4 — 2026-12-30. Tant que la stack n'est pas arrêtée, les sections marquées « à compléter » le seront à l'occasion de l'ADR correspondant.
+> Version 0.5 — 2026-12-30. Tant que la stack n'est pas arrêtée, les sections marquées « à compléter » le seront à l'occasion de l'ADR correspondant.
 
 ## 1. Mission et rôles
 
-WinnieTrap est un honeypot qui interprète des règles pour émuler le comportement défaillant de CVE, tromper l'attaquant, journaliser, alimenter le SIEM et collecter un maximum d'informations sur lui. WinnieTrap porte aussi des capacités défensives : il fait perdre un maximum de temps à l'attaquant de manière crédible et déclenche, sous garde-fous, des actions qui coupent ses voies d'attaque dans les environnements Windows/Entra/Azure, Linux via Wazuh et, optionnellement, Fortinet. La détection ne se limite pas aux leurres : des canaris peuvent être déposés dans les systèmes réels, et leur déclenchement est un signal d'intrusion à haute fidélité.
+WinnieTrap est un honeypot qui interprète des règles pour émuler le comportement défaillant de CVE, tromper l'attaquant, journaliser, alimenter le SIEM et collecter un maximum d'informations sur lui. WinnieTrap porte aussi des capacités défensives : il fait perdre un maximum de temps à l'attaquant de manière crédible et déclenche, sous garde-fous, des actions qui coupent ses voies d'attaque dans les environnements Windows/Entra/Azure, Linux via Wazuh et, optionnellement, Fortinet. La détection ne se limite pas aux leurres : des canaris peuvent être déposés dans les systèmes réels, et leur déclenchement est un signal d'intrusion à haute fidélité. La tromperie tient autant à l'empreinte qu'au comportement : chaque leurre doit se présenter comme le produit et la version émulés (bannière, en-têtes, pages d'erreur, TLS, ressources par défaut), sous peine de n'être jamais exploité.
 
 Trois piliers : **émuler**, **observer et détecter**, **agir** (défense active). Le pipeline de référence pour les leurres :
 
@@ -40,6 +40,7 @@ Deux rôles d'agent, à ne pas confondre :
 15. **Crédibilité de l'engagement.** Le ralentissement (tarpit) et les leurres de données (canaris) respectent des budgets de temps et de ressources, restent cohérents avec le produit émulé, et ne dégradent jamais la disponibilité, la télémétrie ou l'isolation.
 16. **Fidélité des canaris.** Un canari ne contient jamais de donnée ni de secret réel. Son canal de rappel passe exclusivement par une infrastructure contrôlée et dédiée. Toute utilisation est journalisée, corrélée et ne peut être ni perdue ni noyée. Les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés par conception ou par liste d'exclusion documentée, jamais par suppression du signal. Un canari n'est jamais requis au fonctionnement d'un service.
 17. **Collecteurs entrants.** Un collecteur d'interactions entrantes reçoit, journalise et répond de façon inerte : il n'initie jamais de connexion vers l'attaquant, ne relaie pas, n'exécute ni ne désérialise ce qu'il reçoit. Il vit sur une infrastructure dédiée, en segment isolé, sans sortie Internet, avec des bornes de taille, de durée et de débit.
+18. **Fidélité d'empreinte.** Un leurre se présente avec une empreinte cohérente de bout en bout (pile réseau, TLS, protocole, bannières, pages d'erreur, ressources par défaut, timing) correspondant au produit, à la version et au rôle émulés. L'empreinte est déclarative et servie par les primitives du moteur : jamais une vraie version vulnérable ni un composant réel exposé, jamais de marqueur de honeypot, jamais deux leurres clones, jamais l'identité réelle d'une organisation. Les écarts de fidélité sont documentés et testés ; un leurre dont l'empreinte se trahit n'est pas livré.
 
 ## 3. Qualité : exigences bloquantes
 
@@ -51,16 +52,18 @@ Chaque règle embarque ses cas de test dans son paquet :
 - **ErrorPath** — entrées malformées, tronquées, mauvaise méthode ou version, encodage invalide, payload inconnu : réponse neutre, événement d'erreur, zéro effet de bord, zéro crash.
 - **Boundaries** — bornes de taille, de profondeur, encodages et normalisations (unicode, surlongueur, double encodage), fragmentation et chunking, timeouts, concurrence, quotas, valeurs aux limites ±1.
 - Pour chaque cas : les réponses **et** les événements attendus sont vérifiés.
+- **Empreinte** — réponses de reconnaissance conformes au profil (bannière, en-têtes, pages d'erreur, TLS, ressources par défaut) et cohérence croisée des couches ; aucune fuite de la pile réelle.
 - Pour les règles dotées d'un profil d'engagement : le tarpit respecte ses budgets, reste dans les bornes de latence et ne retarde jamais l'émission des événements.
 
 ### 3.2 Tests d'intégration
 
 - Leurre réel, socket réel, protocole réel, de la requête jusqu'à l'événement reçu par le sink de test.
 - Conditions dégradées incluses : sink indisponible, file d'attente, pas de perte silencieuse.
+- Chaque leurre est confronté à des sondes réelles (nmap -sV, whatweb, httpx, openssl s_client, curl) : les réponses observées correspondent au profil d'empreinte déclaré.
 
 ### 3.3 Tests de mutation
 
-- **Seuil minimum : 95 % de mutants tués.** S'applique au moteur, à toute logique exécutable d'une règle, à la politique de garde-fous, au tarpit et aux connecteurs.
+- **Seuil minimum : 95 % de mutants tués.** S'applique au moteur et au moteur d'empreinte, à toute logique exécutable d'une règle, à la politique de garde-fous, au tarpit et aux connecteurs.
 - Seuls les mutants équivalents explicitement documentés et revus (baseline versionnée) sont exclus du calcul. Aucune exclusion ad hoc, aucun skip silencieux, aucun ajustement du seuil sans ADR.
 - Un mutant survivant est un bug : on ajoute le test qui le tue ; on ne supprime pas le mutant.
 - Outil de mutation : à choisir avec la stack (à compléter).
@@ -91,6 +94,7 @@ Les playbooks de réponse, les connecteurs, les canaris et les collecteurs entra
 
 - [ ] Le comportement visé est décrit et relié à une CVE ou à une exigence.
 - [ ] Pour toute règle : tests HappyPath, ErrorPath et Boundaries présents et verts.
+- [ ] Pour toute règle ou tout leurre : profil d'empreinte déclaré, tests d'empreinte et de cohérence croisée verts, aucun marqueur de honeypot, écarts de fidélité documentés.
 - [ ] Tests d'intégration ajoutés ou mis à jour si le changement touche protocole, moteur, capture ou télémétrie.
 - [ ] Pour tout playbook ou connecteur : tests HappyPath, ErrorPath, Boundaries, anti-lockout, rollback et mode observation verts ; aucune cible protégée ne peut être atteinte.
 - [ ] Pour tout canari : identifiant unique, aucun secret réel, canal de rappel contrôlé, rotation et neutralisation des faux positifs documentées et testées.
@@ -109,8 +113,8 @@ Le skill vit à l'emplacement cible `skills/cve-to-rule/SKILL.md` (à créer en 
 1. **Lire** le skill `cve-to-rule` et le schéma de règle courant.
 2. **Collecter** les sources : NVD/CVE, avis CNA et éditeur, correctif, PoC publics si disponibles. Citer chaque source (URL, date de consultation) et vérifier la licence de tout contenu réutilisé.
 3. **Qualifier** : la CVE est-elle émulable de façon crédible et sûre ? Sinon, produire une note de refus motivée plutôt qu'une règle.
-4. **Modéliser** : surface exposée, condition de déclenchement, comportement fautif observable, informations à capturer, événements à émettre, profil d'engagement éventuel.
-5. **Produire** : règle, fixtures inertes, tests (HappyPath, ErrorPath, Boundaries), documentation des sources et des limites de fidélité.
+4. **Modéliser** : surface exposée, condition de déclenchement, empreinte du produit ciblé (bannière, en-têtes, pages d'erreur, TLS, ressources par défaut), comportement fautif observable, informations à capturer, événements à émettre, profil d'engagement éventuel.
+5. **Produire** : règle, profil d'empreinte, fixtures inertes, tests (HappyPath, ErrorPath, Boundaries, empreinte), documentation des sources et des limites de fidélité.
 6. **Vérifier** : schéma, lint, tests, mutation, SCA, revue locale.
 7. **Soumettre** : une PR par règle, avec le rapport de gate.
 
@@ -119,6 +123,7 @@ Interdits :
 - Recopier du code de PoC ou d'exploit dans une règle ou dans le moteur. On décrit des échanges, on n'embarque pas de programmation offensive.
 - Stocker un payload actif sous forme exécutable : les fixtures offensives sont inertes (encodées, clairement marquées).
 - Inventer un comportement non étayé par une source : toute approximation est signalée dans les notes de fidélité de la règle.
+- Exposer une empreinte sans source ou copier l'identité réelle d'une organisation (domaine, certificat, marque) : l'empreinte émule un produit et une version, jamais une organisation existante.
 - Faire déclencher une action défensive par une règle : le lien événement -> action appartient aux playbooks, jamais aux règles.
 - Publier une règle sans revue humaine.
 
@@ -129,17 +134,19 @@ Un paquet de règle contient au minimum :
 - **Manifeste** — identifiant stable (par exemple `WT-R-0001`), version (semver), CVE(s), produit et versions vulnérables/corrigées, sévérité, références, provenance (auteur humain ou agent, skill et version du skill), licence.
 - **Surface** — protocole, points d'entrée, conditions de correspondance.
 - **Comportement** — machine à états et réponses émulées.
+- **Empreinte** — marqueurs du produit et de la version émulés : bannière, en-têtes, pages d'erreur, ressources par défaut, dialecte TLS, chaînes de version ; complétés par le profil d'empreinte du leurre (pile réseau, timing, voisins).
 - **Capture** — champs à observer et archiver, bornes, traitement.
 - **Télémétrie** — types d'événements, champs, sévérité, mapping ATT&CK.
 - **Engagement (optionnel)** — profil de ralentissement, profondeur de la comédie, budgets temps et ressources, canaris embarqués.
 - **Sûreté** — limites, interdictions, signaux ignorés.
-- **Tests** — cas HappyPath, ErrorPath, Boundaries et fixtures inertes.
+- **Tests** — cas HappyPath, ErrorPath, Boundaries, empreinte et fixtures inertes.
 - **Documentation** — sources, notes de fidélité, écarts connus.
 
 Règles de forme :
 
 - Une règle ne contient ni code exécutable arbitraire ni accès direct aux ressources du moteur.
 - Une règle ne peut utiliser que des primitives déclarées par le schéma du moteur.
+- Un profil d'empreinte n'expose ni binaire ni composant réel : uniquement les primitives d'empreinte déclarées par le schéma (chaînes, gabarits, tables d'en-têtes, fichiers statiques synthétiques, profils TLS).
 - Une règle n'exécute aucune action défensive ; elle émet des événements que les playbooks savent exploiter.
 - Un canari de détection (déposé dans un système réel) n'est pas une règle : c'est un artefact géré par le composant de gestion des canaris (identifiant unique, type, emplacement de pose, canal de rappel, date de pose, rotation).
 - Toute évolution du schéma est rétrocompatible ou accompagnée d'une migration et d'un changement de version majeure du moteur.
@@ -195,6 +202,7 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 │   └── cve-to-rule/       # SKILL.md, gabarits, checklists
 ├── rules/                 # paquets de règles (WT-R-xxxx/)
 ├── playbooks/             # playbooks de réponse défensive (WT-P-xxxx/)
+├── decoys/                # profils de leurres : empreinte, déploiement, exposition
 ├── canaries/              # gabarits et manifestes de canaris de détection
 ├── connectors/            # actionneurs (Microsoft, Wazuh, Fortinet)
 ├── collectors/            # collecteurs d'interactions entrantes (DNS, HTTP, LDAP, RMI, SMB...)
@@ -212,6 +220,7 @@ Les noms de dossiers sont indicatifs jusqu'à l'ADR de structure.
 - Ne pas provoquer, piéger activement ni attaquer en retour.
 - Les capacités défensives se limitent à nos actifs et à nos identités : aucune contre-attaque, aucun accès aux systèmes de l'attaquant.
 - Les canaris déposés dans les systèmes réels ne contiennent jamais de données réelles et ne créent aucune dépendance fonctionnelle : leur retrait ne doit rien casser.
+- L'empreinte d'un leurre émule un produit et une version ; elle ne copie jamais l'identité réelle d'une organisation (domaine, certificat, marque, nom d'hôte).
 - Signaler toute découverte de vulnérabilité réelle ou de fuite de données selon la procédure qui sera définie dans `SECURITY.md` (à venir).
 
 ## 9. Mise à jour de ce document

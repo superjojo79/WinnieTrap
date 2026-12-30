@@ -8,7 +8,7 @@ WinnieTrap ne se contente pas d'observer : un leurre qui constate une attaque do
 
 | Pilier | Question | Moyens |
 | --- | --- | --- |
-| Émuler | Comment donner le change ? | Règles de comportement, leurres, tarpit crédible, canaris. |
+| Émuler | Comment donner le change ? | Règles de comportement, profils d'empreinte, leurres, tarpit crédible, canaris. |
 | Observer | Qui attaque, avec quoi, pour quoi faire ? | Événements, capture inerte, profilage profond, corrélation. |
 | Agir | Comment couper la voie d'attaque ? | Playbooks de réponse, garde-fous, connecteurs vers Microsoft, Wazuh, Fortinet. |
 
@@ -81,9 +81,65 @@ Points de doctrine :
 11. **Observation par défaut, interrupteur d'arrêt global**, bascule explicite vers l'action.
 12. **Ligne rouge.** Uniquement des mesures défensives sur nos actifs et nos identités. Aucune contre-attaque, aucun accès aux systèmes de l'attaquant.
 
-## 5. Engagement et canaris : collecter, retenir, détecter
+## 5. Fidélité d'empreinte : mériter l'exploitation
 
-### 5.1 Profilage profond
+### 5.1 Pourquoi c'est un prérequis
+
+Un attaquant, ou ses automates, décide de mordre sur ce qu'il voit, pas sur ce que WinnieTrap voudrait montrer. Avant l'exploit, il empreinte (fingerprint) : Shodan, Censys, httpx, whatweb, nuclei, empreinte de favicon, nmap -sV et -O, JA3/JA4/JA4S, bannière SSH ou SMB, pages d'erreur. Une seule incohérence — bannière « Apache 2.4.49 » sur un serveur dont la page 404 est signée nginx, certificat générique sur un ASN cloud pour une « imprimante », TTL et options TCP qui ne collent pas avec l'OS annoncé — et le leurre est écarté, ou signalé comme honeypot. L'empreinte est la porte d'entrée de la tromperie : sans elle, la règle la plus fidèle n'est jamais atteinte.
+
+Deux exigences :
+
+- **Passer pour la cible** — l'empreinte correspond au produit, à la version et au rôle émulés, à chaque couche et de bout en bout.
+- **Ne pas sentir le honeypot** — aucun marqueur connu de leurre : certificat par défaut, bannière d'un framework honeypot, réponses trop régulières ou trop parfaites, absence d'erreurs crédibles.
+
+### 5.2 Les couches de l'empreinte
+
+| Couche | Éléments | Primitive d'émulation |
+| --- | --- | --- |
+| Réseau et transport | TTL, MSS, fenêtre, ordre et options TCP, particularités IP/ICMP, dialecte SMB | Pile de l'hôte ou pile simulée, déclarée par profil (arbitrage en ADR) |
+| TLS | Versions, suites et leur ordre, extensions, courbes, ALPN, certificats (sujet, chaîne, dates, algorithme) ; JA3/JA4/JA4S | Profil TLS déclaratif, certificats générés par le leurre |
+| Protocole applicatif | Bannière et en-tête Server, ordre et casse des en-têtes, en-têtes par défaut, codes et pages d'erreur, redirections, cookies, compression, méthodes acceptées, comportement HTTP/1.0, HTTP/2 SETTINGS, 100-continue | Tables d'en-têtes ordonnées, gabarits de réponses et d'erreurs, réglages de connexion |
+| Ressources par défaut | Favicon (empreinte du fichier), robots.txt, pages d'index par défaut, chemins d'installation, fichiers statiques, versions exposées | Fichiers statiques synthétiques déclarés par la règle ou le profil |
+| Contenu applicatif | Formulaire de connexion, thème, langue, messages d'erreur, pied de page de version, numéro de build | Gabarits de pages et de messages |
+| Identité et hébergement | Noms d'hôtes, PTR, certificats, cohérence ASN/rôle (une imprimante n'est pas derrière un CDN) | Profil de déploiement du leurre |
+| Temps | Latence, gigue, keep-alive, entropie des identifiants de session | Budgets de latence et générateurs seedés |
+
+### 5.3 Qui porte quoi : la règle et le leurre
+
+- **La règle porte les marqueurs du produit** : bannière, en-têtes, pages d'erreur, ressources par défaut, chaînes de version du composant vulnérable. C'est ce que la CVE, l'avis et le correctif décrivent.
+- **Le leurre porte un profil d'empreinte complet** : pile réseau, TLS, serveur, modules, voisins, noms d'hôtes. Un même produit émulé sur plusieurs leurres peut présenter des empreintes différentes (sous-version, modules, thème, nom d'hôte) : une flotte clonée se repère.
+- **Cohérence de bout en bout** : toutes les couches racontent la même histoire. Un contrôle croisé compare bannière, en-têtes, page d'erreur, certificat, favicon et dialecte TLS.
+
+### 5.4 Déclaratif, comme le reste
+
+- Le profil d'empreinte est un artefact de données interprété par le moteur, au même titre qu'une règle : chaînes, gabarits, tables d'en-têtes, fichiers statiques synthétiques, profils TLS. Jamais de binaire, jamais de composant réel exposé.
+- Aucune vraie version vulnérable n'est installée : l'empreinte est une apparence servie par les primitives du moteur, ce qui préserve l'invariant 3 (aucune vraie vulnérabilité).
+- Le catalogue de primitives d'empreinte est fermé : une règle n'expose que ce que le moteur sait servir, tout le reste est refusé par le schéma.
+- Aucune identité réelle usurpée : noms d'hôtes, domaines et certificats fictifs, jamais ceux d'une organisation existante.
+- Certificats et fichiers par défaut sont générés de façon déterministe et seedée (invariant 7).
+
+### 5.5 Tester l'empreinte
+
+Mesurable, donc testé, avec la même taxonomie que le reste :
+
+- **HappyPath** — sondes de reconnaissance (nmap -sV, whatweb, httpx -json, nuclei, openssl s_client, curl, empreinte de favicon) : chaque sonde reçoit la marque attendue du profil (bannière, en-têtes, page d'erreur, TLS, ressources par défaut).
+- **Cohérence croisée** — bannière, en-têtes, page d'erreur, certificat et TLS concordent ; un profil incohérent est rejeté par le gate.
+- **ErrorPath** — méthode inconnue, chemin inexistant, en-tête malformé, TLS incomplet : page d'erreur cohérente avec le produit émulé ; aucune fuite de la pile réelle (pas de trace de debug, pas d'en-tête du framework).
+- **Boundaries** — tailles, nombre d'en-têtes, valeurs aux limites : l'empreinte reste stable et bornée.
+- **Anti-détection** — aucun marqueur connu de honeypot ; les leurres d'une même règle ne sont pas des clones.
+- **Mutation ≥ 95 %** sur le moteur d'empreinte (négociation TLS, tables d'en-têtes, gabarits de pages d'erreur).
+- **Calibration** — captures de référence d'instances réelles en laboratoire isolé, jamais exposées ni committées ; seule la fixture inerte attendue entre dans le dépôt.
+
+### 5.6 Limites assumées
+
+- L'empreinte parfaite n'existe pas sans exécuter le vrai produit vulnérable, ce qui est exclu. On vise d'abord la surface automatisée (scanners, moteurs de recherche d'exposition), puis les premières minutes d'un humain ; la profondeur augmente avec les profils et le tarpit.
+- Chaque règle note son niveau d'empreinte couvert (surface automatisée, interaction manuelle, exploit complet) et ses écarts connus.
+- La télémétrie prime sur l'apparence (invariant 6) : un profil d'empreinte ne retarde jamais l'émission des événements.
+- Un attaquant qui creuse au-delà de ce que la règle couvre finira par voir l'écart : c'est le prix de l'absence de vraie vulnérabilité, et c'est documenté.
+
+## 6. Engagement et canaris : collecter, retenir, détecter
+
+### 6.1 Profilage profond
 
 - **Réseau et TLS** : IP, port, empreintes JA3/JA4/JA4S, empreinte TCP/IP, empreinte HTTP/2, particularités des en-têtes.
 - **Outillage** : signatures d'outils (scanners, frameworks d'exploitation, clients HTTP), User-Agent, défauts de protocole.
@@ -92,7 +148,7 @@ Points de doctrine :
 - **Canaris (honeytokens)** : identifiants, documents, clés ou URL fictifs mais uniques et traçables, placés dans les leurres. Leur usage ultérieur (connexion sur un autre leurre, requête vers l'infrastructure contrôlée) est un signal de première qualité.
 - **Limites** : pas de fingerprint actif intrusif, pas d'exploitation du navigateur ou de la machine de l'attaquant, pas d'attribution.
 
-### 5.2 Tarpit crédible
+### 6.2 Tarpit crédible
 
 Chaque règle peut définir un profil d'engagement : latence de base, profondeur de la comédie, budget de temps infligé à l'attaquant, budget de ressources du défenseur.
 
@@ -100,7 +156,7 @@ Chaque règle peut définir un profil d'engagement : latence de base, profondeur
 - **Crédibilité** : latence cohérente avec le produit émulé, pas de régularité mécanique, contexte persistant par session, jamais de blocage total (un leurre muet se trahit).
 - **Asymétrie maîtrisée** : coût pour nous borné par les budgets, coût pour l'attaquant maximisé. Le tarpit ne dégrade jamais la télémétrie ni l'isolation.
 
-### 5.3 Canaris de détection dans les systèmes réels
+### 6.3 Canaris de détection dans les systèmes réels
 
 Un canari qui chante est un attaquant pris la main dans le pot de miel : aucune utilisation légitime n'est attendue, donc le signal est à très haute fidélité. WinnieTrap distingue deux usages complémentaires du canari :
 
@@ -117,11 +173,11 @@ Un canari qui chante est un attaquant pris la main dans le pot de miel : aucune 
 - **Risque nul pour l'exploitation** : aucun canari n'est requis au fonctionnement d'un service ; sa suppression ou sa rotation ne casse rien.
 - **Limite** : un canari détecte un usage, pas une présence. Il ne remplace ni un EDR ni un NDR ; il les complète par un signal à faible bruit.
 
-### 5.4 Ce que WinnieTrap ne fait pas
+### 6.4 Ce que WinnieTrap ne fait pas
 
 Pas de contre-attaque, pas d'accès aux systèmes de l'attaquant, pas de menace, pas de désinformation, pas d'escalade hors du leurre.
 
-### 5.5 Hacking back : hors de question, et par quoi le remplacer
+### 6.5 Hacking back : hors de question, et par quoi le remplacer
 
 Le hacking back consiste à accéder, scanner, s'introduire ou lancer du code sur les systèmes de l'attaquant, ou à pivoter via sa session, y compris avec la seule intention de collecter du renseignement.
 
@@ -142,9 +198,9 @@ Les alternatives légales, à privilégier dans cet ordre :
 
 La ligne est simple : recevoir ce que l'attaquant nous envoie ou vient chercher chez nous est légitime ; aller vers lui ne l'est pas.
 
-## 6. Collecte via collecteurs d'interactions entrantes
+## 7. Collecte via collecteurs d'interactions entrantes
 
-### 6.1 Principe
+### 7.1 Principe
 
 Un collecteur d'interactions entrantes est un service dédié, hébergé sur notre infrastructure, dont le seul rôle est de recevoir, journaliser et corréler ce que l'attaquant, ou ses outils, adresse vers nous :
 
@@ -157,7 +213,7 @@ Le collecteur ne se connecte jamais vers l'attaquant, ne relaie rien et n'exécu
 
 Tension de fidélité assumée : quand une vraie vulnérabilité ferait appeler l'attaquant par la cible (JNDI, SSRF, callback OOB), la fidélité absolue exigerait une connexion sortante vers l'hôte choisi par l'attaquant, ce que l'invariant 4 interdit. On ne suit jamais une adresse fournie par l'attaquant. L'émulation se limite à l'effet dans le canal de la session et, quand les données remises le permettent, remplace les URL et hôtes par des leurres que nous contrôlons. Cet écart est documenté dans les notes de fidélité de la règle.
 
-### 6.2 Ce que l'on capture
+### 7.2 Ce que l'on capture
 
 | Canal | Ce que l'on enregistre | Ce que cela révèle |
 | --- | --- | --- |
@@ -170,14 +226,14 @@ Tension de fidélité assumée : quand une vraie vulnérabilité ferait appeler 
 
 Chaque requête produit une capture brute inerte (chiffrée, bornée en taille, hachée) et un événement normalisé. Le décodage (labels DNS, base64, encodages imbriqués) se fait hors ligne, sur la capture, jamais dans le chemin d'écoute.
 
-### 6.3 Corrélation
+### 7.3 Corrélation
 
 - Chaque canari, document appât, endpoint fictif ou leurre porte un jeton unique : sous-domaine dédié, chemin ou port. Le collecteur résout ce jeton vers son propriétaire : canari, emplacement, règle, leurre, session ou playbook.
 - Les interactions successives sur un même jeton (DNS puis HTTP puis LDAP, ou plusieurs canaux) sont regroupées en une chaîne d'interaction.
 - Enrichissement : ASN, géolocalisation, OSINT passif, empreintes. Jamais de requête vers l'infrastructure de l'attaquant.
 - Chaque événement est rattaché à la session et au profil d'attaquant, poussé au SIEM, et peut déclencher un playbook (par exemple : canari de détection déclenché, révocation de session).
 
-### 6.4 Règles de sûreté
+### 7.4 Règles de sûreté
 
 - **Aucune sortie** : les collecteurs n'initient aucune connexion vers Internet ; DNS limité à nos zones, sans récursion ; HTTP sans récupération d'URL ni suivi de redirection.
 - **Aucune exécution, aucune désérialisation** : les octets LDAP, RMI ou SMB sont enregistrés et parsés sans charger de classe ni invoquer de désérialiseur ; aucun codebase distant.
@@ -187,14 +243,14 @@ Chaque requête produit une capture brute inerte (chiffrée, bornée en taille, 
 - **Bornes** : taille de requête, nombre de requêtes par jeton et par source, durée de session, cadence de traitement, quotas disque de capture. Une source qui dépasse reçoit un refus poli, tracé.
 - **Isolation** : segment réseau dédié, sans accès aux leurres, au SIEM ni aux connecteurs d'action ; comptes techniques séparés.
 
-### 6.5 Infrastructure et déploiement
+### 7.5 Infrastructure et déploiement
 
 - Domaine dédié aux canaris (zone DNS propre), distinct du domaine des leurres ; certificats propres ; IP dédiées.
 - Un service par protocole, sans privilèges, en lecture seule ; supervision de la disponibilité.
 - Flux : collecteur -> file locale persistante -> normalisation -> bus d'événements -> SIEM et corrélation ; la capture brute part vers le magasin chiffré.
 - Aucune donnée au-delà du nécessaire ; même régime de conservation que le reste (à documenter).
 
-### 6.6 Tests et assurance
+### 7.6 Tests et assurance
 
 - **HappyPath** : un canari déclenché (dig, curl, client LDAP de test) produit une capture complète, un événement normalisé avec jeton, source et métadonnées, et la corrélation attendue.
 - **ErrorPath** : paquet malformé, requête surdimensionnée, jeton inconnu, zone hors périmètre, source au-delà des quotas : refus poli, événement d'erreur, aucun crash, aucun effet de bord.
@@ -203,7 +259,7 @@ Chaque requête produit une capture brute inerte (chiffrée, bornée en taille, 
 - **Intégration** : sockets et protocoles réels (dig, curl, ldapsearch, client SMB), jusqu'à l'événement reçu par le sink.
 - **Mutation** ≥ 95 % sur les parseurs, la résolution de jetons et la corrélation.
 
-## 7. Composants ajoutés
+## 8. Composants ajoutés
 
 | Composant | Rôle |
 | --- | --- |
@@ -216,8 +272,9 @@ Chaque requête produit une capture brute inerte (chiffrée, bornée en taille, 
 | Profil d'engagement | Paramètres de tarpit et canaris attachés aux règles et aux leurres. |
 | Gestion des canaris | Inventaire, pose, rotation et retrait des canaris ; collecteur de rappels sur infrastructure dédiée ; corrélation avec les journaux d'identité et d'hôtes. |
 | Collecteurs d'interactions entrantes | Services dédiés (DNS, HTTP, LDAP, RMI, SMB...) qui reçoivent et journalisent les interactions dirigées vers notre infrastructure ; sans sortie réseau, sans relais, sans désérialisation. |
+| Profils d'empreinte | Artefact de données décrivant l'apparence d'un leurre couche par couche (pile réseau, TLS, protocole, bannières, pages d'erreur, ressources par défaut, timing) ; hérite des marqueurs du produit portés par la règle et les spécialise par leurre. |
 
-## 8. Assurance qualité (extension du gate)
+## 9. Assurance qualité (extension du gate)
 
 - Même taxonomie que pour les règles : HappyPath, ErrorPath, Boundaries, pour chaque playbook, chaque connecteur et chaque type de canari.
 - Canaris : déclenchement détecté, rappel reçu et journalisé, canal de rappel n'acceptant que l'infrastructure contrôlée, faux positifs connus neutralisés, rotation et retrait vérifiés.
@@ -225,9 +282,10 @@ Chaque requête produit une capture brute inerte (chiffrée, bornée en taille, 
 - Connecteurs testés par contrat contre des simulateurs d'API ; jamais de tenant réel en CI ; essais en laboratoire en mode observation avant activation.
 - Mutation ≥ 95 % sur la politique, les garde-fous, le tarpit, les collecteurs et les connecteurs.
 - Collecteurs entrants : protocoles réels (dig, curl, ldapsearch), capture complète et corrélée, refus des entrées malformées ou surdimensionnées, aucune sortie réseau, aucun relais, aucune désérialisation, quotas respectés.
+- Empreinte : sondes de reconnaissance (nmap -sV, whatweb, httpx -json, nuclei, openssl s_client, curl, empreinte de favicon) conformes au profil ; cohérence croisée des couches ; aucun marqueur de honeypot ; pas de clone entre leurres ; mutation ≥ 95 % sur le moteur d'empreinte.
 - SCA : les SDK cloud sont des dépendances de runtime et soumis à l'exigence zéro vulnérabilité ; préférer des appels REST minimaux ou des SDK officiels justifiés.
 
-## 9. Décisions ouvertes (à trancher en ADR)
+## 10. Décisions ouvertes (à trancher en ADR)
 
 1. Posture par défaut et périmètre exact de l'automatique.
 2. Ordre des connecteurs : proposition Entra ID, puis Wazuh, puis Azure/Windows, puis Fortinet.
@@ -237,3 +295,5 @@ Chaque requête produit une capture brute inerte (chiffrée, bornée en taille, 
 6. Mono-déploiement ou multi-tenant.
 7. Canaris de détection : types et systèmes à couvrir en premier, infrastructure de rappel (domaine dédié, collecteur DNS et HTTP).
 8. Collecteurs entrants : protocoles de départ (proposition : DNS et HTTP d'abord), domaine dédié, segment d'hébergement, durée de conservation des requêtes brutes.
+9. Fidélité d'empreinte : niveau visé en V1 (proposition : surface automatisée — bannière, en-têtes, pages d'erreur, TLS, favicon — puis interaction manuelle), méthode de calibration (captures de référence en laboratoire isolé), portée des profils (par leurre, héritage de la règle).
+10. Pile réseau et TLS : portées par la configuration de l'hôte (noyau, terminaison TLS) ou par une pile simulée en espace utilisateur ; à arbitrer dans l'ADR de stack.
