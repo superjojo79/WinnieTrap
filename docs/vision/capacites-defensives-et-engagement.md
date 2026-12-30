@@ -48,6 +48,8 @@ Définis par action, par connecteur ou par règle. Le mode par défaut est l'obs
 | Suggestion | L'action attend une approbation humaine traçable ; sans réponse dans le délai, elle est refusée. |
 | Automatique | Réservé aux actions réversibles, à faible rayon d'impact, avec TTL, quotas et rollback. Jamais pour les actions destructives ou les changements de politique. |
 
+Arbitrage du 2026-12-30 (voir 10.1) : la posture par défaut devient l'automatique pour toute action réversible du catalogue, approbation humaine pour le reste. L'invariant 13 de AGENTS.md dit encore l'inverse (« jamais l'action automatique ») : il ne sera amendé qu'après l'ADR de posture, avec corroboration exigée pour le blocage d'IP.
+
 ## 3. Catalogue d'actions par environnement
 
 Chaque action est déclarée dans le catalogue de son connecteur : identifiant, opération, paramètres, impact, réversibilité, TTL maximal, approbation requise, conditions d'éligibilité. Tout ce qui n'est pas au catalogue est refusé.
@@ -78,7 +80,7 @@ Points de doctrine :
 8. **Audit intégral.** Chaque décision et chaque action sont journalisées : acteur, cible, motif, événement source, résultat, expiration, rollback, poussées au SIEM.
 9. **Approbation traçable.** Canal défini (CLI, console, chat, SOAR) ; sans réponse dans le délai, refus.
 10. **Moindre privilège.** Un compte de service par connecteur, permissions minimales, secrets dans un coffre, rotation, aucun secret dans les règles ni les playbooks.
-11. **Observation par défaut, interrupteur d'arrêt global**, bascule explicite vers l'action.
+11. **Posture par défaut fixée par ADR** (10.1 : automatique pour le réversible, approbation pour le reste), interrupteur d'arrêt global, bascule explicite vers l'action.
 12. **Ligne rouge.** Uniquement des mesures défensives sur nos actifs et nos identités. Aucune contre-attaque, aucun accès aux systèmes de l'attaquant.
 
 ## 5. Fidélité d'empreinte : mériter l'exploitation
@@ -288,15 +290,24 @@ Chaque requête produit une capture brute inerte (chiffrée, bornée en taille, 
 - Empreinte : sondes de reconnaissance (nmap -sV, whatweb, httpx -json, nuclei, openssl s_client, curl, empreinte de favicon) conformes au profil ; cohérence croisée des couches ; aucun marqueur de honeypot ; pas de clone entre leurres ; mutation ≥ 95 % sur le moteur d'empreinte.
 - SCA : les SDK cloud sont des dépendances de runtime et soumis à l'exigence zéro vulnérabilité ; préférer des appels REST minimaux ou des SDK officiels justifiés.
 
-## 10. Décisions ouvertes (à trancher en ADR)
+## 10. Décisions (arbitrage en ADR)
 
-1. Posture par défaut et périmètre exact de l'automatique.
-2. Ordre des connecteurs : proposition Entra ID, puis Wazuh, puis Azure/Windows, puis Fortinet.
-3. Engagement dès la V1 (profilage profond et tarpit léger) ou en V2.
-4. Types de canaris à embarquer en premier.
-5. Canal d'approbation : CLI, console, chat, SOAR.
-6. Mono-déploiement ou multi-tenant.
-7. Canaris de détection : types et systèmes à couvrir en premier, infrastructure de rappel (domaine dédié, collecteur DNS et HTTP).
-8. Collecteurs entrants : protocoles de départ (proposition : DNS et HTTP d'abord), domaine dédié, segment d'hébergement, durée de conservation des requêtes brutes.
-9. Fidélité d'empreinte : niveau visé en V1 (proposition : surface automatisée — bannière, en-têtes, pages d'erreur, TLS, favicon — puis interaction manuelle), méthode de calibration (captures de référence en laboratoire isolé), portée des profils (par leurre, héritage de la règle).
-10. Pile réseau et TLS : portées par la configuration de l'hôte (noyau, terminaison TLS) ou par une pile simulée en espace utilisateur ; à arbitrer dans l'ADR de stack.
+### 10.1 Tranchées le 2026-12-30
+
+| Sujet | Décision | Points de vigilance |
+| --- | --- | --- |
+| Modèle de menace | Scanners de masse opportunistes et opérateurs ciblés, même priorité. | Chaque exigence doit servir les deux profils ; la construction reste séquentielle (couche 7 commune d'abord). |
+| Profondeur d'empreinte V1 | Couche applicative, TLS et pile réseau. | La pile réseau relève du profil de déploiement, pas de la règle ; méthode à trancher (10.2). Contrainte forte sur l'ADR de stack. |
+| Posture par défaut | Automatique large sous garde-fous : toute action réversible du catalogue, blocage d'IP à TTL court compris ; approbation humaine pour le reste. | Contredit l'invariant 13 actuel (« jamais l'action automatique ») : ADR requis, puis mise à jour d'AGENTS.md dans la même PR. Le mode observation reste le rodage obligatoire avant activation. Le blocage d'IP automatique expose à un blocage de victime par usurpation UDP/DNS : corroboration exigée. |
+
+### 10.2 Ouvertes (à trancher en ADR)
+
+1. Ordre des connecteurs : proposition Entra ID, puis Wazuh, puis Azure/Windows, puis Fortinet.
+2. Engagement dès la V1 (profilage profond et tarpit léger) ou en V2.
+3. Types de canaris à embarquer en premier.
+4. Canal d'approbation : CLI, console, chat, SOAR.
+5. Mono-déploiement ou multi-tenant.
+6. Canaris de détection : types et systèmes à couvrir en premier, infrastructure de rappel (domaine dédié, collecteur DNS et HTTP).
+7. Collecteurs entrants : protocoles de départ (proposition : DNS et HTTP d'abord), domaine dédié, segment d'hébergement, durée de conservation des requêtes brutes.
+8. Empreinte : méthode pour la pile réseau (configuration de l'hôte par profil, pile en espace utilisateur, VM par profil OS), politique favicon (écart assumé ou nonce), calibration, portée des profils (par leurre, héritage de la règle).
+9. Blocage d'IP automatique : déclenchement sur signal unique à TTL très court ou uniquement sur signal corroboré.
