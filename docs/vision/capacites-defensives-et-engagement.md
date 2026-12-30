@@ -297,17 +297,21 @@ Chaque requête produit une capture brute inerte (chiffrée, bornée en taille, 
 | Sujet | Décision | Points de vigilance |
 | --- | --- | --- |
 | Modèle de menace | Scanners de masse opportunistes et opérateurs ciblés, même priorité. | Chaque exigence doit servir les deux profils ; la construction reste séquentielle (couche 7 commune d'abord). |
-| Profondeur d'empreinte V1 | Couche applicative, TLS et pile réseau. | La pile réseau relève du profil de déploiement, pas de la règle ; méthode à trancher (10.2). Contrainte forte sur l'ADR de stack. |
-| Posture par défaut | Automatique large sous garde-fous : toute action réversible du catalogue, blocage d'IP à TTL court compris ; approbation humaine pour le reste. | Contredit l'invariant 13 actuel (« jamais l'action automatique ») : ADR requis, puis mise à jour d'AGENTS.md dans la même PR. Le mode observation reste le rodage obligatoire avant activation. Le blocage d'IP automatique expose à un blocage de victime par usurpation UDP/DNS : corroboration exigée. |
+| Profondeur d'empreinte V1 | Couche applicative, TLS et pile réseau. | La pile réseau relève du profil de déploiement, pas de la règle ; méthode tranchée : configuration de l'hôte par profil (voir ci-dessous). Contrainte forte sur l'ADR de stack. |
+| Posture par défaut | Automatique large sous garde-fous : toute action réversible du catalogue, blocage d'IP à TTL court compris ; approbation humaine pour le reste. | Contredit l'invariant 13 actuel (« jamais l'action automatique ») : ADR requis, puis mise à jour d'AGENTS.md dans la même PR. Le mode observation reste le rodage obligatoire avant activation. |
+| Pile réseau (V1) | Configuration de l'hôte par profil de déploiement : réseau par leurre, TTL, MSS, fenêtre, horodatage. Ni pile en espace utilisateur ni VM par profil OS en V1. | Ne couvre ni l'ordre des options TCP, ni le comportement de l'IP ID, ni les quirks : les écarts sont mesurés (nmap -O, p0f) et documentés dans le profil ; le gate refuse un profil qui revendique un contrôle que l'hôte ne donne pas. Suppose des privilèges réseau (CAP_NET_ADMIN) et une isolation par leurre, sans effet sur les autres services de l'hôte. |
+| Blocage d'IP automatique | Uniquement sur signal corroboré : TTL court, liste de blocage dédiée. | La corroboration ne doit pas pouvoir être obtenue par deux événements usurpables de même origine (UDP, DNS forgés). Sans corroboration, l'événement reste en observation ou en suggestion. Définition opérationnelle à trancher (10.2). |
+| Engagement en V1 | Engagement complet : profilage, tarpit et canaris de leurre dès la V1. | Élargit fortement la V1 ; la profondeur ne sera tenue que si la largeur (nombre de règles, familles CVE) est bornée (10.2). Le tarpit reste borné par les budgets de la règle. |
+| Connecteurs d'action | Les quatre surfaces en parallèle : Entra, Wazuh, Azure/Windows, Fortinet. | Un contrat commun (catalogue, idempotence, TTL, audit, mode observation) doit précéder le parallélisme, sinon quatre formats d'audit divergent et l'invariant 14 tombe. La revue humaine obligatoire reste le goulot. |
+| Canaris de détection | Les quatre types : identifiants factices, documents appât, secrets dans dépôts, entrées d'annuaire. | Secrets dans dépôts : format inerte et non reconnu par les scanners de secrets des plateformes. Documents appât : données strictement fictives, sujet RGPD. Entrées d'annuaire : comptes sans privilège. |
 
 ### 10.2 Ouvertes (à trancher en ADR)
 
-1. Ordre des connecteurs : proposition Entra ID, puis Wazuh, puis Azure/Windows, puis Fortinet.
-2. Engagement dès la V1 (profilage profond et tarpit léger) ou en V2.
-3. Types de canaris à embarquer en premier.
-4. Canal d'approbation : CLI, console, chat, SOAR.
-5. Mono-déploiement ou multi-tenant.
-6. Canaris de détection : types et systèmes à couvrir en premier, infrastructure de rappel (domaine dédié, collecteur DNS et HTTP).
-7. Collecteurs entrants : protocoles de départ (proposition : DNS et HTTP d'abord), domaine dédié, segment d'hébergement, durée de conservation des requêtes brutes.
-8. Empreinte : méthode pour la pile réseau (configuration de l'hôte par profil, pile en espace utilisateur, VM par profil OS), politique favicon (écart assumé ou nonce), calibration, portée des profils (par leurre, héritage de la règle).
-9. Blocage d'IP automatique : déclenchement sur signal unique à TTL très court ou uniquement sur signal corroboré.
+1. Définition opérationnelle de la corroboration : signaux retenus, indépendance des sources, fenêtre, comportement en cas de doute.
+2. Périmètre et critère de sortie de la V1 : nombre de règles et familles CVE, tranche verticale, conditions pour déclarer la V1 finie.
+3. Canal d'approbation : CLI, console, chat, SOAR.
+4. Mono-déploiement ou multi-tenant.
+5. Canaris de détection : systèmes de pose, infrastructure de rappel (domaine dédié, collecteur DNS et HTTP), format des secrets factices en dépôt.
+6. Collecteurs entrants : protocoles de départ (proposition : DNS et HTTP d'abord), domaine dédié, segment d'hébergement, durée de conservation des requêtes brutes.
+7. Empreinte : politique favicon (écart assumé ou nonce), calibration, portée des profils (par leurre, héritage de la règle), inventaire des écarts de la pile réseau configurée par l'hôte.
+8. Hôte porteur des leurres : OS, privilèges réseau, conteneurs ou réseau par leurre, cohabitation avec d'autres services.
