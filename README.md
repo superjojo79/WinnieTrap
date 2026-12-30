@@ -209,7 +209,9 @@ Les choix technologiques, le format de règle et le modèle de déploiement fero
 | [AGENT.md](AGENT.md) | Alias de compatibilité qui pointe vers `AGENTS.md`. |
 | [CLAUDE.md](CLAUDE.md) | Point d'entrée Claude Code, qui importe `AGENTS.md`. |
 | [docs/vision/capacites-defensives-et-engagement.md](docs/vision/capacites-defensives-et-engagement.md) | Réflexion sur la défense active, les garde-fous, la fidélité d'empreinte et l'engagement de l'attaquant. |
-| `docs/adr/`, glossaire | À venir. |
+| [docs/plan.md](docs/plan.md) | Plan, tâches et statut du projet, tenus par l'orchestrateur. |
+| [docs/adr/](docs/adr/README.md) | Décisions d'architecture (ADR). |
+| [docs/vision/glossaire.md](docs/vision/glossaire.md) | Glossaire du projet (en cours de rédaction). |
 
 ## Contribuer
 
@@ -217,4 +219,4 @@ Humains comme agents : lire [AGENTS.md](AGENTS.md) avant toute contribution. Tou
 
 ## Licence
 
-À définir (ADR à venir).
+Double licence, au choix du licencié : MIT (`LICENSE-MIT`) ou Apache-2.0 (`LICENSE-APACHE`). Les paquets de règles, playbooks, profils de leurres et canaris publiés par le projet relèvent de la même double licence.
