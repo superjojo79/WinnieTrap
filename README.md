@@ -1,8 +1,8 @@
 # WinnieTrap
 
-**Honeypot à émulation de vulnérabilités, piloté par des règles interprétables.**
+**Honeypot à émulation de vulnérabilités : tromper, observer, retenir, couper.**
 
-> Statut : Phase 0 — cadrage. Aucune technologie n'est encore arrêtée. Ce dépôt contient les documents fondateurs ; les décisions d'architecture viendront dans `docs/adr/`.
+> Statut : Phase 1 — réflexion. Aucune technologie n'est encore arrêtée. Ce dépôt contient les documents fondateurs et les premières notes de vision ; les décisions d'architecture viendront dans `docs/adr/`.
 
 ## Vision
 
@@ -10,14 +10,18 @@ WinnieTrap (clin d'œil au pot de miel de Winnie) est un pot de miel (honeypot) 
 
 Là où un honeypot classique expose un service réel ou un leurre statique, WinnieTrap interprète des règles pour reproduire le comportement fautif d'un composant vulnérable — y compris dans sa dimension interactive — assez fidèlement et assez longtemps pour que l'attaquant révèle ses outils, ses techniques, ses intentions et sa chaîne d'exploitation.
 
+WinnieTrap va plus loin : à partir de ce qu'il observe, il peut **déclencher des mesures défensives ciblées** pour couper les voies d'attaque dans les environnements Windows, Entra ID et Azure, sur Linux via Wazuh et, optionnellement, sur Fortinet. Et chaque attaque contre WinnieTrap doit **coûter cher à l'attaquant** : maximum d'informations recueillies sur lui, maximum de temps perdu, de manière crédible.
+
 Objectifs, par ordre de priorité :
 
 1. **Tromper** — donner à l'attaquant une cible crédible et exploitable en apparence.
 2. **Observer** — journaliser chaque interaction et collecter un maximum d'informations sur l'attaquant (infrastructure, outils, payloads, techniques, intentions) sans jamais exécuter son code.
-3. **Restituer** — fournir des événements normalisés exploitables par un SIEM, et des captures brutes inertes pour l'analyse.
-4. **Durer** — rester simple, sûr et maintenable : un socle solide, couvert par des tests, sans vulnérabilité connue dans ses dépendances d'exécution.
+3. **Retenir** — lui faire perdre un maximum de temps de manière crédible (tarpit borné, fausses pistes cohérentes, canaris), sans épuiser nos ressources.
+4. **Restituer** — fournir des événements normalisés exploitables par un SIEM, et des captures brutes inertes pour l'analyse.
+5. **Défendre** — déclencher, sous garde-fous, des actions défensives réversibles et auditées qui coupent les voies d'attaque.
+6. **Durer** — rester simple, sûr et maintenable : un socle solide, couvert par des tests, sans vulnérabilité connue dans ses dépendances d'exécution.
 
-## Le processus : de la CVE au leurre
+## Le processus : de la CVE au leurre, puis à la riposte défensive
 
 ```text
   Sources CVE             Agent + Skill              Règle interprétable
@@ -33,8 +37,20 @@ Objectifs, par ordre de priorité :
                               ▼                     ▼
                     Événements normalisés     Capture brute (preuves inertes)
                               │
-                              ▼
-                       SIEM, analystes, profilage attaquant
+              ┌───────────────┼───────────────────────┐
+              ▼               ▼                       ▼
+        SIEM, analystes   Profilage attaquant   Moteur de réponse
+                                                      │
+                                              Garde-fous : catalogue, anti-lockout,
+                                              impact, approbation, TTL, quotas, audit
+                                                      │
+                                                      ▼
+                                        Connecteurs : Microsoft (Entra, Azure,
+                                        Windows), Wazuh, Fortinet (optionnel)
+                                                      │
+                                                      ▼
+                                          Voies d'attaque coupées, rollback,
+                                          journal d'audit
 ```
 
 1. **Intake** — une CVE (ou un faisceau d'avis : NVD, CNA, éditeur, avis GitHub) est ingérée et normalisée.
@@ -45,6 +61,8 @@ Objectifs, par ordre de priorité :
 6. **Exécution** — le moteur charge la règle, instancie le leurre et interprète les interactions de l'attaquant.
 7. **Télémétrie** — chaque interaction produit des événements structurés et une capture brute inerte ; les deux alimentent le SIEM et les outils d'analyse.
 8. **Profilage** — corrélation des événements pour caractériser l'attaquant : infrastructure, outils, payloads, TTP (MITRE ATT&CK), intentions.
+9. **Répondre** — selon la politique et les garde-fous, un playbook déclenche une action défensive : observation, suggestion soumise à approbation, ou action automatique réversible à TTL. Chaque décision et chaque action sont auditées.
+10. **Vérifier** — l'effet de l'action est contrôlé ; à expiration, le rollback est exécuté ou l'action est renouvelée explicitement.
 
 ## Concepts clés
 
@@ -60,6 +78,11 @@ Objectifs, par ordre de priorité :
 | Événement | Enregistrement structuré, normalisé et horodaté d'une interaction ou d'un fait interne. |
 | Capture | Enregistrement brut, inerte et borné de ce que l'attaquant a envoyé (requêtes, payloads, fichiers téléversés), destiné à l'analyse. |
 | Profil d'attaquant | Ensemble corrélé d'indices sur l'attaquant : infrastructure, outils, techniques, intentions. |
+| Engagement | Moyens de retenir l'attaquant (tarpit crédible) et de recueillir des indices sur lui (profilage profond, canaris). |
+| Canari (honeytoken) | Ressource fictive unique et traçable (identifiant, document, clé, URL) placée dans un leurre ; son utilisation ailleurs est un signal. |
+| Playbook de réponse | Artefact déclaratif versionné associant des événements à une action défensive, avec conditions, approbation, TTL et rollback. |
+| Connecteur (actionneur) | Adaptateur vers un environnement (Microsoft Entra/Azure/Windows, Wazuh, Fortinet) qui exécute une action du catalogue et en rend compte. |
+| Garde-fous | Politique qui encadre chaque action : catalogue fermé, anti-lockout, seuils d'impact, approbation, TTL, quotas, audit. |
 
 ## Ce que décrit une règle
 
@@ -68,23 +91,36 @@ Objectifs, par ordre de priorité :
 - **Comportement fautif** — réponses et machine à états qui donnent à l'attaquant l'illusion que l'exploitation réussit (contenu de fichier fictif, session forgée, résultat de requête factice...).
 - **Capture** — ce qu'il faut observer et conserver : en-têtes, identifiants tentés, payloads décodés, commandes, empreintes d'outils...
 - **Télémétrie** — événements émis, champs, sévérité, mapping ATT&CK.
+- **Engagement (optionnel)** — profil de ralentissement crédible, profondeur de la comédie, budgets, canaris embarqués.
 - **Sûreté** — limites, interdictions (aucune exécution, aucun accès réseau sortant réel), signaux à ne jamais utiliser.
 - **Tests** — les cas HappyPath, ErrorPath et Boundaries qui prouvent la conformité de la règle.
 
-Le contrat détaillé et normatif vit dans [AGENTS.md](AGENTS.md) tant que `docs/` n'existe pas.
+Le contrat détaillé et normatif vit dans [AGENTS.md](AGENTS.md).
+
+## Capacités défensives et engagement
+
+WinnieTrap peut couper les voies d'attaque à partir de ce qu'il observe sur ses leurres :
+
+- **Environnements couverts** — Windows, Entra ID et Azure (Microsoft Graph, Intune, Defender for Endpoint, Azure Resource Manager) ; Linux via l'API et les réponses actives de Wazuh ; Fortinet en option (flux de blocage FortiGate, FortiManager, FortiEDR).
+- **Posture par défaut** — observation ou suggestion avec approbation humaine. L'automatique est réservé aux actions réversibles à faible rayon d'impact, avec TTL, quotas et rollback.
+- **Garde-fous** — catalogue fermé et refus par défaut, anti-lockout, corroboration des signaux, audit intégral, moindre privilège, interrupteur d'arrêt global.
+- **Ligne rouge** — uniquement des mesures défensives sur nos actifs : aucune contre-attaque, aucun accès aux systèmes de l'attaquant.
+- **Engagement** — profilage profond (réseau, TLS, outillage, payloads, comportement, canaris) et tarpit crédible borné par des budgets de temps et de ressources.
+
+La réflexion détaillée, le catalogue d'actions par environnement, les garde-fous et les questions ouvertes sont dans [docs/vision/capacites-defensives-et-engagement.md](docs/vision/capacites-defensives-et-engagement.md).
 
 ## Exigences non négociables
 
 ### Qualité et sûreté de comportement
 
-- Chaque règle est livrée avec ses tests : HappyPath, ErrorPath, Boundaries.
-- Tests d'intégration : leurre réel sur socket réel, protocole réel, télémétrie de bout en bout jusqu'au sink.
-- Tests de mutation : ≥ 95 % de mutants tués, sur le moteur comme sur la logique des règles. Aucun contournement silencieux du seuil.
+- Chaque règle, chaque playbook de réponse et chaque connecteur sont livrés avec leurs tests : HappyPath, ErrorPath, Boundaries.
+- Tests d'intégration : leurre réel sur socket réel, protocole réel, télémétrie de bout en bout jusqu'au sink ; connecteurs testés par contrat contre des simulateurs d'API, jamais contre un tenant réel en intégration continue.
+- Tests de mutation : ≥ 95 % de mutants tués, sur le moteur, la logique des règles, la politique de garde-fous, le tarpit et les connecteurs. Aucun contournement silencieux du seuil.
 - Comportement fail-closed : une entrée inattendue ou une erreur interne donne une réponse neutre et un événement d'erreur, jamais un crash ni une fuite.
 
 ### Chaîne d'approvisionnement
 
-- Aucune vulnérabilité connue dans les bibliothèques et dépendances de runtime.
+- Aucune vulnérabilité connue dans les bibliothèques et dépendances de runtime, SDK cloud compris.
 - Versions verrouillées, SBOM publié, scan continu (SCA) bloquant.
 - Dépendances de développement suivies et corrigées.
 
@@ -95,6 +131,15 @@ Le contrat détaillé et normatif vit dans [AGENTS.md](AGENTS.md) tant que `docs
 - Aucune sortie réseau réelle déclenchée par un payload (pas de SSRF, pas de résolution DNS, pas de callback vers l'attaquant hors infrastructure contrôlée).
 - Isolation des leurres, limites de ressources, protection contre le déni de service et l'empoisonnement des journaux.
 - Intégrité des preuves : les captures et événements doivent être fiables, bornés et vérifiables.
+
+### Sûreté des actions défensives
+
+- Catalogue fermé d'actions, refus par défaut ; toute action hors catalogue est refusée.
+- Anti-lockout : les cibles protégées (comptes de secours, administrateurs, IP d'administration, services essentiels, infrastructure WinnieTrap et SIEM) ne peuvent jamais être ciblées. Le refus est testé.
+- Toute action automatique est réversible, à TTL, soumise à quotas, et annulée automatiquement à expiration. Le mode observation est le mode de rodage obligatoire.
+- Chaque décision et chaque action sont auditées (acteur, cible, motif, événement source, résultat, expiration, rollback) et corrélées.
+- Aucune action offensive ni contre-attaque : uniquement des mesures défensives sur nos actifs et nos identités.
+- Secrets des connecteurs dans un coffre, comptes de service dédiés, permissions minimales.
 
 ### Données et cadre légal
 
@@ -111,8 +156,11 @@ Le contrat détaillé et normatif vit dans [AGENTS.md](AGENTS.md) tant que `docs
 | Magasin de captures | Conserve les preuves brutes inertes, chiffrées, bornées et à durée de vie contrôlée. |
 | Télémétrie et connecteurs SIEM | Normalise les événements et les pousse vers les SIEM (ECS, OTel, CEF/LEEF, syslog, webhook... à arbitrer). |
 | Analyse et profilage | Corrèle les événements, mappe ATT&CK, caractérise outils et infrastructure de l'attaquant. |
-| Outillage qualité | Schéma, gate (tests, mutation, SCA), SBOM, publication des paquets de règles. |
-| CLI / console d'exploitation | Déploiement des leurres, supervision, diagnostic. |
+| Moteur de réponse | Évalue les playbooks, applique la politique et les garde-fous, gère approbations, exécution, vérification et rollback. |
+| Connecteurs d'action | Adaptateurs vers Microsoft (Entra, Azure, Windows), Wazuh et Fortinet ; catalogue fermé d'actions. |
+| Journal d'audit des actions | Trace infalsifiable des décisions et actions, corrélée aux événements sources. |
+| Console d'approbation | Validation humaine traçable des actions suggérées ; supervision et interrupteur d'arrêt global. |
+| Outillage qualité | Schéma, gate (tests, mutation, SCA), SBOM, publication des paquets de règles et de playbooks. |
 
 Les choix technologiques, le format de règle et le modèle de déploiement feront l'objet d'ADR dans `docs/adr/`.
 
@@ -122,18 +170,20 @@ Les choix technologiques, le format de règle et le modèle de déploiement fero
 - Réexposition de vrais composants vulnérables.
 - Attribution formelle d'un attaquant.
 - Exécution ou sandbox d'exécution de code attaquant.
-- Détection d'intrusion sur les systèmes de production : WinnieTrap produit de la télémétrie, ce n'est pas un EDR.
+- Contre-attaque, hacking back, action offensive ou accès aux systèmes de l'attaquant.
+- Détection d'intrusion sur les systèmes de production : WinnieTrap produit de la télémétrie et des actions ciblées, ce n'est pas un EDR ni un SOAR généraliste.
 - Honeypot réseau basse interaction générique (à réévaluer plus tard).
 
 ## État du projet et feuille de route
 
 | Phase | Contenu | Statut |
 | --- | --- | --- |
-| 0 | Documents fondateurs (README, AGENTS, AGENT, CLAUDE) | En cours |
-| 1 | Réflexion et ADR (format de règle, stack, isolation, télémétrie), glossaire | À venir |
+| 0 | Documents fondateurs (README, AGENTS, AGENT, CLAUDE) | Terminé |
+| 1 | Réflexion et ADR (format de règle, stack, isolation, télémétrie, défense active, engagement), glossaire | En cours |
 | 2 | Socle : schéma de règle, moteur minimal, un leurre HTTP de bout en bout | À venir |
 | 3 | Skill et agent cve-to-rule, gate qualité complet (mutation, SCA) | À venir |
-| 4 | Connecteurs SIEM, capture, profilage | À venir |
+| 4 | Connecteurs SIEM, capture, profilage, engagement (tarpit, canaris) | À venir |
+| 5 | Défense active : moteur de playbooks, garde-fous, connecteurs Microsoft, Wazuh, Fortinet | À venir |
 
 ## Carte documentaire
 
@@ -143,11 +193,12 @@ Les choix technologiques, le format de règle et le modèle de déploiement fero
 | [AGENTS.md](AGENTS.md) | Source de vérité des règles de travail pour tous les agents, et pour les humains. |
 | [AGENT.md](AGENT.md) | Alias de compatibilité qui pointe vers `AGENTS.md`. |
 | [CLAUDE.md](CLAUDE.md) | Point d'entrée Claude Code, qui importe `AGENTS.md`. |
-| `docs/` | Documentation détaillée, ADR, glossaire (à venir). |
+| [docs/vision/capacites-defensives-et-engagement.md](docs/vision/capacites-defensives-et-engagement.md) | Réflexion sur la défense active, les garde-fous et l'engagement de l'attaquant. |
+| `docs/adr/`, glossaire | À venir. |
 
 ## Contribuer
 
-Humains comme agents : lire [AGENTS.md](AGENTS.md) avant toute contribution. Toute règle ou tout changement du moteur passe par le gate qualité et une revue humaine.
+Humains comme agents : lire [AGENTS.md](AGENTS.md) avant toute contribution. Toute règle, tout playbook ou tout changement du moteur passe par le gate qualité et une revue humaine.
 
 ## Licence
 

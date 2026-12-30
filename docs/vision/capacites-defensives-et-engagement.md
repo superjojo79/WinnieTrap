@@ -1,0 +1,132 @@
+# Capacités défensives et engagement de l'attaquant
+
+> Statut : proposition de travail, phase 1, à valider par ADR. Document de réflexion, non normatif : les invariants et exigences bloquantes vivent dans [AGENTS.md](../../AGENTS.md).
+
+## 1. Trois piliers, un objectif
+
+WinnieTrap ne se contente pas d'observer : un leurre qui constate une attaque doit pouvoir couper la voie d'attaque, et une attaque contre WinnieTrap doit coûter cher à l'attaquant.
+
+| Pilier | Question | Moyens |
+| --- | --- | --- |
+| Émuler | Comment donner le change ? | Règles de comportement, leurres, tarpit crédible, canaris. |
+| Observer | Qui attaque, avec quoi, pour quoi faire ? | Événements, capture inerte, profilage profond, corrélation. |
+| Agir | Comment couper la voie d'attaque ? | Playbooks de réponse, garde-fous, connecteurs vers Microsoft, Wazuh, Fortinet. |
+
+La boucle complète : interaction de l'attaquant -> événement -> évaluation (confiance, impact) -> décision (observer, suggérer, agir) -> action -> vérification -> audit -> rollback à expiration.
+
+## 2. Chaîne de décision défensive
+
+```text
+Événements (leurre, corrélation, profilage)
+        │
+        ▼
+Moteur de réponse ──▶ Playbooks (déclaratifs, versionnés, signés)
+        │
+        ▼
+Politique et garde-fous (catalogue, anti-lockout, quotas, TTL, approbation)
+        │
+        ├──▶ refus / observation : rien n'est exécuté, tout est journalisé
+        │
+        └──▶ approbation (si requise) ──▶ Connecteur (Entra/Azure/Windows, Wazuh, Fortinet)
+                                                  │
+                                                  ▼
+                                   Action + vérification + expiration/rollback
+                                                  │
+                                                  ▼
+                                   Journal d'audit des actions + SIEM
+```
+
+### Modes de posture
+
+Définis par action, par connecteur ou par règle. Le mode par défaut est l'observation ou la suggestion, jamais l'action automatique.
+
+| Mode | Comportement |
+| --- | --- |
+| Observation (dry-run) | Tout est évalué et journalisé, y compris les actions qui auraient été exécutées. Rien n'est déclenché. Mode de rodage obligatoire avant activation. |
+| Suggestion | L'action attend une approbation humaine traçable ; sans réponse dans le délai, elle est refusée. |
+| Automatique | Réservé aux actions réversibles, à faible rayon d'impact, avec TTL, quotas et rollback. Jamais pour les actions destructives ou les changements de politique. |
+
+## 3. Catalogue d'actions par environnement
+
+Chaque action est déclarée dans le catalogue de son connecteur : identifiant, opération, paramètres, impact, réversibilité, TTL maximal, approbation requise, conditions d'éligibilité. Tout ce qui n'est pas au catalogue est refusé.
+
+| Environnement | Interface envisagée | Actions candidates | Impact et réversibilité | Approbation recommandée |
+| --- | --- | --- | --- | --- |
+| Microsoft Entra ID | Microsoft Graph, permissions applicatives minimales, compte de service dédié | Révoquer les sessions et refresh tokens ; forcer la réinitialisation du mot de passe ; désactiver le compte ; plus tard, restriction d'accès conditionnel ciblée | Révoquer les sessions est sans effet de bord durable (l'utilisateur se reconnecte) ; désactiver un compte a un impact fort mais reste réversible | Auto possible pour la révocation de sessions avec TTL ; humaine pour désactivation et réinitialisation |
+| Windows (via Intune / Defender for Endpoint) | API Microsoft Graph Security et Intune | Isoler l'appareil ; restreindre l'exécution d'applications ; lancer une analyse ; collecter un paquet d'investigation ; réponse en direct (tuer un processus) | Isolation et restriction réversibles mais impact fort ; collecte et analyse à faible impact | Humaine pour isoler ou restreindre ; auto possible pour la collecte |
+| Azure | Azure Resource Manager, Azure Firewall, NSG, Front Door/WAF | Ajouter une IP à une liste de blocage temporaire (NSG, firewall applicatif, flux de menace) ; révoquer ou désactiver un secret ou une clé exposée | Règle temporaire réversible ; impact fort si l'IP appartient à une victime ou à un service partagé | Humaine pour toute règle réseau ; auto uniquement sur liste de blocage dédiée à TTL court |
+| Linux via Wazuh | API Wazuh (active response), règles Wazuh | Blocage d'IP (firewall-drop, host-deny) ; désactivation de compte ; blocage d'un processus ; isolation de l'hôte par son pare-feu | Réversible pour un blocage temporaire ; impact fort pour une isolation | Humaine pour l'isolation ; auto possible pour un blocage d'IP à TTL court |
+| Fortinet (optionnel) | FortiGate (API REST ou flux de blocage externe), FortiManager, FortiEDR | Alimenter un flux de blocage d'IP consommé par le FortiGate ; quarantaine d'un utilisateur ou d'un poste ; isolement via FortiEDR | Réversible via TTL ; les changements de politique sont à fort impact | Flux de blocage : auto possible avec TTL ; toute modification de politique : humain uniquement |
+
+Points de doctrine :
+
+- **Préférer l'identité au réseau.** Une action sur un compte ou une session porte sur nos actifs : elle est fiable et sans effet collatéral. Un blocage d'IP peut frapper une victime, un proxy, un NAT ou un service partagé.
+- **Pour Fortinet, préférer un flux de blocage** alimenté par WinnieTrap plutôt que des modifications de politique à chaud.
+- Les interfaces exactes et les permissions sont à confirmer dans l'ADR de chaque connecteur.
+
+## 4. Garde-fous (obligatoires)
+
+1. **Catalogue fermé, refus par défaut.** Aucune action hors catalogue, aucun appel arbitraire à une API.
+2. **Anti-lockout.** Une action ne peut jamais cibler une liste d'exclusion immuable : comptes de secours, administrateurs et groupes privilégiés, IP d'administration, IP de WinnieTrap, du SIEM et des collecteurs, contrôleurs de domaine, passerelles, DNS, plages essentielles du cloud, boucle locale et plages internes. Le refus est testé.
+3. **Confiance et corroboration.** Un leurre n'a aucune interaction légitime : toute interaction est suspecte. Mais l'origine peut être une victime, un proxy, un NAT ou un bot. Corroborer plusieurs signaux ; ne jamais condamner sur une seule IP.
+4. **Rayon d'impact.** Chaque action déclare son impact ; au-delà d'un seuil, approbation humaine obligatoire.
+5. **TTL et rollback.** Toute action automatique expire et se défait seule. Le rollback est testé.
+6. **Quotas, cadence, idempotence.** Limites par IP, par attaquant, par minute et par action, pour éviter la tempête d'actions et la manipulation (un attaquant qui usurpe des IP pour déclencher des blocages massifs).
+7. **Fail-safe.** Politique en échec : aucune action. Connecteur en échec : tentatives bornées, alerte, trace.
+8. **Audit intégral.** Chaque décision et chaque action sont journalisées : acteur, cible, motif, événement source, résultat, expiration, rollback, poussées au SIEM.
+9. **Approbation traçable.** Canal défini (CLI, console, chat, SOAR) ; sans réponse dans le délai, refus.
+10. **Moindre privilège.** Un compte de service par connecteur, permissions minimales, secrets dans un coffre, rotation, aucun secret dans les règles ni les playbooks.
+11. **Observation par défaut, interrupteur d'arrêt global**, bascule explicite vers l'action.
+12. **Ligne rouge.** Uniquement des mesures défensives sur nos actifs et nos identités. Aucune contre-attaque, aucun accès aux systèmes de l'attaquant.
+
+## 5. Engagement : collecter plus, faire perdre du temps
+
+### 5.1 Profilage profond
+
+- **Réseau et TLS** : IP, port, empreintes JA3/JA4/JA4S, empreinte TCP/IP, empreinte HTTP/2, particularités des en-têtes.
+- **Outillage** : signatures d'outils (scanners, frameworks d'exploitation, clients HTTP), User-Agent, défauts de protocole.
+- **Payloads** : décodages récursifs, encodages, classes de techniques, CVE tentées, identifiants présentés, commandes.
+- **Comportement** : rythme, séquences, réaction aux réponses émulées, réutilisation de sessions et de canaux, persistance des balises.
+- **Canaris (honeytokens)** : identifiants, documents, clés ou URL fictifs mais uniques et traçables, placés dans les leurres. Leur usage ultérieur (connexion sur un autre leurre, requête vers l'infrastructure contrôlée) est un signal de première qualité.
+- **Limites** : pas de fingerprint actif intrusif, pas d'exploitation du navigateur ou de la machine de l'attaquant, pas d'attribution.
+
+### 5.2 Tarpit crédible
+
+Chaque règle peut définir un profil d'engagement : latence de base, profondeur de la comédie, budget de temps infligé à l'attaquant, budget de ressources du défenseur.
+
+- **Techniques** : ralentissement progressif borné, réponses partielles au compte-gouttes, faux traitements longs, faux shell qui progresse lentement, faux volumes bornés (dump, arborescence), échecs intermittents crédibles qui poussent à réessayer, formulaires en plusieurs étapes.
+- **Crédibilité** : latence cohérente avec le produit émulé, pas de régularité mécanique, contexte persistant par session, jamais de blocage total (un leurre muet se trahit).
+- **Asymétrie maîtrisée** : coût pour nous borné par les budgets, coût pour l'attaquant maximisé. Le tarpit ne dégrade jamais la télémétrie ni l'isolation.
+
+### 5.3 Ce que WinnieTrap ne fait pas
+
+Pas de contre-attaque, pas d'accès aux systèmes de l'attaquant, pas de menace, pas de désinformation, pas d'escalade hors du leurre.
+
+## 6. Composants ajoutés
+
+| Composant | Rôle |
+| --- | --- |
+| Moteur de réponse | Évalue les playbooks sur les événements, applique la politique, gère approbations, exécution, vérification et rollback. |
+| Playbooks de réponse | Artefacts déclaratifs versionnés : déclencheurs, conditions, action, approbation, TTL, rollback. |
+| Connecteurs (actionneurs) | Adaptateurs vers Microsoft Entra/Azure/Windows, Wazuh et Fortinet ; catalogue fermé d'actions. |
+| Politique et garde-fous | Catalogue, anti-lockout, seuils d'impact, quotas, modes de posture. |
+| Journal d'audit des actions | Trace infalsifiable des décisions et actions, corrélée aux événements sources. |
+| Console d'approbation | Validation humaine traçable des actions suggérées. |
+| Profil d'engagement | Paramètres de tarpit et canaris attachés aux règles et aux leurres. |
+
+## 7. Assurance qualité (extension du gate)
+
+- Même taxonomie que pour les règles : HappyPath, ErrorPath, Boundaries, pour chaque playbook et chaque connecteur.
+- Tests dédiés : anti-lockout, mode observation, idempotence, rollback, quotas, expiration des approbations.
+- Connecteurs testés par contrat contre des simulateurs d'API ; jamais de tenant réel en CI ; essais en laboratoire en mode observation avant activation.
+- Mutation ≥ 95 % sur la politique, les garde-fous, le tarpit et les connecteurs.
+- SCA : les SDK cloud sont des dépendances de runtime et soumis à l'exigence zéro vulnérabilité ; préférer des appels REST minimaux ou des SDK officiels justifiés.
+
+## 8. Décisions ouvertes (à trancher en ADR)
+
+1. Posture par défaut et périmètre exact de l'automatique.
+2. Ordre des connecteurs : proposition Entra ID, puis Wazuh, puis Azure/Windows, puis Fortinet.
+3. Engagement dès la V1 (profilage profond et tarpit léger) ou en V2.
+4. Types de canaris à embarquer en premier.
+5. Canal d'approbation : CLI, console, chat, SOAR.
+6. Mono-déploiement ou multi-tenant.
