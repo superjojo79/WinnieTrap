@@ -142,7 +142,68 @@ Les alternatives légales, à privilégier dans cet ordre :
 
 La ligne est simple : recevoir ce que l'attaquant nous envoie ou vient chercher chez nous est légitime ; aller vers lui ne l'est pas.
 
-## 6. Composants ajoutés
+## 6. Collecte via collecteurs d'interactions entrantes
+
+### 6.1 Principe
+
+Un collecteur d'interactions entrantes est un service dédié, hébergé sur notre infrastructure, dont le seul rôle est de recevoir, journaliser et corréler ce que l'attaquant, ou ses outils, adresse vers nous :
+
+- les rappels déclenchés par l'usage d'un canari (DNS, HTTP) ou d'un document appât ;
+- les connexions vers des endpoints, hôtes ou URL fictifs plantés dans les données remises à l'attaquant (faux portail, faux partage, fausse API, faux coffre) ;
+- les interactions protocolaires avec des services d'écoute exposés comme appâts (LDAP, RMI, SMB...) ;
+- les reprises de contact et balises que nos leurres suscitent côté attaquant.
+
+Le collecteur ne se connecte jamais vers l'attaquant, ne relaie rien et n'exécute rien : il reçoit. C'est le pendant légitime de l'interaction : l'attaquant vient à nous, sur un système que nous possédons, avec les mêmes garanties que pour un leurre.
+
+Tension de fidélité assumée : quand une vraie vulnérabilité ferait appeler l'attaquant par la cible (JNDI, SSRF, callback OOB), la fidélité absolue exigerait une connexion sortante vers l'hôte choisi par l'attaquant, ce que l'invariant 4 interdit. On ne suit jamais une adresse fournie par l'attaquant. L'émulation se limite à l'effet dans le canal de la session et, quand les données remises le permettent, remplace les URL et hôtes par des leurres que nous contrôlons. Cet écart est documenté dans les notes de fidélité de la règle.
+
+### 6.2 Ce que l'on capture
+
+| Canal | Ce que l'on enregistre | Ce que cela révèle |
+| --- | --- | --- |
+| DNS | Nom demandé (labels décodés), type, résolveur ou client source, horodatage | Infrastructure de résolution, balises exfiltrées, forme des noms d'outils de type interactsh ou Burp Collaborator |
+| HTTP/HTTPS | Ligne de requête, en-têtes dans l'ordre, corps, SNI, empreinte TLS (JA3/JA4), certificat client éventuel | Client HTTP, framework d'exploitation, IP source, navigateur ou outillage |
+| LDAP/RMI | Bind, recherche, classes demandées, URL de codebase, octets bruts | Origine et nature d'une tentative JNDI, hôte C2 attendu |
+| SMB/NetBIOS | Tentatives d'authentification, nom de machine et de domaine, empreintes NTLM | Identité de la machine attaquante, comptes utilisés |
+| SMTP | Expéditeur, destinataires, en-têtes, corps | Points de contact, infrastructure de spam ou de phishing |
+| TCP/UDP générique | Port, premiers octets, durée, volumétrie | Reconnaissance, sondes, outils |
+
+Chaque requête produit une capture brute inerte (chiffrée, bornée en taille, hachée) et un événement normalisé. Le décodage (labels DNS, base64, encodages imbriqués) se fait hors ligne, sur la capture, jamais dans le chemin d'écoute.
+
+### 6.3 Corrélation
+
+- Chaque canari, document appât, endpoint fictif ou leurre porte un jeton unique : sous-domaine dédié, chemin ou port. Le collecteur résout ce jeton vers son propriétaire : canari, emplacement, règle, leurre, session ou playbook.
+- Les interactions successives sur un même jeton (DNS puis HTTP puis LDAP, ou plusieurs canaux) sont regroupées en une chaîne d'interaction.
+- Enrichissement : ASN, géolocalisation, OSINT passif, empreintes. Jamais de requête vers l'infrastructure de l'attaquant.
+- Chaque événement est rattaché à la session et au profil d'attaquant, poussé au SIEM, et peut déclencher un playbook (par exemple : canari de détection déclenché, révocation de session).
+
+### 6.4 Règles de sûreté
+
+- **Aucune sortie** : les collecteurs n'initient aucune connexion vers Internet ; DNS limité à nos zones, sans récursion ; HTTP sans récupération d'URL ni suivi de redirection.
+- **Aucune exécution, aucune désérialisation** : les octets LDAP, RMI ou SMB sont enregistrés et parsés sans charger de classe ni invoquer de désérialiseur ; aucun codebase distant.
+- **Aucun relais** : pas de proxy, pas de transfert, pas de rebond.
+- **Réponse inerte** : si une réponse est nécessaire pour tenir la conversation, elle est statique, minimale et maîtrisée ; par défaut, on se contente d'accuser réception au niveau du protocole.
+- **Spoofing** : DNS et UDP étant usurpables, l'IP source est un indice, jamais une preuve ; corroboration par plusieurs canaux.
+- **Bornes** : taille de requête, nombre de requêtes par jeton et par source, durée de session, cadence de traitement, quotas disque de capture. Une source qui dépasse reçoit un refus poli, tracé.
+- **Isolation** : segment réseau dédié, sans accès aux leurres, au SIEM ni aux connecteurs d'action ; comptes techniques séparés.
+
+### 6.5 Infrastructure et déploiement
+
+- Domaine dédié aux canaris (zone DNS propre), distinct du domaine des leurres ; certificats propres ; IP dédiées.
+- Un service par protocole, sans privilèges, en lecture seule ; supervision de la disponibilité.
+- Flux : collecteur -> file locale persistante -> normalisation -> bus d'événements -> SIEM et corrélation ; la capture brute part vers le magasin chiffré.
+- Aucune donnée au-delà du nécessaire ; même régime de conservation que le reste (à documenter).
+
+### 6.6 Tests et assurance
+
+- **HappyPath** : un canari déclenché (dig, curl, client LDAP de test) produit une capture complète, un événement normalisé avec jeton, source et métadonnées, et la corrélation attendue.
+- **ErrorPath** : paquet malformé, requête surdimensionnée, jeton inconnu, zone hors périmètre, source au-delà des quotas : refus poli, événement d'erreur, aucun crash, aucun effet de bord.
+- **Boundaries** : taille maximale, concurrence, fragmentation, timeouts, saturation disque (la capture brute peut être dégradée, pas l'événement).
+- **Sûreté** : tests vérifiant l'absence de toute connexion sortante, l'absence de désérialisation, l'absence de relais et l'isolation réseau.
+- **Intégration** : sockets et protocoles réels (dig, curl, ldapsearch, client SMB), jusqu'à l'événement reçu par le sink.
+- **Mutation** ≥ 95 % sur les parseurs, la résolution de jetons et la corrélation.
+
+## 7. Composants ajoutés
 
 | Composant | Rôle |
 | --- | --- |
@@ -154,17 +215,19 @@ La ligne est simple : recevoir ce que l'attaquant nous envoie ou vient chercher 
 | Console d'approbation | Validation humaine traçable des actions suggérées. |
 | Profil d'engagement | Paramètres de tarpit et canaris attachés aux règles et aux leurres. |
 | Gestion des canaris | Inventaire, pose, rotation et retrait des canaris ; collecteur de rappels sur infrastructure dédiée ; corrélation avec les journaux d'identité et d'hôtes. |
+| Collecteurs d'interactions entrantes | Services dédiés (DNS, HTTP, LDAP, RMI, SMB...) qui reçoivent et journalisent les interactions dirigées vers notre infrastructure ; sans sortie réseau, sans relais, sans désérialisation. |
 
-## 7. Assurance qualité (extension du gate)
+## 8. Assurance qualité (extension du gate)
 
 - Même taxonomie que pour les règles : HappyPath, ErrorPath, Boundaries, pour chaque playbook, chaque connecteur et chaque type de canari.
 - Canaris : déclenchement détecté, rappel reçu et journalisé, canal de rappel n'acceptant que l'infrastructure contrôlée, faux positifs connus neutralisés, rotation et retrait vérifiés.
 - Tests dédiés : anti-lockout, mode observation, idempotence, rollback, quotas, expiration des approbations.
 - Connecteurs testés par contrat contre des simulateurs d'API ; jamais de tenant réel en CI ; essais en laboratoire en mode observation avant activation.
-- Mutation ≥ 95 % sur la politique, les garde-fous, le tarpit et les connecteurs.
+- Mutation ≥ 95 % sur la politique, les garde-fous, le tarpit, les collecteurs et les connecteurs.
+- Collecteurs entrants : protocoles réels (dig, curl, ldapsearch), capture complète et corrélée, refus des entrées malformées ou surdimensionnées, aucune sortie réseau, aucun relais, aucune désérialisation, quotas respectés.
 - SCA : les SDK cloud sont des dépendances de runtime et soumis à l'exigence zéro vulnérabilité ; préférer des appels REST minimaux ou des SDK officiels justifiés.
 
-## 8. Décisions ouvertes (à trancher en ADR)
+## 9. Décisions ouvertes (à trancher en ADR)
 
 1. Posture par défaut et périmètre exact de l'automatique.
 2. Ordre des connecteurs : proposition Entra ID, puis Wazuh, puis Azure/Windows, puis Fortinet.
@@ -173,3 +236,4 @@ La ligne est simple : recevoir ce que l'attaquant nous envoie ou vient chercher 
 5. Canal d'approbation : CLI, console, chat, SOAR.
 6. Mono-déploiement ou multi-tenant.
 7. Canaris de détection : types et systèmes à couvrir en premier, infrastructure de rappel (domaine dédié, collecteur DNS et HTTP).
+8. Collecteurs entrants : protocoles de départ (proposition : DNS et HTTP d'abord), domaine dédié, segment d'hébergement, durée de conservation des requêtes brutes.

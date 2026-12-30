@@ -83,6 +83,7 @@ Objectifs, par ordre de priorité :
 | Engagement | Moyens de retenir l'attaquant (tarpit crédible) et de recueillir des indices sur lui (profilage profond, canaris). |
 | Canari (honeytoken) | Ressource fictive unique et traçable (identifiant, document, clé, URL) placée dans un leurre ou dans un système réel ; toute utilisation hors de son emplacement prévu est un signal. |
 | Canari de détection | Canari déposé dans un système réel (partage, document, identifiant, secret, dépôt) où aucune utilisation légitime n'est attendue ; son déclenchement est un signal d'intrusion à haute fidélité. |
+| Collecteur d'interactions entrantes | Service dédié (DNS, HTTP, LDAP, RMI, SMB...) qui reçoit et journalise les interactions que l'attaquant ou ses outils dirigent vers notre infrastructure, sans jamais initier de connexion vers lui. |
 | Playbook de réponse | Artefact déclaratif versionné associant des événements à une action défensive, avec conditions, approbation, TTL et rollback. |
 | Connecteur (actionneur) | Adaptateur vers un environnement (Microsoft Entra/Azure/Windows, Wazuh, Fortinet) qui exécute une action du catalogue et en rend compte. |
 | Garde-fous | Politique qui encadre chaque action : catalogue fermé, anti-lockout, seuils d'impact, approbation, TTL, quotas, audit. |
@@ -106,6 +107,7 @@ WinnieTrap détecte et coupe les voies d'attaque à partir de ce qu'il observe s
 
 - **Environnements couverts** — Windows, Entra ID et Azure (Microsoft Graph, Intune, Defender for Endpoint, Azure Resource Manager) ; Linux via l'API et les réponses actives de Wazuh ; Fortinet en option (flux de blocage FortiGate, FortiManager, FortiEDR).
 - **Détection par canaris** — au-delà des leurres, des canaris sont déposés dans les systèmes réels (identifiants, documents, secrets, partages, dépôts) ; leur déclenchement, corrélé aux journaux d'identité et d'hôtes, est un signal d'intrusion à haute fidélité qui alimente la même chaîne SIEM et réponse.
+- **Collecte par interactions entrantes** — des collecteurs dédiés (DNS, HTTP, LDAP, RMI, SMB...) reçoivent et corrèlent les rappels et interactions que l'attaquant dirige vers nous : canaris déclenchés, endpoints fictifs, services appâts. Sans sortie réseau, sans relais, sans désérialisation.
 - **Posture par défaut** — observation ou suggestion avec approbation humaine. L'automatique est réservé aux actions réversibles à faible rayon d'impact, avec TTL, quotas et rollback.
 - **Garde-fous** — catalogue fermé et refus par défaut, anti-lockout, corroboration des signaux, audit intégral, moindre privilège, interrupteur d'arrêt global.
 - **Ligne rouge** — uniquement des mesures défensives sur nos actifs : aucune contre-attaque, aucun accès aux systèmes de l'attaquant, même pour collecter du renseignement.
@@ -122,6 +124,7 @@ La réflexion détaillée, le catalogue d'actions par environnement, les garde-f
 - Tests de mutation : ≥ 95 % de mutants tués, sur le moteur, la logique des règles, la politique de garde-fous, le tarpit et les connecteurs. Aucun contournement silencieux du seuil.
 - Comportement fail-closed : une entrée inattendue ou une erreur interne donne une réponse neutre et un événement d'erreur, jamais un crash ni une fuite.
 - Tests des canaris : un déclenchement produit le rappel et l'événement attendus ; le canal de rappel n'accepte que l'infrastructure contrôlée ; les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés et testés ; rotation et retrait vérifiés.
+- Tests des collecteurs entrants : protocoles réels, capture complète et corrélée, entrées malformées ou surdimensionnées refusées, aucune sortie réseau, aucun relais, aucune désérialisation, quotas respectés.
 
 ### Chaîne d'approvisionnement
 
@@ -162,6 +165,7 @@ La réflexion détaillée, le catalogue d'actions par environnement, les garde-f
 | Télémétrie et connecteurs SIEM | Normalise les événements et les pousse vers les SIEM (ECS, OTel, CEF/LEEF, syslog, webhook... à arbitrer). |
 | Analyse et profilage | Corrèle les événements, mappe ATT&CK, caractérise outils et infrastructure de l'attaquant. |
 | Gestion des canaris | Inventaire, pose, rotation et collecteur de rappels des canaris déployés dans les leurres et dans les systèmes réels. |
+| Collecteurs d'interactions entrantes | Services dédiés (DNS, HTTP, LDAP, RMI, SMB...) qui reçoivent et journalisent les interactions dirigées vers notre infrastructure ; en segment isolé, sans sortie réseau. |
 | Moteur de réponse | Évalue les playbooks, applique la politique et les garde-fous, gère approbations, exécution, vérification et rollback. |
 | Connecteurs d'action | Adaptateurs vers Microsoft (Entra, Azure, Windows), Wazuh et Fortinet ; catalogue fermé d'actions. |
 | Journal d'audit des actions | Trace infalsifiable des décisions et actions, corrélée aux événements sources. |
@@ -188,7 +192,7 @@ Les choix technologiques, le format de règle et le modèle de déploiement fero
 | 1 | Réflexion et ADR (format de règle, stack, isolation, télémétrie, défense active, engagement), glossaire | En cours |
 | 2 | Socle : schéma de règle, moteur minimal, un leurre HTTP de bout en bout | À venir |
 | 3 | Skill et agent cve-to-rule, gate qualité complet (mutation, SCA) | À venir |
-| 4 | Connecteurs SIEM, capture, profilage, engagement (tarpit), canaris de leurre et de détection | À venir |
+| 4 | Connecteurs SIEM, capture, profilage, engagement (tarpit), canaris de leurre et de détection, collecteurs d'interactions entrantes | À venir |
 | 5 | Défense active : moteur de playbooks, garde-fous, connecteurs Microsoft, Wazuh, Fortinet | À venir |
 
 ## Carte documentaire

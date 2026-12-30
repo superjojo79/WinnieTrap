@@ -2,7 +2,7 @@
 
 > Source de vérité pour tous les agents (et les humains) qui travaillent dans ce dépôt. Tout autre fichier d'instructions (`AGENT.md`, `CLAUDE.md`, règles d'outils) doit renvoyer ici sans dupliquer le contenu.
 >
-> Version 0.3 — 2026-12-30. Tant que la stack n'est pas arrêtée, les sections marquées « à compléter » le seront à l'occasion de l'ADR correspondant.
+> Version 0.4 — 2026-12-30. Tant que la stack n'est pas arrêtée, les sections marquées « à compléter » le seront à l'occasion de l'ADR correspondant.
 
 ## 1. Mission et rôles
 
@@ -39,6 +39,7 @@ Deux rôles d'agent, à ne pas confondre :
 14. **Audit intégral des actions.** Chaque décision et chaque action (acteur, cible, motif, événement source, résultat, expiration, rollback) est journalisée, infalsifiable et poussée au SIEM.
 15. **Crédibilité de l'engagement.** Le ralentissement (tarpit) et les leurres de données (canaris) respectent des budgets de temps et de ressources, restent cohérents avec le produit émulé, et ne dégradent jamais la disponibilité, la télémétrie ou l'isolation.
 16. **Fidélité des canaris.** Un canari ne contient jamais de donnée ni de secret réel. Son canal de rappel passe exclusivement par une infrastructure contrôlée et dédiée. Toute utilisation est journalisée, corrélée et ne peut être ni perdue ni noyée. Les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés par conception ou par liste d'exclusion documentée, jamais par suppression du signal. Un canari n'est jamais requis au fonctionnement d'un service.
+17. **Collecteurs entrants.** Un collecteur d'interactions entrantes reçoit, journalise et répond de façon inerte : il n'initie jamais de connexion vers l'attaquant, ne relaie pas, n'exécute ni ne désérialise ce qu'il reçoit. Il vit sur une infrastructure dédiée, en segment isolé, sans sortie Internet, avec des bornes de taille, de durée et de débit.
 
 ## 3. Qualité : exigences bloquantes
 
@@ -73,9 +74,10 @@ Chaque playbook, chaque connecteur et chaque type de canari embarque ses tests, 
 - **Boundaries** — TTL, quotas et cadence, tailles de lot, concurrence, valeurs aux limites.
 - **Garde-fous** — anti-lockout (toute cible protégée est refusée), mode observation (aucune action réelle), idempotence, expiration et rollback automatiques, refus par défaut hors catalogue.
 - **Canaris** — le canal de rappel n'accepte que l'infrastructure contrôlée ; les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés et testés ; rotation et retrait vérifiés.
+- **Collecteurs entrants** — protocoles réels (dig, curl, ldapsearch, client SMB) contre le collecteur : capture complète et corrélée ; entrées malformées, surdimensionnées ou hors zone refusées poliment ; aucune sortie réseau, aucun relais, aucune désérialisation ; quotas et bornes respectés.
 - **Contrats d'API** — connecteurs testés contre des simulateurs d'API (Microsoft Graph, Azure Resource Manager, API Wazuh, API FortiOS) ; aucun tenant réel en intégration continue. Essais en laboratoire en mode observation avant toute activation.
 
-Les playbooks de réponse, les connecteurs et les canaris suivent le même cycle que les règles (proposition, tests, gate, revue humaine). Leur production par un agent passe par un skill dédié à créer.
+Les playbooks de réponse, les connecteurs, les canaris et les collecteurs entrants suivent le même cycle que les règles (proposition, tests, gate, revue humaine). Leur production par un agent passe par un skill dédié à créer.
 
 ### 3.5 Dépendances et chaîne d'approvisionnement
 
@@ -92,6 +94,7 @@ Les playbooks de réponse, les connecteurs et les canaris suivent le même cycle
 - [ ] Tests d'intégration ajoutés ou mis à jour si le changement touche protocole, moteur, capture ou télémétrie.
 - [ ] Pour tout playbook ou connecteur : tests HappyPath, ErrorPath, Boundaries, anti-lockout, rollback et mode observation verts ; aucune cible protégée ne peut être atteinte.
 - [ ] Pour tout canari : identifiant unique, aucun secret réel, canal de rappel contrôlé, rotation et neutralisation des faux positifs documentées et testées.
+- [ ] Pour tout collecteur d'interactions entrantes : tests de capture, de corrélation, de refus, d'absence de sortie réseau, de relais et de désérialisation verts.
 - [ ] Toute action défensive appartient au catalogue, est réversible ou soumise à approbation, avec TTL et audit.
 - [ ] Mutation ≥ 95 % (global et paquet concerné) ; aucun mutant survivant non justifié.
 - [ ] SCA : aucune vulnérabilité runtime ; lockfile et SBOM à jour.
@@ -194,6 +197,7 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 ├── playbooks/             # playbooks de réponse défensive (WT-P-xxxx/)
 ├── canaries/              # gabarits et manifestes de canaris de détection
 ├── connectors/            # actionneurs (Microsoft, Wazuh, Fortinet)
+├── collectors/            # collecteurs d'interactions entrantes (DNS, HTTP, LDAP, RMI, SMB...)
 ├── engine/                # moteur d'interprétation (nom à adapter à la stack)
 ├── tests/                 # intégration et mutation à l'échelle du dépôt
 └── tools/                 # gate qualité, CLI
