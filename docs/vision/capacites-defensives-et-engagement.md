@@ -48,7 +48,7 @@ Définis par action, par connecteur ou par règle. Le mode par défaut est l'obs
 | Suggestion | L'action attend une approbation humaine traçable ; sans réponse dans le délai, elle est refusée. |
 | Automatique | Réservé aux actions réversibles, à faible rayon d'impact, avec TTL, quotas et rollback. Jamais pour les actions destructives ou les changements de politique. |
 
-Arbitrage du 2026-12-30 (voir 10.1) : la posture par défaut devient l'automatique pour toute action réversible du catalogue, approbation humaine pour le reste. L'invariant 13 de AGENTS.md dit encore l'inverse (« jamais l'action automatique ») : il ne sera amendé qu'après l'ADR de posture, avec corroboration exigée pour le blocage d'IP.
+Arbitrage du 2026-12-30 (voir 10.1) : la posture par défaut devient l'automatique pour toute action réversible du catalogue, approbation humaine pour le reste. L'invariant 13 de AGENTS.md dit encore l'inverse (« jamais l'action automatique ») : il ne sera amendé qu'après l'ADR de posture ; le blocage d'IP automatique est réservé aux échanges établis (handshake TCP abouti ou session authentifiée obtenue par le leurre), jamais aux signaux usurpables.
 
 ## 3. Catalogue d'actions par environnement
 
@@ -297,21 +297,26 @@ Chaque requête produit une capture brute inerte (chiffrée, bornée en taille, 
 | Sujet | Décision | Points de vigilance |
 | --- | --- | --- |
 | Modèle de menace | Scanners de masse opportunistes et opérateurs ciblés, même priorité. | Chaque exigence doit servir les deux profils ; la construction reste séquentielle (couche 7 commune d'abord). |
-| Profondeur d'empreinte V1 | Couche applicative, TLS et pile réseau. | La pile réseau relève du profil de déploiement, pas de la règle ; méthode tranchée : configuration de l'hôte par profil (voir ci-dessous). Contrainte forte sur l'ADR de stack. |
+| Profondeur d'empreinte | Couche applicative, TLS et pile réseau. | La pile réseau relève du profil de déploiement, pas de la règle ; méthode tranchée : configuration de l'hôte par profil (voir ci-dessous). Contrainte forte sur l'ADR de stack. |
 | Posture par défaut | Automatique large sous garde-fous : toute action réversible du catalogue, blocage d'IP à TTL court compris ; approbation humaine pour le reste. | Contredit l'invariant 13 actuel (« jamais l'action automatique ») : ADR requis, puis mise à jour d'AGENTS.md dans la même PR. Le mode observation reste le rodage obligatoire avant activation. |
-| Pile réseau (V1) | Configuration de l'hôte par profil de déploiement : réseau par leurre, TTL, MSS, fenêtre, horodatage. Ni pile en espace utilisateur ni VM par profil OS en V1. | Ne couvre ni l'ordre des options TCP, ni le comportement de l'IP ID, ni les quirks : les écarts sont mesurés (nmap -O, p0f) et documentés dans le profil ; le gate refuse un profil qui revendique un contrôle que l'hôte ne donne pas. Suppose des privilèges réseau (CAP_NET_ADMIN) et une isolation par leurre, sans effet sur les autres services de l'hôte. |
-| Blocage d'IP automatique | Uniquement sur signal corroboré : TTL court, liste de blocage dédiée. | La corroboration ne doit pas pouvoir être obtenue par deux événements usurpables de même origine (UDP, DNS forgés). Sans corroboration, l'événement reste en observation ou en suggestion. Définition opérationnelle à trancher (10.2). |
-| Engagement en V1 | Engagement complet : profilage, tarpit et canaris de leurre dès la V1. | Élargit fortement la V1 ; la profondeur ne sera tenue que si la largeur (nombre de règles, familles CVE) est bornée (10.2). Le tarpit reste borné par les budgets de la règle. |
+| Pile réseau | Configuration de l'hôte par profil de déploiement : réseau par leurre, TTL, MSS, fenêtre, horodatage. Ni pile en espace utilisateur ni VM par profil OS. | Ne couvre ni l'ordre des options TCP, ni le comportement de l'IP ID, ni les quirks : les écarts sont mesurés (nmap -O, p0f) et documentés dans le profil ; le gate refuse un profil qui revendique un contrôle que l'hôte ne donne pas. |
+| Blocage d'IP automatique | Un seul signal suffit s'il provient d'un échange établi : handshake TCP mené à terme ou session authentifiée obtenue par le leurre. TTL court, liste de blocage dédiée. | Les signaux usurpables (DNS, UDP, ICMP, collecteurs) ne déclenchent jamais de blocage automatique. Un échange établi n'est pas en soi hostile : le déclencheur est l'événement d'attaque observé sur ce canal, pas la connexion seule (10.2). Les IP partagées (NAT, CDN) restent exposées : TTL court et procédure de déblocage. |
+| Hôte des leurres | Trois backends possibles : conteneur (livré en premier), processus natif sur l'hôte Linux, VM par leurre. Le profil de déploiement déclare ses besoins ; chaque backend annonce les capacités qu'il sait rendre et le gate refuse un profil incompatible. | Ne pas concevoir les trois en même temps : contrat de backend minimal (cycle de vie, réglages réseau déclarés, capacités), natif et VM après le conteneur. Même batterie de conformité (sondes nmap -O, p0f) sur chaque backend. |
+| Engagement | Engagement complet dès le socle : profilage, tarpit et canaris de leurre. | Aucun report ; la profondeur est tenue par les budgets de la règle (temps, ressources), pas ajournée. |
 | Connecteurs d'action | Les quatre surfaces en parallèle : Entra, Wazuh, Azure/Windows, Fortinet. | Un contrat commun (catalogue, idempotence, TTL, audit, mode observation) doit précéder le parallélisme, sinon quatre formats d'audit divergent et l'invariant 14 tombe. La revue humaine obligatoire reste le goulot. |
 | Canaris de détection | Les quatre types : identifiants factices, documents appât, secrets dans dépôts, entrées d'annuaire. | Secrets dans dépôts : format inerte et non reconnu par les scanners de secrets des plateformes. Documents appât : données strictement fictives, sujet RGPD. Entrées d'annuaire : comptes sans privilège. |
+| Stack | Rust pour le moteur, le moteur d'empreinte, les connecteurs et les collecteurs. | rustls par défaut, mais rustls refuse TLS 1.0/1.1 et impose sa logique de sélection des suites : le choix TLS de l'ADR de stack conditionne les profils anciens (OpenSSL = dépendance C soumise au SCA). SDK cloud rares en Rust : clients REST typés à écrire et tester contre simulateurs. Outillage : cargo-mutants, cargo-audit, cargo-deny, SBOM CycloneDX. |
+| Borne de version | Aucune borne de version : livraison continue par incréments. | Sans critère de sortie, rien n'est déclaré fini : un squelette exécutable de bout en bout (règle -> événement -> SIEM) doit précéder toute largeur, puis des jalons de valeur (10.2). |
+| Approbation humaine | Console web dédiée. | Composant séparé du moteur, jamais dans le processus d'un leurre, authentifié, hors de portée de toute action (anti-lockout), journalisé. Console indisponible : fail-closed, l'action reste en suggestion. Jeton d'approbation lié à l'action, à la cible et à l'empreinte de la preuve, expirant. La console est une cible à part entière : tests, SCA, revue. |
 
 ### 10.2 Ouvertes (à trancher en ADR)
 
-1. Définition opérationnelle de la corroboration : signaux retenus, indépendance des sources, fenêtre, comportement en cas de doute.
-2. Périmètre et critère de sortie de la V1 : nombre de règles et familles CVE, tranche verticale, conditions pour déclarer la V1 finie.
-3. Canal d'approbation : CLI, console, chat, SOAR.
-4. Mono-déploiement ou multi-tenant.
-5. Canaris de détection : systèmes de pose, infrastructure de rappel (domaine dédié, collecteur DNS et HTTP), format des secrets factices en dépôt.
-6. Collecteurs entrants : protocoles de départ (proposition : DNS et HTTP d'abord), domaine dédié, segment d'hébergement, durée de conservation des requêtes brutes.
-7. Empreinte : politique favicon (écart assumé ou nonce), calibration, portée des profils (par leurre, héritage de la règle), inventaire des écarts de la pile réseau configurée par l'hôte.
-8. Hôte porteur des leurres : OS, privilèges réseau, conteneurs ou réseau par leurre, cohabitation avec d'autres services.
+1. Déclencheur exact du blocage d'IP : un événement d'attaque applicatif sur l'échange établi, ou la connexion établie seule (le second expose au blocage de scanners légitimes, de NAT partagés et de sondes de disponibilité).
+2. Choix TLS de la stack Rust : rustls seul ou OpenSSL ; quels profils TLS anciens restent hors périmètre.
+3. Jalons de valeur qui remplacent la borne de version : contenu et ordre (M0 observation de bout en bout, M1 blocage sur échange établi, M2 tarpit, M3 connecteurs, M4 canaris, M5 collecteurs).
+4. Backends natif et VM : ce que le contrat de backend doit déclarer dès le conteneur, ordre et calendrier.
+5. Console d'approbation : authentification (SSO Entra ou compte local), siège réseau, périmètre (approbations seules ou supervision), disponibilité.
+6. Mono-déploiement ou multi-tenant.
+7. Canaris de détection : systèmes de pose, infrastructure de rappel (domaine dédié, collecteur DNS et HTTP), format des secrets factices en dépôt.
+8. Collecteurs entrants : protocoles de départ (proposition : DNS et HTTP d'abord), domaine dédié, segment d'hébergement, durée de conservation des requêtes brutes.
+9. Empreinte : politique favicon (écart assumé ou nonce), calibration, portée des profils (par leurre, héritage de la règle).

@@ -179,7 +179,7 @@ La réflexion détaillée, le catalogue d'actions par environnement, les garde-f
 
 Les choix technologiques, le format de règle et le modèle de déploiement feront l'objet d'ADR dans `docs/adr/`.
 
-## Hors périmètre (V1)
+## Hors périmètre
 
 - Scanner de vulnérabilités ou outil d'exploitation.
 - Réexposition de vrais composants vulnérables : l'empreinte est émulée, jamais un produit réel exposé.
