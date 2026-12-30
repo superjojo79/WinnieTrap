@@ -121,6 +121,27 @@ Un canari qui chante est un attaquant pris la main dans le pot de miel : aucune 
 
 Pas de contre-attaque, pas d'accès aux systèmes de l'attaquant, pas de menace, pas de désinformation, pas d'escalade hors du leurre.
 
+### 5.5 Hacking back : hors de question, et par quoi le remplacer
+
+Le hacking back consiste à accéder, scanner, s'introduire ou lancer du code sur les systèmes de l'attaquant, ou à pivoter via sa session, y compris avec la seule intention de collecter du renseignement.
+
+Pourquoi c'est exclu, sans exception :
+
+- **C'est illégal.** La Belgique incrimine l'accès non autorisé aux systèmes informatiques (loi du 28 novembre 2000, art. 550bis du Code pénal) et la directive 2013/40/UE impose cette incrimination dans toute l'Union. L'intention de ne pas nuire n'est pas un titre d'accès ; il faudrait le consentement du propriétaire, qu'on n'a pas.
+- **L'infrastructure visée appartient souvent à une victime.** Machines compromises, hébergement mutualisé, CDN, proxys : riposter revient à attaquer des tiers innocents.
+- **Le renseignement obtenu est contaminé.** Une preuve recueillie irrégulièrement est fragilisée devant la justice et peut exposer WinnieTrap à des poursuites.
+- **Le risque d'escalade et de représailles** est réel, et l'attribution reste incertaine.
+
+Les alternatives légales, à privilégier dans cet ordre :
+
+1. **Collecteurs d'interactions entrantes.** Émuler les services de rappel sur une infrastructure dédiée et contrôlée (DNS, HTTP, LDAP, RMI...) pour recevoir ce que l'attaquant envoie ou ce que son exploit déclenche côté serveur. On reçoit ; on ne se connecte jamais vers lui.
+2. **Prolonger l'interaction sur nos actifs** : faux shell intégralement journalisé, tarpit crédible, canaris de détection, décodage récursif des payloads.
+3. **Analyser les artefacts de façon inerte** : analyse statique d'abord (type, hashes, chaînes, YARA, signatures) ; détonation éventuelle dans un laboratoire isolé que nous contrôlons, jamais sur les systèmes de l'attaquant.
+4. **OSINT purement passif** sur l'infrastructure : RDAP/WHOIS, passive DNS, Certificate Transparency, flux de réputation et de malware. Sans jamais scanner ni visiter les hôtes de l'attaquant.
+5. **Signaler par les canaux légaux** : hébergeur et contact d'abus, CERT.be, autorités judiciaires, avec un dossier de preuves horodaté et intègre.
+
+La ligne est simple : recevoir ce que l'attaquant nous envoie ou vient chercher chez nous est légitime ; aller vers lui ne l'est pas.
+
 ## 6. Composants ajoutés
 
 | Composant | Rôle |

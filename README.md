@@ -108,7 +108,7 @@ WinnieTrap détecte et coupe les voies d'attaque à partir de ce qu'il observe s
 - **Détection par canaris** — au-delà des leurres, des canaris sont déposés dans les systèmes réels (identifiants, documents, secrets, partages, dépôts) ; leur déclenchement, corrélé aux journaux d'identité et d'hôtes, est un signal d'intrusion à haute fidélité qui alimente la même chaîne SIEM et réponse.
 - **Posture par défaut** — observation ou suggestion avec approbation humaine. L'automatique est réservé aux actions réversibles à faible rayon d'impact, avec TTL, quotas et rollback.
 - **Garde-fous** — catalogue fermé et refus par défaut, anti-lockout, corroboration des signaux, audit intégral, moindre privilège, interrupteur d'arrêt global.
-- **Ligne rouge** — uniquement des mesures défensives sur nos actifs : aucune contre-attaque, aucun accès aux systèmes de l'attaquant.
+- **Ligne rouge** — uniquement des mesures défensives sur nos actifs : aucune contre-attaque, aucun accès aux systèmes de l'attaquant, même pour collecter du renseignement.
 - **Engagement** — profilage profond (réseau, TLS, outillage, payloads, comportement, canaris) et tarpit crédible borné par des budgets de temps et de ressources.
 
 La réflexion détaillée, le catalogue d'actions par environnement, les garde-fous et les questions ouvertes sont dans [docs/vision/capacites-defensives-et-engagement.md](docs/vision/capacites-defensives-et-engagement.md).
