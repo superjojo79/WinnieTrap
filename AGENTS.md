@@ -2,13 +2,13 @@
 
 > Source de vérité pour tous les agents (et les humains) qui travaillent dans ce dépôt. Tout autre fichier d'instructions (`AGENT.md`, `CLAUDE.md`, règles d'outils) doit renvoyer ici sans dupliquer le contenu.
 >
-> Version 0.2 — 2026-12-30. Tant que la stack n'est pas arrêtée, les sections marquées « à compléter » le seront à l'occasion de l'ADR correspondant.
+> Version 0.3 — 2026-12-30. Tant que la stack n'est pas arrêtée, les sections marquées « à compléter » le seront à l'occasion de l'ADR correspondant.
 
 ## 1. Mission et rôles
 
-WinnieTrap est un honeypot qui interprète des règles pour émuler le comportement défaillant de CVE, tromper l'attaquant, journaliser, alimenter le SIEM et collecter un maximum d'informations sur lui. WinnieTrap porte aussi des capacités défensives : il fait perdre un maximum de temps à l'attaquant de manière crédible et déclenche, sous garde-fous, des actions qui coupent ses voies d'attaque dans les environnements Windows/Entra/Azure, Linux via Wazuh et, optionnellement, Fortinet.
+WinnieTrap est un honeypot qui interprète des règles pour émuler le comportement défaillant de CVE, tromper l'attaquant, journaliser, alimenter le SIEM et collecter un maximum d'informations sur lui. WinnieTrap porte aussi des capacités défensives : il fait perdre un maximum de temps à l'attaquant de manière crédible et déclenche, sous garde-fous, des actions qui coupent ses voies d'attaque dans les environnements Windows/Entra/Azure, Linux via Wazuh et, optionnellement, Fortinet. La détection ne se limite pas aux leurres : des canaris peuvent être déposés dans les systèmes réels, et leur déclenchement est un signal d'intrusion à haute fidélité.
 
-Trois piliers : **émuler**, **observer**, **agir** (défense active). Le pipeline de référence pour les leurres :
+Trois piliers : **émuler**, **observer et détecter**, **agir** (défense active). Le pipeline de référence pour les leurres :
 
 ```text
 CVE -> agent générateur + skill -> règle interprétable -> moteur -> leurre -> télémétrie -> réponse défensive
@@ -38,6 +38,7 @@ Deux rôles d'agent, à ne pas confondre :
 13. **Réversible par défaut.** Toute action automatique est réversible, bornée dans le temps (TTL) et annulée à expiration. Une action destructive ou à fort rayon d'impact exige une approbation humaine. Le mode par défaut est l'observation ou la suggestion, jamais l'action automatique.
 14. **Audit intégral des actions.** Chaque décision et chaque action (acteur, cible, motif, événement source, résultat, expiration, rollback) est journalisée, infalsifiable et poussée au SIEM.
 15. **Crédibilité de l'engagement.** Le ralentissement (tarpit) et les leurres de données (canaris) respectent des budgets de temps et de ressources, restent cohérents avec le produit émulé, et ne dégradent jamais la disponibilité, la télémétrie ou l'isolation.
+16. **Fidélité des canaris.** Un canari ne contient jamais de donnée ni de secret réel. Son canal de rappel passe exclusivement par une infrastructure contrôlée et dédiée. Toute utilisation est journalisée, corrélée et ne peut être ni perdue ni noyée. Les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés par conception ou par liste d'exclusion documentée, jamais par suppression du signal. Un canari n'est jamais requis au fonctionnement d'un service.
 
 ## 3. Qualité : exigences bloquantes
 
@@ -63,17 +64,18 @@ Chaque règle embarque ses cas de test dans son paquet :
 - Un mutant survivant est un bug : on ajoute le test qui le tue ; on ne supprime pas le mutant.
 - Outil de mutation : à choisir avec la stack (à compléter).
 
-### 3.4 Playbooks de réponse et connecteurs
+### 3.4 Playbooks de réponse, connecteurs et canaris
 
-Chaque playbook et chaque connecteur embarque ses tests, avec la même taxonomie :
+Chaque playbook, chaque connecteur et chaque type de canari embarque ses tests, avec la même taxonomie :
 
-- **HappyPath** — condition remplie : action exécutée via le connecteur, audit émis, rollback vérifié à expiration.
-- **ErrorPath** — connecteur indisponible, permission insuffisante, cible inconnue, approbation refusée ou expirée, quota dépassé : aucune action, alerte émise, trace complète, aucun crash.
+- **HappyPath** — condition remplie : action exécutée via le connecteur, audit émis, rollback vérifié à expiration ; pour un canari : déclenchement, rappel reçu, événement émis et corrélé.
+- **ErrorPath** — connecteur indisponible, permission insuffisante, cible inconnue, approbation refusée ou expirée, quota dépassé : aucune action, alerte émise, trace complète, aucun crash. Pour un canari : rappel invalide ou hors infrastructure refusé, canari expiré ou retiré neutralisé proprement.
 - **Boundaries** — TTL, quotas et cadence, tailles de lot, concurrence, valeurs aux limites.
 - **Garde-fous** — anti-lockout (toute cible protégée est refusée), mode observation (aucune action réelle), idempotence, expiration et rollback automatiques, refus par défaut hors catalogue.
+- **Canaris** — le canal de rappel n'accepte que l'infrastructure contrôlée ; les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés et testés ; rotation et retrait vérifiés.
 - **Contrats d'API** — connecteurs testés contre des simulateurs d'API (Microsoft Graph, Azure Resource Manager, API Wazuh, API FortiOS) ; aucun tenant réel en intégration continue. Essais en laboratoire en mode observation avant toute activation.
 
-Les playbooks de réponse et les connecteurs suivent le même cycle que les règles (proposition, tests, gate, revue humaine). Leur production par un agent passe par un skill dédié à créer.
+Les playbooks de réponse, les connecteurs et les canaris suivent le même cycle que les règles (proposition, tests, gate, revue humaine). Leur production par un agent passe par un skill dédié à créer.
 
 ### 3.5 Dépendances et chaîne d'approvisionnement
 
@@ -89,6 +91,7 @@ Les playbooks de réponse et les connecteurs suivent le même cycle que les règ
 - [ ] Pour toute règle : tests HappyPath, ErrorPath et Boundaries présents et verts.
 - [ ] Tests d'intégration ajoutés ou mis à jour si le changement touche protocole, moteur, capture ou télémétrie.
 - [ ] Pour tout playbook ou connecteur : tests HappyPath, ErrorPath, Boundaries, anti-lockout, rollback et mode observation verts ; aucune cible protégée ne peut être atteinte.
+- [ ] Pour tout canari : identifiant unique, aucun secret réel, canal de rappel contrôlé, rotation et neutralisation des faux positifs documentées et testées.
 - [ ] Toute action défensive appartient au catalogue, est réversible ou soumise à approbation, avec TTL et audit.
 - [ ] Mutation ≥ 95 % (global et paquet concerné) ; aucun mutant survivant non justifié.
 - [ ] SCA : aucune vulnérabilité runtime ; lockfile et SBOM à jour.
@@ -135,6 +138,7 @@ Règles de forme :
 - Une règle ne contient ni code exécutable arbitraire ni accès direct aux ressources du moteur.
 - Une règle ne peut utiliser que des primitives déclarées par le schéma du moteur.
 - Une règle n'exécute aucune action défensive ; elle émet des événements que les playbooks savent exploiter.
+- Un canari de détection (déposé dans un système réel) n'est pas une règle : c'est un artefact géré par le composant de gestion des canaris (identifiant unique, type, emplacement de pose, canal de rappel, date de pose, rotation).
 - Toute évolution du schéma est rétrocompatible ou accompagnée d'une migration et d'un changement de version majeure du moteur.
 - Le schéma de règle est l'unique source de vérité : types du moteur, validateur du gate et instructions du skill en dérivent.
 
@@ -188,6 +192,7 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 │   └── cve-to-rule/       # SKILL.md, gabarits, checklists
 ├── rules/                 # paquets de règles (WT-R-xxxx/)
 ├── playbooks/             # playbooks de réponse défensive (WT-P-xxxx/)
+├── canaries/              # gabarits et manifestes de canaris de détection
 ├── connectors/            # actionneurs (Microsoft, Wazuh, Fortinet)
 ├── engine/                # moteur d'interprétation (nom à adapter à la stack)
 ├── tests/                 # intégration et mutation à l'échelle du dépôt
@@ -202,6 +207,7 @@ Les noms de dossiers sont indicatifs jusqu'à l'ADR de structure.
 - Collecter le strict nécessaire à l'objectif de renseignement et documenter la conservation et l'effacement des données (RGPD, données personnelles possibles).
 - Ne pas provoquer, piéger activement ni attaquer en retour.
 - Les capacités défensives se limitent à nos actifs et à nos identités : aucune contre-attaque, aucun accès aux systèmes de l'attaquant.
+- Les canaris déposés dans les systèmes réels ne contiennent jamais de données réelles et ne créent aucune dépendance fonctionnelle : leur retrait ne doit rien casser.
 - Signaler toute découverte de vulnérabilité réelle ou de fuite de données selon la procédure qui sera définie dans `SECURITY.md` (à venir).
 
 ## 9. Mise à jour de ce document

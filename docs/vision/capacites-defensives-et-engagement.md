@@ -14,6 +14,8 @@ WinnieTrap ne se contente pas d'observer : un leurre qui constate une attaque do
 
 La boucle complète : interaction de l'attaquant -> événement -> évaluation (confiance, impact) -> décision (observer, suggérer, agir) -> action -> vérification -> audit -> rollback à expiration.
 
+La détection ne s'arrête pas à la périphérie du leurre : des canaris peuvent être déposés dans les systèmes réels. Leur déclenchement est un signal d'intrusion à haute fidélité — un attaquant pris la main dans le pot de miel.
+
 ## 2. Chaîne de décision défensive
 
 ```text
@@ -79,7 +81,7 @@ Points de doctrine :
 11. **Observation par défaut, interrupteur d'arrêt global**, bascule explicite vers l'action.
 12. **Ligne rouge.** Uniquement des mesures défensives sur nos actifs et nos identités. Aucune contre-attaque, aucun accès aux systèmes de l'attaquant.
 
-## 5. Engagement : collecter plus, faire perdre du temps
+## 5. Engagement et canaris : collecter, retenir, détecter
 
 ### 5.1 Profilage profond
 
@@ -98,7 +100,24 @@ Chaque règle peut définir un profil d'engagement : latence de base, profondeur
 - **Crédibilité** : latence cohérente avec le produit émulé, pas de régularité mécanique, contexte persistant par session, jamais de blocage total (un leurre muet se trahit).
 - **Asymétrie maîtrisée** : coût pour nous borné par les budgets, coût pour l'attaquant maximisé. Le tarpit ne dégrade jamais la télémétrie ni l'isolation.
 
-### 5.3 Ce que WinnieTrap ne fait pas
+### 5.3 Canaris de détection dans les systèmes réels
+
+Un canari qui chante est un attaquant pris la main dans le pot de miel : aucune utilisation légitime n'est attendue, donc le signal est à très haute fidélité. WinnieTrap distingue deux usages complémentaires du canari :
+
+| Usage | Où | But |
+| --- | --- | --- |
+| Canari d'engagement | Dans les leurres (faux shell, faux coffre, faux partage émulé) | Retenir l'attaquant, l'inciter à emporter une ressource traçable, observer sa réutilisation. |
+| Canari de détection | Dans les systèmes réels (partages, documents, identifiants, secrets, dépôts, configurations) | Détecter une intrusion ou la manipulation d'un secret sans attendre qu'elle atteigne un leurre. |
+
+- **Types** : identifiants factices (comptes, clés, secrets, chaînes de connexion), documents appât portant une URL ou un nom DNS unique, fichiers de partage, jetons dans les dépôts, entrées d'annuaire.
+- **Signal** : tout usage (connexion tentée, requête DNS ou HTTP vers l'infrastructure de rappel, accès au fichier) génère un événement dédié : identifiant du canari, type, emplacement, source, horodatage, canal.
+- **Corrélation** : le signal est croisé avec les journaux d'identité et d'hôtes (Entra ID, Wazuh, journaux d'accès) pour identifier le compte, l'hôte et la session source, puis alimente le SIEM et le moteur de réponse.
+- **Faux positifs** : sauvegardes, indexeurs, inventaires, antivirus. Neutralisés par conception (emplacement, type) ou par liste d'exclusion documentée et testée ; jamais par suppression du signal.
+- **Cycle de vie** : chaque canari a un identifiant unique, un propriétaire, un emplacement, une date de pose, une durée de vie et une procédure de rotation et de retrait. L'infrastructure de rappel est dédiée, contrôlée, et jamais hébergée sur les systèmes surveillés.
+- **Risque nul pour l'exploitation** : aucun canari n'est requis au fonctionnement d'un service ; sa suppression ou sa rotation ne casse rien.
+- **Limite** : un canari détecte un usage, pas une présence. Il ne remplace ni un EDR ni un NDR ; il les complète par un signal à faible bruit.
+
+### 5.4 Ce que WinnieTrap ne fait pas
 
 Pas de contre-attaque, pas d'accès aux systèmes de l'attaquant, pas de menace, pas de désinformation, pas d'escalade hors du leurre.
 
@@ -113,10 +132,12 @@ Pas de contre-attaque, pas d'accès aux systèmes de l'attaquant, pas de menace,
 | Journal d'audit des actions | Trace infalsifiable des décisions et actions, corrélée aux événements sources. |
 | Console d'approbation | Validation humaine traçable des actions suggérées. |
 | Profil d'engagement | Paramètres de tarpit et canaris attachés aux règles et aux leurres. |
+| Gestion des canaris | Inventaire, pose, rotation et retrait des canaris ; collecteur de rappels sur infrastructure dédiée ; corrélation avec les journaux d'identité et d'hôtes. |
 
 ## 7. Assurance qualité (extension du gate)
 
-- Même taxonomie que pour les règles : HappyPath, ErrorPath, Boundaries, pour chaque playbook et chaque connecteur.
+- Même taxonomie que pour les règles : HappyPath, ErrorPath, Boundaries, pour chaque playbook, chaque connecteur et chaque type de canari.
+- Canaris : déclenchement détecté, rappel reçu et journalisé, canal de rappel n'acceptant que l'infrastructure contrôlée, faux positifs connus neutralisés, rotation et retrait vérifiés.
 - Tests dédiés : anti-lockout, mode observation, idempotence, rollback, quotas, expiration des approbations.
 - Connecteurs testés par contrat contre des simulateurs d'API ; jamais de tenant réel en CI ; essais en laboratoire en mode observation avant activation.
 - Mutation ≥ 95 % sur la politique, les garde-fous, le tarpit et les connecteurs.
@@ -130,3 +151,4 @@ Pas de contre-attaque, pas d'accès aux systèmes de l'attaquant, pas de menace,
 4. Types de canaris à embarquer en premier.
 5. Canal d'approbation : CLI, console, chat, SOAR.
 6. Mono-déploiement ou multi-tenant.
+7. Canaris de détection : types et systèmes à couvrir en premier, infrastructure de rappel (domaine dédié, collecteur DNS et HTTP).

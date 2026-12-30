@@ -12,6 +12,8 @@ Là où un honeypot classique expose un service réel ou un leurre statique, Win
 
 WinnieTrap va plus loin : à partir de ce qu'il observe, il peut **déclencher des mesures défensives ciblées** pour couper les voies d'attaque dans les environnements Windows, Entra ID et Azure, sur Linux via Wazuh et, optionnellement, sur Fortinet. Et chaque attaque contre WinnieTrap doit **coûter cher à l'attaquant** : maximum d'informations recueillies sur lui, maximum de temps perdu, de manière crédible.
 
+La détection ne s'arrête pas aux leurres : des canaris (honeytokens) peuvent être déposés dans les systèmes réels (partages, documents, identifiants, secrets). Leur déclenchement est un signal d'intrusion à haute fidélité : un attaquant pris la main dans le pot de miel.
+
 Objectifs, par ordre de priorité :
 
 1. **Tromper** — donner à l'attaquant une cible crédible et exploitable en apparence.
@@ -79,7 +81,8 @@ Objectifs, par ordre de priorité :
 | Capture | Enregistrement brut, inerte et borné de ce que l'attaquant a envoyé (requêtes, payloads, fichiers téléversés), destiné à l'analyse. |
 | Profil d'attaquant | Ensemble corrélé d'indices sur l'attaquant : infrastructure, outils, techniques, intentions. |
 | Engagement | Moyens de retenir l'attaquant (tarpit crédible) et de recueillir des indices sur lui (profilage profond, canaris). |
-| Canari (honeytoken) | Ressource fictive unique et traçable (identifiant, document, clé, URL) placée dans un leurre ; son utilisation ailleurs est un signal. |
+| Canari (honeytoken) | Ressource fictive unique et traçable (identifiant, document, clé, URL) placée dans un leurre ou dans un système réel ; toute utilisation hors de son emplacement prévu est un signal. |
+| Canari de détection | Canari déposé dans un système réel (partage, document, identifiant, secret, dépôt) où aucune utilisation légitime n'est attendue ; son déclenchement est un signal d'intrusion à haute fidélité. |
 | Playbook de réponse | Artefact déclaratif versionné associant des événements à une action défensive, avec conditions, approbation, TTL et rollback. |
 | Connecteur (actionneur) | Adaptateur vers un environnement (Microsoft Entra/Azure/Windows, Wazuh, Fortinet) qui exécute une action du catalogue et en rend compte. |
 | Garde-fous | Politique qui encadre chaque action : catalogue fermé, anti-lockout, seuils d'impact, approbation, TTL, quotas, audit. |
@@ -99,9 +102,10 @@ Le contrat détaillé et normatif vit dans [AGENTS.md](AGENTS.md).
 
 ## Capacités défensives et engagement
 
-WinnieTrap peut couper les voies d'attaque à partir de ce qu'il observe sur ses leurres :
+WinnieTrap détecte et coupe les voies d'attaque à partir de ce qu'il observe sur ses leurres et ses canaris :
 
 - **Environnements couverts** — Windows, Entra ID et Azure (Microsoft Graph, Intune, Defender for Endpoint, Azure Resource Manager) ; Linux via l'API et les réponses actives de Wazuh ; Fortinet en option (flux de blocage FortiGate, FortiManager, FortiEDR).
+- **Détection par canaris** — au-delà des leurres, des canaris sont déposés dans les systèmes réels (identifiants, documents, secrets, partages, dépôts) ; leur déclenchement, corrélé aux journaux d'identité et d'hôtes, est un signal d'intrusion à haute fidélité qui alimente la même chaîne SIEM et réponse.
 - **Posture par défaut** — observation ou suggestion avec approbation humaine. L'automatique est réservé aux actions réversibles à faible rayon d'impact, avec TTL, quotas et rollback.
 - **Garde-fous** — catalogue fermé et refus par défaut, anti-lockout, corroboration des signaux, audit intégral, moindre privilège, interrupteur d'arrêt global.
 - **Ligne rouge** — uniquement des mesures défensives sur nos actifs : aucune contre-attaque, aucun accès aux systèmes de l'attaquant.
@@ -117,6 +121,7 @@ La réflexion détaillée, le catalogue d'actions par environnement, les garde-f
 - Tests d'intégration : leurre réel sur socket réel, protocole réel, télémétrie de bout en bout jusqu'au sink ; connecteurs testés par contrat contre des simulateurs d'API, jamais contre un tenant réel en intégration continue.
 - Tests de mutation : ≥ 95 % de mutants tués, sur le moteur, la logique des règles, la politique de garde-fous, le tarpit et les connecteurs. Aucun contournement silencieux du seuil.
 - Comportement fail-closed : une entrée inattendue ou une erreur interne donne une réponse neutre et un événement d'erreur, jamais un crash ni une fuite.
+- Tests des canaris : un déclenchement produit le rappel et l'événement attendus ; le canal de rappel n'accepte que l'infrastructure contrôlée ; les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés et testés ; rotation et retrait vérifiés.
 
 ### Chaîne d'approvisionnement
 
@@ -156,6 +161,7 @@ La réflexion détaillée, le catalogue d'actions par environnement, les garde-f
 | Magasin de captures | Conserve les preuves brutes inertes, chiffrées, bornées et à durée de vie contrôlée. |
 | Télémétrie et connecteurs SIEM | Normalise les événements et les pousse vers les SIEM (ECS, OTel, CEF/LEEF, syslog, webhook... à arbitrer). |
 | Analyse et profilage | Corrèle les événements, mappe ATT&CK, caractérise outils et infrastructure de l'attaquant. |
+| Gestion des canaris | Inventaire, pose, rotation et collecteur de rappels des canaris déployés dans les leurres et dans les systèmes réels. |
 | Moteur de réponse | Évalue les playbooks, applique la politique et les garde-fous, gère approbations, exécution, vérification et rollback. |
 | Connecteurs d'action | Adaptateurs vers Microsoft (Entra, Azure, Windows), Wazuh et Fortinet ; catalogue fermé d'actions. |
 | Journal d'audit des actions | Trace infalsifiable des décisions et actions, corrélée aux événements sources. |
@@ -171,7 +177,7 @@ Les choix technologiques, le format de règle et le modèle de déploiement fero
 - Attribution formelle d'un attaquant.
 - Exécution ou sandbox d'exécution de code attaquant.
 - Contre-attaque, hacking back, action offensive ou accès aux systèmes de l'attaquant.
-- Détection d'intrusion sur les systèmes de production : WinnieTrap produit de la télémétrie et des actions ciblées, ce n'est pas un EDR ni un SOAR généraliste.
+- EDR, NDR, SIEM ou SOAR généralistes : pas d'analyse comportementale des postes, pas de détection signature du trafic réseau, pas de collecte exhaustive de télémétrie hôte. La détection par leurres reste dans le périmètre : canaris déposés dans les leurres et dans les systèmes réels, dont le déclenchement est un signal d'intrusion à haute fidélité.
 - Honeypot réseau basse interaction générique (à réévaluer plus tard).
 
 ## État du projet et feuille de route
@@ -182,7 +188,7 @@ Les choix technologiques, le format de règle et le modèle de déploiement fero
 | 1 | Réflexion et ADR (format de règle, stack, isolation, télémétrie, défense active, engagement), glossaire | En cours |
 | 2 | Socle : schéma de règle, moteur minimal, un leurre HTTP de bout en bout | À venir |
 | 3 | Skill et agent cve-to-rule, gate qualité complet (mutation, SCA) | À venir |
-| 4 | Connecteurs SIEM, capture, profilage, engagement (tarpit, canaris) | À venir |
+| 4 | Connecteurs SIEM, capture, profilage, engagement (tarpit), canaris de leurre et de détection | À venir |
 | 5 | Défense active : moteur de playbooks, garde-fous, connecteurs Microsoft, Wazuh, Fortinet | À venir |
 
 ## Carte documentaire
