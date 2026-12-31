@@ -31,6 +31,7 @@ Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossie
 | 0008 | [Conservation et effacement des données](0008-conservation-et-effacement.md) | Proposé le 2026-12-31 (T-013) |
 | 0009 | [Jalons orientés vers l'utilité pour l'institution](0009-jalons-intermediaires.md) | Accepté par la fusion de sa PR (utilisateur) ; amende 0003 et 0005 |
 | 0010 | [Portée de la mutation dans les PR](0010-portee-mutation-pr.md) | Accepté (propriétaire, 2026-12-31) ; amende 0002 |
+| 0012 | [Récepteur d'événements authentifié](0012-recepteur-evenements.md) | Proposé le 2026-12-31 (T-021) |
 
 ## Documents de revue et d'arbitrage
 
