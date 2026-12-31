@@ -7,7 +7,7 @@
     "product": {"vendor": "Apache Software Foundation", "name": "Apache HTTP Server", "component": "normalisation de chemin / mod_alias", "emulated_version": "2.4.49", "versions_vulnerable": ["2.4.49"], "versions_fixed": []},
     "severity": "critical",
     "cvss": {"version": "3.1", "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "score": 9.8},
-    "provenance": {"author_kind": "agent", "author": "adr_rule_format", "skill": "cve-to-rule", "skill_version": "0.1.0", "generated_at": "2026-12-30"},
+    "provenance": {"author_kind": "agent", "author": "adr_rule_format", "model": "DeepSeek V4.1 Flash 1214", "generated_at": "2026-12-30"},
     "license": "MIT OR Apache-2.0",
     "sources": [{"url": "https://nvd.nist.gov/vuln/detail/CVE-2021-41773", "retrieved_at": "2026-12-30", "kind": "nvd"}],
     "fidelity": {"target": "not_claimed", "known_gaps": ["Exécution CGI non émulée : seules les lectures de fichiers synthétiques via la table sont simulées.", "Suppose /cgi-bin/ configuré en Alias avec Require all granted (image Docker de type Debian) ; à vérifier en laboratoire.", "Correctif partiel : 2.4.50 corrige incomplètement CVE-2021-41773 (CVE-2021-42013 affecte 2.4.49 et 2.4.50, corrigées en 2.4.51) ; versions_fixed vide, variante non couverte.", "Ordre exact des en-têtes et pages d'erreur à calibrer contre une instance de référence (ADR-0004) ; niveau vérifié porté par le rapport de calibration, pas par la règle.", "Jalon M0 technique non exposé : aucune revendication automated_surface avant la calibration (T-012)."]}

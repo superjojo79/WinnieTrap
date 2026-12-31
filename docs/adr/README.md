@@ -21,7 +21,7 @@ Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossie
 
 | Numéro | Titre | Statut |
 | --- | --- | --- |
-| 0001 | [Format de règle](0001-format-de-regle.md) | Accepté (orchestrateur, 2026-12-30) |
+| 0001 | [Format de règle](0001-format-de-regle.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0014 le 2026-12-31 |
 | 0002 | [Stack Rust](0002-stack-rust.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0007 et 0010 le 2026-12-31 |
 | 0003 | [Posture et garde-fous](0003-posture-et-garde-fous.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0009 |
 | 0004 | [Empreinte et backends des leurres](0004-empreinte-et-backends.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0007 le 2026-12-31 |
@@ -32,6 +32,7 @@ Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossie
 | 0009 | [Jalons orientés vers l'utilité pour l'institution](0009-jalons-intermediaires.md) | Accepté par la fusion de sa PR (utilisateur) ; amende 0003 et 0005 |
 | 0010 | [Portée de la mutation dans les PR](0010-portee-mutation-pr.md) | Accepté (propriétaire, 2026-12-31) ; amende 0002 |
 | 0012 | [Récepteur d'événements authentifié](0012-recepteur-evenements.md) | Proposé le 2026-12-31 (T-021) |
+| 0014 | [Provenance d'une règle produite par un agent](0014-provenance-agent.md) | Accepté (utilisateur, 2026-12-31) ; amende 0001 |
 
 ## Documents de revue et d'arbitrage
 

@@ -342,3 +342,11 @@ Conclusion : aucune primitive manquante ne bloque M0. Les points 1, 2, 5 et 6 so
 - `AGENTS.md` (invariants, §3.1 à §3.6, §4, §5) ; `docs/plan.md` (D-001 à D-013) ; `docs/vision/capacites-defensives-et-engagement.md` (§2 à §10) ; `docs/adr/0000-gabarit.md`.
 - `docs/adr/revue-croisee.md` (constats R1 à R54) ; `docs/adr/arbitrage-2026-12-30.md` (entrées A-01 à A-54, consulté le 2026-12-30) ; ADR 0002 (stack Rust), 0004 (empreinte et backends), 0005 (découpage et M0).
 - JSON Schema 2020-12 : identifiant de méta-schéma `https://json-schema.org/draft/2020-12/schema`, utilisé dans le schéma ; la spécification web n'a pas été consultée pendant la rédaction. Les deux exemples ont été validés hors dépôt avec l'implémentation `jsonschema` 4.26.0 (validateur `Draft202012Validator`, formats activés) ; cette preuve externe n'est pas rejouable et la validation reproductible passe par les fixtures et la commande épinglée (A-49, exercice documentaire). À vérifier en M0 : choix et maturité d'un validateur 2020-12 en Rust, `jsonschema` sans fonctions réseau, utilisé par `wt-gate` et rejoué par `wt-engine` (A-05, A-26 ; ADR-0002).
+
+## Amendement du 2026-12-31 (ADR-0014)
+
+Amendement introduit par l'[ADR-0014](0014-provenance-agent.md), accepté par l'utilisateur le 2026-12-31. Le texte d'origine n'est pas réécrit ; sur les points suivants, l'ADR-0014 prime.
+
+- **D5 et D6 (provenance).** Pour un agent, `model` devient obligatoire. `skill` et `skill_version` deviennent facultatifs et vont toujours ensemble.
+- **D28 (version du schéma).** Ce seul changement corrige `wt.rule/0.1` sans nouvelle mineure, le format n'ayant fait l'objet d'aucune release.
+- **Exemple 1.** Le skill cité n'existait pas. `schema/rule/0.1/examples/WT-R-0001.json` porte la provenance corrigée.
