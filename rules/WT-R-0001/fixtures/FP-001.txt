@@ -1,6 +1,6 @@
 # =====================================================================
 # INERTE - fixture de test WT-R-0001 - cas FP-001 (fingerprint)
-# Sonde de reconnaissance sur / : en-tête Server, page 404 Apache 2.4.49 et marqueurs de version cohérents.
+# Sonde de reconnaissance sur / : page d'accueil 200 et en-tête Server cohérent.
 # Ne jamais executer, rejouer ni interpreter hors d'un laboratoire autorise.
 # Source normative des octets : rules/WT-R-0001/rule.json, tests[id=FP-001].request
 # raw_b64 = R0VUIC8gSFRUUC8xLjENCkhvc3Q6IHdlYi1pbnRyYW5ldC0wMQ0KVXNlci1BZ2VudDogTW96aWxsYS81LjAgKGNvbXBhdGlibGU7IGh0dHB4KQ0KDQo=
