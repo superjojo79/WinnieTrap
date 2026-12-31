@@ -117,6 +117,40 @@ fn traversal_variants_are_classified_as_attacks() {
 }
 
 #[test]
+fn attacks_are_detected_on_every_request_of_a_connection() {
+    let temp = TempDir::new("http-reuse");
+    let port = free_port();
+    let mut child = spawn_decoy(&temp, port, &[]);
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connexion");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .expect("delai de lecture");
+    for case in ["HP-004", "HP-001", "HP-001", "HP-007"] {
+        stream.write_all(&fixture_raw(case)).expect("ecriture");
+    }
+    stream
+        .shutdown(std::net::Shutdown::Write)
+        .expect("fin d'ecriture");
+    let text = String::from_utf8_lossy(&read_until_eof(&mut stream)).into_owned();
+    let statuses = text
+        .match_indices("HTTP/1.1 ")
+        .filter_map(|(index, prefix)| text.get(index + prefix.len()..index + prefix.len() + 3))
+        .collect::<Vec<_>>();
+    assert_eq!(statuses, ["403", "200", "200", "403"]);
+    let lines = wait_lines(&temp, 4, Duration::from_secs(10));
+    assert_eq!(
+        event_types(&lines),
+        [
+            "wt.http.unmatched",
+            "wt.http.path_traversal",
+            "wt.http.path_traversal",
+            "wt.http.path_traversal"
+        ]
+    );
+    kill_child(&mut child);
+}
+
+#[test]
 fn error_paths_are_classified_by_core() {
     let temp = TempDir::new("http-errors");
     let port = free_port();

@@ -83,15 +83,15 @@ Les méthodes `TRACE`, `OPTIONS`, `POST` sans traversée et toute méthode incon
 
 ## 5. Machine à états, réponses et pages d'erreur
 
-États : `start` (initial) et `done`. Chaque transition part de `start` et aboutit à `done` ; le `fallback` s'applique depuis `start`.
+Un seul état : `start`. Chaque transition y revient, car l'état dure toute la connexion TCP : une requête reconnue ne doit pas rendre la règle aveugle aux suivantes. Un scanner qui réutilise sa connexion est donc détecté à chaque requête. Le `fallback` s'applique depuis `start`.
 
 | Transition | De | Matcher | Événement émis | Réponse | Vers |
 | --- | --- | --- | --- | --- | --- |
-| `T-001` | `start` | `traversal_escape` | `EV-001` | `R-FILE-READ` | `done` |
-| `T-004` | `start` | `traversal_escape_icons` | `EV-001` | `R-FILE-READ` | `done` |
-| `T-005` | `start` | `traversal_escape_root` | `EV-001` | `R-403` | `done` |
-| `T-002` | `start` | `alias_directory` | `EV-002` | `R-403` | `done` |
-| `T-003` | `start` | `method_not_allowed` | `EV-002` | `R-405` | `done` |
+| `T-001` | `start` | `traversal_escape` | `EV-001` | `R-FILE-READ` | `start` |
+| `T-004` | `start` | `traversal_escape_icons` | `EV-001` | `R-FILE-READ` | `start` |
+| `T-005` | `start` | `traversal_escape_root` | `EV-001` | `R-403` | `start` |
+| `T-002` | `start` | `alias_directory` | `EV-002` | `R-403` | `start` |
+| `T-003` | `start` | `method_not_allowed` | `EV-002` | `R-405` | `start` |
 | `fallback` | `start` | aucun matcher | `EV-002` | `R-404` | — |
 
 | Réponse | Type | Détail |
@@ -317,7 +317,7 @@ Tableau informatif des fixtures (taille et SHA-256 des fichiers ; la référence
 | `HP-007.txt` | 939 | `ee2186b23fa4c8f0f7833d4fb84200b714e047e31033b4be4cbac8a9f690113f` |
 | `HP-008.txt` | 1029 | `051d205cae9c8cf4c305b8b6e3501ce3c3bae61a4b16e72066aeed8131a04fc2` |
 
-Empreinte de `rules/WT-R-0001/rule.json` en version `0.2.0` : 87437 octets, SHA-256 `4d1c36409039cabf14df2382fc023f8757cdb934adab10d917889effd7d0eae8`.
+Empreinte de `rules/WT-R-0001/rule.json` en version `0.2.0` : 87428 octets, SHA-256 `63c78a63db59e0a869ea5e0c45fd55c4fc75d115623291686be57c2c6b0e388e`.
 
 ## 13. Écarts de fidélité connus
 

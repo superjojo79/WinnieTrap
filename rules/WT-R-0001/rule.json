@@ -251,8 +251,7 @@
   },
   "behavior": {
     "states": [
-      "start",
-      "done"
+      "start"
     ],
     "initial_state": "start",
     "responses": {
@@ -321,7 +320,7 @@
           "EV-001"
         ],
         "respond": "R-FILE-READ",
-        "next": "done"
+        "next": "start"
       },
       {
         "id": "T-002",
@@ -331,7 +330,7 @@
           "EV-002"
         ],
         "respond": "R-403",
-        "next": "done"
+        "next": "start"
       },
       {
         "id": "T-003",
@@ -341,7 +340,7 @@
           "EV-002"
         ],
         "respond": "R-405",
-        "next": "done"
+        "next": "start"
       },
       {
         "id": "T-004",
@@ -351,7 +350,7 @@
           "EV-001"
         ],
         "respond": "R-FILE-READ",
-        "next": "done"
+        "next": "start"
       },
       {
         "id": "T-005",
@@ -361,7 +360,7 @@
           "EV-001"
         ],
         "respond": "R-403",
-        "next": "done"
+        "next": "start"
       }
     ],
     "fallback": {
