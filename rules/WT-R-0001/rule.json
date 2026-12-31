@@ -2,7 +2,7 @@
   "rule_schema": "wt.rule/0.1",
   "manifest": {
     "id": "WT-R-0001",
-    "version": "0.3.1",
+    "version": "0.3.2",
     "title": "Traversée de chemin Apache httpd 2.4.49 sous un préfixe Alias (CVE-2021-41773)",
     "cves": [
       "CVE-2021-41773"
@@ -26,8 +26,7 @@
     "provenance": {
       "author_kind": "agent",
       "author": "m0_rule",
-      "skill": "cve-to-rule",
-      "skill_version": "0.1.0",
+      "model": "DeepSeek V4.1 Flash 1214",
       "generated_at": "2026-12-31"
     },
     "license": "MIT OR Apache-2.0",

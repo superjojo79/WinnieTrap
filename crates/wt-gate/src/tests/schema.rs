@@ -82,3 +82,32 @@ fn rule_schema_accepts_valid_fixture_and_rejects_invalid_fixture() {
     assert!(errors.iter().all(|error| error.code == "E_SCHEMA"));
     assert!(errors.iter().all(|error| error.path.starts_with("$/")));
 }
+
+#[test]
+fn rule_schema_matches_every_indexed_fixture() {
+    let root = repo_root();
+    let schema_path = root.join("schema/rule/0.1/rule.schema.json");
+    let validator = load_validator(&schema_path, "schema/rule/0.1/rule.schema.json").unwrap();
+    let base = root.join("schema/rule/0.1/fixtures");
+    let index = parse_strict_file(&base.join("index.json"), "index").unwrap();
+
+    let mut indexed = Vec::new();
+    for fixture in index["fixtures"].as_array().unwrap() {
+        let path = fixture["path"].as_str().unwrap();
+        let value = parse_strict_file(&base.join(path), path).unwrap();
+        let accepted = validate_value(&validator, &value).is_empty();
+        assert_eq!(accepted, fixture["expected"] == "valid", "{path}");
+        indexed.push(path.to_owned());
+    }
+
+    let mut on_disk = Vec::new();
+    for kind in ["valid", "invalid"] {
+        for entry in std::fs::read_dir(base.join(kind)).unwrap() {
+            let name = entry.unwrap().file_name().into_string().unwrap();
+            on_disk.push(format!("{kind}/{name}"));
+        }
+    }
+    indexed.sort();
+    on_disk.sort();
+    assert_eq!(indexed, on_disk);
+}

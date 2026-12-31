@@ -770,13 +770,17 @@
             "model": { "type": "string", "minLength": 1, "maxLength": 128 },
             "generated_at": { "$ref": "#/$defs/date" }
           },
+          "dependentRequired": {
+            "skill": ["skill_version"],
+            "skill_version": ["skill"]
+          },
           "allOf": [
             {
               "if": {
                 "properties": { "author_kind": { "const": "agent" } },
                 "required": ["author_kind"]
               },
-              "then": { "required": ["skill", "skill_version"] }
+              "then": { "required": ["model"] }
             }
           ]
         },

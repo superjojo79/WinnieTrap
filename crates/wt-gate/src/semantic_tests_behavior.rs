@@ -326,18 +326,23 @@ fn check_rule_id_covers_reserved_range_and_provenance_pairing() {
         assert!(out.is_empty(), "{id}: {out:?}");
     }
 
+    let mut both_present = package.clone();
+    both_present.manifest.provenance.skill = Some("fixture-skill".to_owned());
+    both_present.manifest.provenance.skill_version = Some("0.1.0".to_owned());
+    assert!(check_rule_id(&both_present).is_empty());
+
     let mut both_absent = package.clone();
     both_absent.manifest.provenance.skill = None;
     both_absent.manifest.provenance.skill_version = None;
     assert!(check_rule_id(&both_absent).is_empty());
 
-    let mut skill_only = package.clone();
+    let mut skill_only = both_present.clone();
     skill_only.manifest.provenance.skill_version = None;
     let out = check_rule_id(&skill_only);
     assert_eq!(out.len(), 1, "{out:?}");
     assert_eq!(out[0].path, "manifest.provenance");
 
-    let mut version_only = package.clone();
+    let mut version_only = both_present.clone();
     version_only.manifest.provenance.skill = None;
     let out = check_rule_id(&version_only);
     assert_eq!(out.len(), 1, "{out:?}");

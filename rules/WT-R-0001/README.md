@@ -5,7 +5,7 @@
 | Champ | Valeur |
 | --- | --- |
 | Identifiant | `WT-R-0001` |
-| Version | `0.3.1` (semver) |
+| Version | `0.3.2` (semver) |
 | Schéma | `wt.rule/0.1` (`schema/rule/0.1/rule.schema.json`, JSON Schema 2020-12) |
 | Titre | Traversée de chemin Apache httpd 2.4.49 sous un préfixe Alias (CVE-2021-41773) |
 | CVE | `CVE-2021-41773` |
@@ -13,7 +13,7 @@
 | Versions vulnérables | `["2.4.49"]` |
 | Versions corrigées | `[]` (aucun correctif complet établi pour CVE-2021-41773 seul, voir §2) |
 | Sévérité / CVSS | `critical` — CVSS 3.1 `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`, score 9.8 |
-| Provenance | agent `m0_rule`, skill `cve-to-rule` version `0.1.0`, généré le 2026-12-31 |
+| Provenance | agent `m0_rule`, modèle DeepSeek V4.1 Flash 1214, sans skill, généré le 2026-12-31 ; révisions au §15 |
 | Licence | `MIT OR Apache-2.0` |
 | Fidélité déclarée | `fidelity.target = not_claimed` (aucun niveau vérifié revendiqué) |
 | Statut M0 | Paquet technique non exposé, en observation seule ; aucune revendication `automated_surface` avant la calibration T-012 (ADR-0004, ADR-0005 D28, arbitrage A-07) |
@@ -46,7 +46,7 @@ Précisions sur les correctifs (aucune URL inventée) :
 
 - Le correctif 2.4.50 de CVE-2021-41773 est incomplet ; CVE-2021-42013 affecte 2.4.49 et 2.4.50 et est corrigée en 2.4.51 (arbitrage A-25, ADR-0005 D6 et O1). Ces faits sont issus de l'ADR-0001, de l'ADR-0005 et de l'arbitrage A-25 ; aucune page dédiée à CVE-2021-42013 ou à la version 2.4.51 n'a été consultée ni citée en URL.
 - En conséquence, `manifest.product.versions_vulnerable` vaut `["2.4.49"]`, `versions_fixed` reste vide et la variante 2.4.50 n'est pas couverte.
-- Provenance : l'agent `m0_rule` a produit les données ; le skill `cve-to-rule` (version `0.1.0`) est déclaré dans `manifest.provenance`. Aucun code de PoC ni extrait de ressource Apache n'est recopié : les fichiers servis, les pages d'erreur, `robots.txt` et le favicon sont synthétiques.
+- Provenance : l'agent `m0_rule` a produit les données ; aucun skill n'a servi, et `manifest.provenance` indique le modèle (ADR-0014). Aucun code de PoC ni extrait de ressource Apache n'est recopié : les fichiers servis, les pages d'erreur, `robots.txt` et le favicon sont synthétiques.
 - Licence : `MIT OR Apache-2.0`, conformément au manifeste.
 
 ## 3. Configuration émulée et périmètre
@@ -336,7 +336,7 @@ Tableau informatif des fixtures (taille et SHA-256 des fichiers ; la référence
 | `HP-009.txt` | 842 | `a218d673bf35fe5c61825c8ec056eec0cac069e99f50c04beb490f1bee81ec5b` |
 | `HP-010.txt` | 858 | `0e8bab30b90a4eda2ed9e5a1a444e6227004009dfbd179813541a0a929d1dd7a` |
 
-Empreinte de `rules/WT-R-0001/rule.json` en version `0.3.1` : 98492 octets, SHA-256 `422d2693d3525a3ff884e864c09a2cb85ba0edec8f3b2abe012761f36b3c22c1`.
+Empreinte de `rules/WT-R-0001/rule.json` en version `0.3.2` : 98492 octets, SHA-256 `422d2693d3525a3ff884e864c09a2cb85ba0edec8f3b2abe012761f36b3c22c1`.
 
 ## 13. Écarts de fidélité connus
 
@@ -369,12 +369,13 @@ Les écarts ci-dessous reprennent `manifest.fidelity.known_gaps` (quinze entrée
 
   Le gate vérifie le schéma `wt.rule/0.1`, les contrôles sémantiques de l'ADR-0001 D29, exécute les tests embarqués contre l'interpréteur pur (D26) et mesure la couverture (matchers, transitions, réponses, entrées de table, événements, pages d'erreur). Pour chaque test portant `fixture_sha256` (décision D-028), il recalcule le SHA-256 du fichier `fixtures/<ID>.txt`, compare les octets encadrés par les marqueurs `DEBUT`/`FIN OCTETS DE LA REQUETE` à la sérialisation fil de fer canonique de `tests[id].request` et refuse tout écart, toute fixture absente ou tout hash divergent.
 - Contrôle de conformité réalisé à la production (2026-12-31) : un validateur local temporaire, hors dépôt et supprimé ensuite, a implémenté le sous-ensemble JSON Schema 2020-12 réellement employé par `rule.schema.json` (`$ref`/`$defs`, `type`, `const`, `enum`, `pattern`, `minLength`/`maxLength`, `minimum`/`maximum`, `required`, `properties`, `additionalProperties`, `propertyNames`, `minProperties`/`maxProperties`, `prefixItems`, `items`, `minItems`/`maxItems`, `uniqueItems`, `allOf`/`anyOf`/`oneOf`, `if`/`then`, formats `date` et `uri`) ainsi que les contrôles sémantiques (références internes, identifiants uniques, budgets, en-têtes ignorés, marqueurs interdits, couverture D26, cohérence octet pour octet des 34 fixtures, absence d'extension exécutable). Résultat : 0 erreur de schéma, 0 erreur sémantique. La validation faisant foi est `wt validate`, livré depuis ; `jsonschema` n'étant pas installé dans l'environnement Python local, ce contrôle ne remplace pas un validateur 2020-12 complet. Complément du 2026-12-31 (décision D-028) : les 34 tests déclarent `fixture_sha256` (valeur recalculée depuis `fixtures/<ID>.txt` et vérifiée par script temporaire hors dépôt, supprimé ensuite) ; les octets encadrés des 34 fixtures ont été recontrôlés contre la sérialisation fil de fer canonique de `tests[id].request` (34/34 conformes, aucune fixture modifiée) ; les attentes ont été confrontées à la matrice d'erreurs D-027 (505 version non supportée, 501 `Transfer-Encoding`, 400 `Content-Length` + `Transfer-Encoding`, 501 méthode inconnue) sans écart.
-- Profil de leurre associé : `decoys/apache-2.4.49/profile.json` (identifiant `http-cleartext-apache-2-4-49-lab`), qui référence `WT-R-0001` `0.3.1`, déclare le backend `podman_container`, l'hôte fictif `web-intranet-01` (port 80) utilisé par les substitutions `{{env.hostname}}` et `{{env.port}}`, et le niveau `not_claimed`. La règle ne l'hérite pas et n'en dépend pas : elle reste valide seule.
+- Profil de leurre associé : `decoys/apache-2.4.49/profile.json` (identifiant `http-cleartext-apache-2-4-49-lab`), qui référence `WT-R-0001` `0.3.2`, déclare le backend `podman_container`, l'hôte fictif `web-intranet-01` (port 80) utilisé par les substitutions `{{env.hostname}}` et `{{env.port}}`, et le niveau `not_claimed`. La règle ne l'hérite pas et n'en dépend pas : elle reste valide seule.
 - Ne jamais rejouer les fixtures hors d'un laboratoire isolé et autorisé ; ne jamais déployer le paquet en exposition réelle avant T-012 et sans revue humaine (AGENTS.md §3.2, §4).
 - Évolution : toute modification du paquet passe par une nouvelle version semver et la revue humaine ; toute divergence avec `schema/rule/0.1/rule.schema.json` est un défaut du gate (arbitrage A-10).
 
 ## 15. Provenance et licence
 
-- Règle produite par l'agent `m0_rule` avec le skill `cve-to-rule` `0.1.0` le 2026-12-31, à partir de l'exemple WT-R-0001 de l'ADR-0001 et des ADR-0004 et ADR-0005.
+- Règle produite par l'agent `m0_rule` (DeepSeek V4.1 Flash 1214, d'après le plan, T-010) le 2026-12-31, sans skill, à partir de l'exemple WT-R-0001 de l'ADR-0001 et des ADR-0004 et ADR-0005. Jusqu'à la version 0.3.1, le manifeste citait à tort un skill `cve-to-rule`, qui n'existait pas.
+- Versions 0.2.0 à 0.3.2 révisées par Claude (Opus 5.6).
 - Textes, corps synthétiques, gabarits de pages, `robots.txt` et favicon générés pour WinnieTrap ; aucune ressource Apache réelle, aucune donnée réelle, aucun secret, aucun code de PoC n'est inclus.
 - Licence : `MIT OR Apache-2.0`.
