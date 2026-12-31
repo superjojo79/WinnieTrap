@@ -35,7 +35,7 @@ CVE -> agent générateur + skill -> règle interprétable -> moteur -> leurre
 6. **Soumettre** une PR dédiée, accompagnée du rapport de gate et d’une revue humaine.
 7. **Exploiter** les événements selon des playbooks distincts : une règle ne déclenche jamais directement une action défensive.
 
-Le skill cible `cve-to-rule` reste à créer. Son absence ne doit pas être masquée par un lien vers un répertoire inexistant.
+Le skill cible `cve-to-rule` reste à créer ; il est prévu au jalon M0b. Son absence ne doit pas être masquée par un lien vers un répertoire inexistant.
 
 ## Concepts clés
 
@@ -148,10 +148,13 @@ TLS est hors M0. Toute ouverture ultérieure est bornée par l’[ADR-0007](docs
 
 | Jalon | Contenu | État |
 | --- | --- | --- |
-| M0 | Squelette vertical en observation : schémas, règle, profil, leurre HTTP, spool, sink de test, gate et banc Podman. | CI GitHub Actions verte sur `279783d` ; revue humaine en attente |
+| M0 | Squelette vertical en observation : schémas, règle, profil, leurre HTTP, spool, sink de test, gate et banc Podman. | CI GitHub Actions verte sur `279783d` ; corrections du bilan puis revue humaine en attente |
+| M0b | Généralisation du format : skill `cve-to-rule`, événements 0.2 et deuxième règle CVE sur un autre produit. | Planifié |
+| M0c | Observation réelle sur un hôte isolé, sans blocage : mesure des faux positifs et des faux négatifs. | Planifié |
 | M1 | Blocage automatique d’IP et console d’approbation, toujours sous garde-fous. | Planifié |
 | M2 | Tarpit et profils d’engagement. | Planifié |
-| M3 | Connecteurs d’action et supervision en lecture seule ; connecteurs livrés désactivés. | Planifié |
+| M3a | Contrat commun des connecteurs, Wazuh et supervision en lecture seule ; actions livrées désactivées. | Planifié |
+| M3b | Connecteurs Entra, Azure/Windows et Fortinet, un à la fois, livrés désactivés. | Planifié |
 | M4 | Canaris de détection et collecteur cœur DNS/HTTP de callbacks. | Planifié |
 | M5 | Collecteurs LDAP/RMI/SMB étendus et campagne multi-protocoles. | Planifié |
 
@@ -168,7 +171,7 @@ Les vérifications locales et en CI suivantes sont consignées dans le [journal 
 - la CI GitHub Actions `52907709043` est verte sur le commit `279783d` : lint, tests Ubuntu/Windows, SCA, validation de règle, mutation et SBOM ; le rapport de mutation `ok: true` est archivé comme artefact ;
 - la démonstration Podman Windows a réussi le 2026-12-31 avec Podman 5.8.10 ; la démonstration WSL2 n’a pas pu être exécutée localement faute de Podman rootless et de mot de passe `sudo`.
 
-Reste à établir avant acceptation : la revue humaine. La calibration externe T-012 et l’ADR de conservation/effacement T-013 restent en outre requis avant toute exposition réelle ; ils ne sont pas confondus avec l’acceptation du banc d’essai M0 non exposé.
+Reste à établir avant acceptation : la correction des défauts du bilan (T-017 du [plan](docs/plan.md)), puis la revue humaine. La calibration externe T-012 et l’ADR de conservation/effacement T-013 restent en outre requis avant toute exposition réelle ; ils ne sont pas confondus avec l’acceptation du banc d’essai M0 non exposé.
 
 ## Démarrer et vérifier M0
 

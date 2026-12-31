@@ -206,3 +206,12 @@ Arbitrage (orchestrateur, 2026-12-30) : accepté (A-06, A-07). M0 est livré com
 - `docs/adr/0000-gabarit.md`, `docs/adr/README.md` (index), `docs/adr/revue-croisee.md` (revue croisée T-008), `docs/adr/arbitrage-2026-12-30.md` (arbitrage, entrées A-01 à A-54), ADR 0001 à 0006.
 - NVD, CVE-2021-41773 : https://nvd.nist.gov/vuln/detail/CVE-2021-41773 (consulté le 2026-12-30) : affecte uniquement 2.4.49, traversée de chemin, conditions `Require all denied` et CGI, correctif 2.4.50 incomplet (CVE-2021-42013), score NVD CVSS 3.1 de 9,8.
 - Apache HTTP Server 2.4 vulnerabilities : https://httpd.apache.org/security/vulnerabilities_24.html (consulté le 2026-12-30, page tronquée lors de la consultation) : dates de publication de 2.4.49 (septembre 2021) et 2.4.50 (octobre 2021).
+
+## Amendement du 2026-12-31 (ADR-0009)
+
+Amendement introduit par l'[ADR-0009](0009-jalons-intermediaires.md), dont l'acceptation résulte de la fusion par l'utilisateur de la PR qui l'ajoute. Le texte d'origine n'est pas réécrit ; sur les points suivants, l'ADR-0009 prime.
+
+- **D1 (nombre et ordre des jalons).** L'ordre devient M0, M0b, M0c, M1, M2, M3a, M3b, M4, M5. Les numéros existants sont conservés.
+- **D15 (`wt.event/0.2`).** Sa définition et sa mise en œuvre sont avancées à M0b, avec les types d'événements requis par `WT-R-0002`.
+- **D22 (prérequis de M1).** M0b et M0c acceptés s'ajoutent aux prérequis bloquants ; l'ancrage externe s'appuie sur le récepteur décidé en T-021.
+- **D24 (M3).** Le jalon est scindé : M3a (contrat commun, Wazuh, supervision), puis M3b (Entra, Azure/Windows, Fortinet, un connecteur à la fois). Les critères de sortie et exclusions restent applicables à chaque connecteur.

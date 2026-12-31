@@ -25,9 +25,11 @@ Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossie
 | 0002 | [Stack Rust](0002-stack-rust.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0007 le 2026-12-31 |
 | 0003 | [Posture et garde-fous](0003-posture-et-garde-fous.md) | Accepté (orchestrateur, 2026-12-30) |
 | 0004 | [Empreinte et backends des leurres](0004-empreinte-et-backends.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0007 le 2026-12-31 |
-| 0005 | [Découpage en jalons et contenu de M0](0005-decoupage-et-m0.md) | Accepté (orchestrateur, 2026-12-30) |
+| 0005 | [Découpage en jalons et contenu de M0](0005-decoupage-et-m0.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0009 |
 | 0006 | [Console d'approbation et de supervision](0006-console.md) | Accepté (orchestrateur, 2026-12-30) |
 | 0007 | [TLS : périmètre, profils déclaratifs et certificats synthétiques](0007-tls.md) | Accepté (orchestrateur, 2026-12-31) ; amende 0002 et 0004 le 2026-12-31 |
+| 0008 | Conservation et effacement (T-013) : numéro réservé | À rédiger |
+| 0009 | [Jalons intermédiaires M0b et M0c, découpage de M3](0009-jalons-intermediaires.md) | Accepté par la fusion de sa PR (utilisateur) ; amende 0005 |
 
 ## Documents de revue et d'arbitrage
 
@@ -37,4 +39,4 @@ Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossie
 
 ## Décisions hors ADR
 
-Le suivi des tâches et les décisions d'orchestration D-001 à D-031 vivent dans [docs/plan.md](../plan.md). Les ADR acceptés priment sur ces décisions en cas de contradiction ; une décision D qui précise un ADR le cite.
+Le suivi des tâches et les décisions d'orchestration D-001 à D-054 vivent dans [docs/plan.md](../plan.md). Les ADR acceptés priment sur ces décisions en cas de contradiction ; une décision D qui précise un ADR le cite.
