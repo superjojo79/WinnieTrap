@@ -1,17 +1,17 @@
 # =====================================================================
 # INERTE - fixture de test WT-R-0001 - cas EP-002 (error_path)
-# Méthode hors périmètre (POST) sur la même cible : repli neutre 404, aucun événement d'attaque.
+# Tentative d'exécution en POST vers /bin/sh, corps inerte : jamais exécutée, réponse neutre 404, événement d'attaque.
 # Ne jamais executer, rejouer ni interpreter hors d'un laboratoire autorise.
 # Source normative des octets : rules/WT-R-0001/rule.json, tests[id=EP-002].request
-# raw_b64 = UE9TVCAvY2dpLWJpbi8uJTJlLy4lMmUvLiUyZS8uJTJlL2V0Yy9wYXNzd2QgSFRUUC8xLjENCkhvc3Q6IHdlYi1pbnRyYW5ldC0wMQ0KVXNlci1BZ2VudDogY3VybC84LjUuMA0KQ29udGVudC1MZW5ndGg6IDANCg0K
+# raw_b64 = UE9TVCAvY2dpLWJpbi8uJTJlLy4lMmUvLiUyZS8uJTJlL2Jpbi9zaCBIVFRQLzEuMQ0KSG9zdDogd2ViLWludHJhbmV0LTAxDQpVc2VyLUFnZW50OiBjdXJsLzguNS4wDQpDb250ZW50LUxlbmd0aDogMTANCg0KaW5lcnQtYm9keQ==
 # La requete en clair ci-dessous est encadree par les marqueurs DEBUT et FIN ;
 # elle est strictement inerte : aucune charge active, aucun code executable.
 # =====================================================================
 ----- DEBUT OCTETS DE LA REQUETE -----
-POST /cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd HTTP/1.1
+POST /cgi-bin/.%2e/.%2e/.%2e/.%2e/bin/sh HTTP/1.1
 Host: web-intranet-01
 User-Agent: curl/8.5.0
-Content-Length: 0
+Content-Length: 10
 
-
+inert-body
 ----- FIN OCTETS DE LA REQUETE -----

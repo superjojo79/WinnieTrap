@@ -1,0 +1,16 @@
+# =====================================================================
+# INERTE - fixture de test WT-R-0001 - cas BD-021 (boundaries)
+# Points littéraux depuis la racine : le matcher exige une forme encodée, repli neutre.
+# Ne jamais executer, rejouer ni interpreter hors d'un laboratoire autorise.
+# Source normative des octets : rules/WT-R-0001/rule.json, tests[id=BD-021].request
+# raw_b64 = R0VUIC8uLi9ldGMvcGFzc3dkIEhUVFAvMS4xDQpIb3N0OiB3ZWItaW50cmFuZXQtMDENClVzZXItQWdlbnQ6IGN1cmwvOC41LjANCg0K
+# La requete en clair ci-dessous est encadree par les marqueurs DEBUT et FIN ;
+# elle est strictement inerte : aucune charge active, aucun code executable.
+# =====================================================================
+----- DEBUT OCTETS DE LA REQUETE -----
+GET /../etc/passwd HTTP/1.1
+Host: web-intranet-01
+User-Agent: curl/8.5.0
+
+
+----- FIN OCTETS DE LA REQUETE -----

@@ -597,7 +597,13 @@ mod tests {
 
     #[test]
     fn second_request_uses_state_after_first_evaluation() {
-        let harness = harness("state", 0);
+        let mut harness = harness("state", 0);
+        // Variante a etat terminal : la regle livree revient toujours a `start`.
+        let rule = Arc::make_mut(&mut harness.runtime.rule);
+        rule.behavior.states.push("done".to_owned());
+        for transition in &mut rule.behavior.transitions {
+            transition.next = "done".to_owned();
+        }
         let request = traversal_request();
         let mut session = SessionState::new(&harness.runtime.rule);
         let first = harness.runtime.evaluate(&request, &mut session);
