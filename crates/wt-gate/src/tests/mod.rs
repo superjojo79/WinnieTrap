@@ -1,6 +1,7 @@
 mod fixtures;
 mod json_strict;
 mod mutation;
+mod mutation_diff;
 mod profile_helpers;
 mod profile_semantics;
 mod schema;

@@ -684,3 +684,37 @@ fn cli_help_and_usage_errors_are_consistent() {
         assert!(!output.stderr.is_empty(), "args: {:?}", args);
     }
 }
+
+#[test]
+fn gate_mutation_diff_reports_success_then_survivor() {
+    let dir = TempDir::new("mutation-diff-cli");
+    let id = "crates/wt-gate/src/lib.rs:1:1: replace + with -";
+    write_json(&dir.path().join("list.json"), &json!([{"name": id}]));
+    write_json(&dir.path().join("baseline.json"), &json!([]));
+    for (summary, code) in [("CaughtMutant", 0), ("MissedMutant", 1)] {
+        write_json(
+            &dir.path().join("outcomes.json"),
+            &json!({"outcomes": [received_outcome(id, "wt-gate", summary)]}),
+        );
+        let output = run_wt(
+            dir.path(),
+            &[
+                "gate",
+                "mutation-diff",
+                "--baseline",
+                "baseline.json",
+                "--all",
+                "list.json",
+                "--expected",
+                "list.json",
+                "outcomes.json",
+            ],
+        );
+        assert_eq!(output.status.code(), Some(code));
+        assert_eq!(parse_json(&output)["ok"], json!(code == 0));
+        assert_eq!(
+            stderr_text(&output).contains("E_MUTATION_SURVIVOR"),
+            code == 1
+        );
+    }
+}
