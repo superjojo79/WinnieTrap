@@ -5,7 +5,7 @@
 | Champ | Valeur |
 | --- | --- |
 | Identifiant | `WT-R-0001` |
-| Version | `0.3.0` (semver) |
+| Version | `0.3.1` (semver) |
 | Schéma | `wt.rule/0.1` (`schema/rule/0.1/rule.schema.json`, JSON Schema 2020-12) |
 | Titre | Traversée de chemin Apache httpd 2.4.49 sous un préfixe Alias (CVE-2021-41773) |
 | CVE | `CVE-2021-41773` |
@@ -149,7 +149,8 @@ Choix assumé : les statuts `400`, `431`, `500`, `501` et `505` n'apparaissent p
 
 - Budget de capture : somme des `max_bytes` = 5648 octets, inférieur au plafond `max_capture_budget_bytes` = 8192. Pire cas par événement : `EV-001` (5 champs) = 5648 octets ; `EV-002` (3 champs) = 2576 octets. La taille de l'enveloppe complète de l'événement reste bornée par le moteur selon `max_event_bytes` = 16384.
 - `method_raw` (16 octets) et `user_agent` (512 octets) complètent les sélecteurs de l'exemple : `method_raw` distingue `GET`, `HEAD` et `POST` dans `EV-001` et documente la méthode dans `EV-002` ; `user_agent` est un sélecteur d'en-tête déjà présent dans l'exemple.
-- Aucune capture ne lit le corps de la requête : les charges reçues ne sont ni interprétées ni enregistrées par cette règle (invariants 2 et 3).
+- Les captures déclarées par la règle (`captures[]`) ne lisent pas le corps de la requête, qui n'est jamais interprété ni exécuté (invariant 2).
+- **Le corps est pourtant enregistré.** Le moteur ajoute `capture.raw` aux événements de règle et d'erreur d'entrée : les 2048 premiers octets de la requête brute, en base64url, avec la ligne de requête, tous les en-têtes (cookies et `Authorization` compris) et le corps (ADR-0005 D11). La règle ne peut pas l'exclure. Ces octets peuvent contenir des données personnelles ou des identifiants : leur conservation relève de T-013 ([#9](https://github.com/superjojo79/WinnieTrap/issues/9)).
 - En-têtes ignorés (`safety.ignored_headers`) : `x-forwarded-for`, `forwarded`, `x-real-ip`. Ils n'apparaissent dans aucun matcher, aucune capture et ne servent jamais à attribuer une source (ADR-0001 D12).
 
 ## 8. Télémétrie
@@ -213,7 +214,7 @@ Répartition : 10 `happy_path`, 7 `error_path`, 24 `boundaries`, 8 `fingerprint`
 | `EP-002` | `POST /cgi-bin/.%2e/.%2e/.%2e/.%2e/bin/sh HTTP/1.1`, corps inerte `inert-body` | 404 (défaut de `R-FILE-READ`) ; aucune exécution | `wt.http.path_traversal` ×1, `resolved_path` = `/bin/sh`, `method_raw` = `POST` | `traversal_escape`, `T-001`, `R-FILE-READ` |
 | `EP-003` | `FOO /cgi-bin/.%2e/.%2e/etc/passwd HTTP/1.1` | 501 ; court-circuit (méthode inconnue) | `[]` | — |
 | `EP-004` | Requête brute `GET /cgi-bin/.%2e/.%2e/etc/passwd\r\n\r\n` (version HTTP absente) | 400, titre `400 Bad Request` ; court-circuit (`input.error`, requête malformée) | `[]` | — |
-| `EP-005` | `POST /cgi-bin/ HTTP/1.1`, corps inerte `hello` | 404 (repli neutre) ; le corps n'est ni interprété ni capturé | `wt.http.unmatched` ×1 | `R-404` |
+| `EP-005` | `POST /cgi-bin/ HTTP/1.1`, corps inerte `hello` | 404 (repli neutre) ; le corps n'est ni interprété ni exécuté ; il figure dans `capture.raw` | `wt.http.unmatched` ×1 | `R-404` |
 | `EP-006` | `OPTIONS /cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd HTTP/1.1` | 200, `Allow`, corps vide : aucun fichier lu, aucun événement d'attaque | `wt.http.unmatched` ×1 | `options_method`, `T-007`, `R-OPTIONS` |
 | `EP-007` | `TRACE /cgi-bin/.%2e/.%2e/etc/passwd HTTP/1.1` | 404 (méthode non émulée, aucun événement d'attaque) | `wt.http.unmatched` ×1 | `R-404` |
 
@@ -313,7 +314,7 @@ Tableau informatif des fixtures (taille et SHA-256 des fichiers ; la référence
 | `EP-002.txt` | 1045 | `fe04314c3344861b44d42a6d47691a7f27dcb305153d703e4e303d7c75bbd05f` |
 | `EP-003.txt` | 960 | `d6f64de2ca7a53fed5f28e60fedabb3f8fed4f1d4dff467df6051036537fd50d` |
 | `EP-004.txt` | 831 | `0dc2da4a7870d4c40ba205016553250394cb19c500b7e0ff7a4c4cb87223d0ad` |
-| `EP-005.txt` | 968 | `3251dff00f68aa9fad371026f2a1e9d73625d5ea5e40f335b751abafde1d1e3b` |
+| `EP-005.txt` | 1010 | `bbcf344de62ced27edbbbe698e572265c3caafbc5b8ea60fe7973a61b8ce98ab` |
 | `EP-006.txt` | 983 | `edc16150bec0f84b44a51df5b0034c3524ef7aa8524ed2401dde2f4b053a5d41` |
 | `EP-007.txt` | 967 | `a4b5be59623715fb1ca69291bdc081bb8caacf1c03bb87b2c2f8cac67ac5e988` |
 | `FP-001.txt` | 900 | `bfdea25ef30918ea181d871c33d77797bfb38c2dcdcf652959caad8e2df6cce1` |
@@ -335,7 +336,7 @@ Tableau informatif des fixtures (taille et SHA-256 des fichiers ; la référence
 | `HP-009.txt` | 842 | `a218d673bf35fe5c61825c8ec056eec0cac069e99f50c04beb490f1bee81ec5b` |
 | `HP-010.txt` | 858 | `0e8bab30b90a4eda2ed9e5a1a444e6227004009dfbd179813541a0a929d1dd7a` |
 
-Empreinte de `rules/WT-R-0001/rule.json` en version `0.3.0` : 98450 octets, SHA-256 `4b8092c518dc31c1b867d31927979945ace49837d57192d78e5808a85552727c`.
+Empreinte de `rules/WT-R-0001/rule.json` en version `0.3.1` : 98492 octets, SHA-256 `422d2693d3525a3ff884e864c09a2cb85ba0edec8f3b2abe012761f36b3c22c1`.
 
 ## 13. Écarts de fidélité connus
 
@@ -360,15 +361,15 @@ Les écarts ci-dessous reprennent `manifest.fidelity.known_gaps` (quinze entrée
 ## 14. Mode d'emploi du paquet
 
 - Emplacement : `rules/WT-R-0001/` (convention ADR-0001 D12, arborescence AGENTS.md §7).
-- Validation de référence (quand l'outillage M0 existera, AGENTS.md §6) :
+- Validation de référence (AGENTS.md §6) :
 
   ```text
   cargo run -p wt-gate --locked --bin wt -- validate rules/WT-R-0001
   ```
 
-  Le gate vérifiera le schéma `wt.rule/0.1`, les contrôles sémantiques de l'ADR-0001 D29, exécutera les tests embarqués contre l'interpréteur pur (D26) et mesurera la couverture (matchers, transitions, réponses, entrées de table, événements, pages d'erreur). Pour chaque test portant `fixture_sha256` (décision D-028), il recalculera le SHA-256 du fichier `fixtures/<ID>.txt`, comparera les octets encadrés par les marqueurs `DEBUT`/`FIN OCTETS DE LA REQUETE` à la sérialisation fil de fer canonique de `tests[id].request` et refusera tout écart, toute fixture absente ou tout hash divergent. Le binaire `wt` n'existe pas encore dans le dépôt (seul `wt-core` est livré à ce stade).
-- Contrôle de conformité réalisé à la production (2026-12-31) : un validateur local temporaire, hors dépôt et supprimé ensuite, a implémenté le sous-ensemble JSON Schema 2020-12 réellement employé par `rule.schema.json` (`$ref`/`$defs`, `type`, `const`, `enum`, `pattern`, `minLength`/`maxLength`, `minimum`/`maximum`, `required`, `properties`, `additionalProperties`, `propertyNames`, `minProperties`/`maxProperties`, `prefixItems`, `items`, `minItems`/`maxItems`, `uniqueItems`, `allOf`/`anyOf`/`oneOf`, `if`/`then`, formats `date` et `uri`) ainsi que les contrôles sémantiques (références internes, identifiants uniques, budgets, en-têtes ignorés, marqueurs interdits, couverture D26, cohérence octet pour octet des 34 fixtures, absence d'extension exécutable). Résultat : 0 erreur de schéma, 0 erreur sémantique. La validation faisant foi reste `wt validate` une fois disponible ; `jsonschema` n'étant pas installé dans l'environnement Python local, ce contrôle ne remplace pas un validateur 2020-12 complet. Complément du 2026-12-31 (décision D-028) : les 34 tests déclarent `fixture_sha256` (valeur recalculée depuis `fixtures/<ID>.txt` et vérifiée par script temporaire hors dépôt, supprimé ensuite) ; les octets encadrés des 34 fixtures ont été recontrôlés contre la sérialisation fil de fer canonique de `tests[id].request` (34/34 conformes, aucune fixture modifiée) ; les attentes ont été confrontées à la matrice d'erreurs D-027 (505 version non supportée, 501 `Transfer-Encoding`, 400 `Content-Length` + `Transfer-Encoding`, 501 méthode inconnue) sans écart.
-- Profil de leurre associé : `decoys/apache-2.4.49/profile.json` (identifiant `http-cleartext-apache-2-4-49-lab`), qui référence `WT-R-0001` `0.3.0`, déclare le backend `podman_container`, l'hôte fictif `web-intranet-01` (port 80) utilisé par les substitutions `{{env.hostname}}` et `{{env.port}}`, et le niveau `not_claimed`. La règle ne l'hérite pas et n'en dépend pas : elle reste valide seule.
+  Le gate vérifie le schéma `wt.rule/0.1`, les contrôles sémantiques de l'ADR-0001 D29, exécute les tests embarqués contre l'interpréteur pur (D26) et mesure la couverture (matchers, transitions, réponses, entrées de table, événements, pages d'erreur). Pour chaque test portant `fixture_sha256` (décision D-028), il recalcule le SHA-256 du fichier `fixtures/<ID>.txt`, compare les octets encadrés par les marqueurs `DEBUT`/`FIN OCTETS DE LA REQUETE` à la sérialisation fil de fer canonique de `tests[id].request` et refuse tout écart, toute fixture absente ou tout hash divergent.
+- Contrôle de conformité réalisé à la production (2026-12-31) : un validateur local temporaire, hors dépôt et supprimé ensuite, a implémenté le sous-ensemble JSON Schema 2020-12 réellement employé par `rule.schema.json` (`$ref`/`$defs`, `type`, `const`, `enum`, `pattern`, `minLength`/`maxLength`, `minimum`/`maximum`, `required`, `properties`, `additionalProperties`, `propertyNames`, `minProperties`/`maxProperties`, `prefixItems`, `items`, `minItems`/`maxItems`, `uniqueItems`, `allOf`/`anyOf`/`oneOf`, `if`/`then`, formats `date` et `uri`) ainsi que les contrôles sémantiques (références internes, identifiants uniques, budgets, en-têtes ignorés, marqueurs interdits, couverture D26, cohérence octet pour octet des 34 fixtures, absence d'extension exécutable). Résultat : 0 erreur de schéma, 0 erreur sémantique. La validation faisant foi est `wt validate`, livré depuis ; `jsonschema` n'étant pas installé dans l'environnement Python local, ce contrôle ne remplace pas un validateur 2020-12 complet. Complément du 2026-12-31 (décision D-028) : les 34 tests déclarent `fixture_sha256` (valeur recalculée depuis `fixtures/<ID>.txt` et vérifiée par script temporaire hors dépôt, supprimé ensuite) ; les octets encadrés des 34 fixtures ont été recontrôlés contre la sérialisation fil de fer canonique de `tests[id].request` (34/34 conformes, aucune fixture modifiée) ; les attentes ont été confrontées à la matrice d'erreurs D-027 (505 version non supportée, 501 `Transfer-Encoding`, 400 `Content-Length` + `Transfer-Encoding`, 501 méthode inconnue) sans écart.
+- Profil de leurre associé : `decoys/apache-2.4.49/profile.json` (identifiant `http-cleartext-apache-2-4-49-lab`), qui référence `WT-R-0001` `0.3.1`, déclare le backend `podman_container`, l'hôte fictif `web-intranet-01` (port 80) utilisé par les substitutions `{{env.hostname}}` et `{{env.port}}`, et le niveau `not_claimed`. La règle ne l'hérite pas et n'en dépend pas : elle reste valide seule.
 - Ne jamais rejouer les fixtures hors d'un laboratoire isolé et autorisé ; ne jamais déployer le paquet en exposition réelle avant T-012 et sans revue humaine (AGENTS.md §3.2, §4).
 - Évolution : toute modification du paquet passe par une nouvelle version semver et la revue humaine ; toute divergence avec `schema/rule/0.1/rule.schema.json` est un défaut du gate (arbitrage A-10).
 

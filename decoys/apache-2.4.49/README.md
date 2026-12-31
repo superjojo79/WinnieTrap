@@ -11,9 +11,13 @@ Le profil ne contient ni `profile_digest` (calculé par `wt-fingerprint` sur le 
 
 ## Règle et environnement
 
-- Règle référencée : `WT-R-0001` version `0.3.0`, schéma `wt.rule/0.1`, artefact `rules/WT-R-0001/rule.json`. Bannière, en-têtes, pages d'erreur, ressources par défaut et favicon vivent dans la règle, non surchargeables.
+- Règle référencée : `WT-R-0001` version `0.3.1`, schéma `wt.rule/0.1`, artefact `rules/WT-R-0001/rule.json`. Bannière, en-têtes, pages d'erreur, ressources par défaut et favicon vivent dans la règle, non surchargeables.
 - Backend requis : `podman_container`.
 - Marqueurs d'environnement fictifs : hôte `web-intranet-01`, alias `web-intranet-01.intranet.invalid`, adresse `192.0.2.80` (bloc documentaire TEST-NET-1, RFC 5737), port 80, aucun certificat ni thème, aucun module compatible, aucun voisin, latence `documented_not_measured` (D24).
+
+## Données enregistrées
+
+Chaque événement de règle ou d'erreur d'entrée conserve dans `capture.raw` jusqu'à 2048 octets de la requête brute : en-têtes, cookies et corps compris. Le profil ne permet pas de le désactiver. La conservation et l'effacement relèvent de T-013, à décider avant toute exposition réelle.
 
 ## Capacités
 

@@ -186,6 +186,23 @@ fn root_and_options_look_like_a_default_server() {
 }
 
 #[test]
+fn post_body_is_kept_in_raw_capture() {
+    let temp = TempDir::new("http-raw-capture");
+    let port = free_port();
+    let mut child = spawn_decoy(&temp, port, &[]);
+    let request = fixture_raw("EP-005");
+    assert!(request.ends_with(b"\r\n\r\nhello"), "corps attendu");
+    assert_eq!(status_of(&send_raw(port, &request)), 404);
+    let lines = wait_lines(&temp, 1, Duration::from_secs(10));
+    let event = json_lines(&lines).pop().expect("evenement");
+    let raw = &event["capture"]["raw"];
+    assert_eq!(raw["value"], wt_core::base64url_encode(&request));
+    assert_eq!(raw["observed_bytes"], request.len());
+    assert_eq!(raw["truncated"], false);
+    kill_child(&mut child);
+}
+
+#[test]
 fn error_paths_are_classified_by_core() {
     let temp = TempDir::new("http-errors");
     let port = free_port();

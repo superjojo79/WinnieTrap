@@ -1,6 +1,6 @@
 # =====================================================================
 # INERTE - fixture de test WT-R-0001 - cas EP-005 (error_path)
-# Charge inerte dans le corps d'un POST sur /cgi-bin/ : jamais interprétée ni capturée, repli neutre 404.
+# Charge inerte dans le corps d'un POST sur /cgi-bin/ : jamais interprétée ni exécutée, repli neutre 404 ; le moteur la conserve dans capture.raw.
 # Ne jamais executer, rejouer ni interpreter hors d'un laboratoire autorise.
 # Source normative des octets : rules/WT-R-0001/rule.json, tests[id=EP-005].request
 # raw_b64 = UE9TVCAvY2dpLWJpbi8gSFRUUC8xLjENCkhvc3Q6IHdlYi1pbnRyYW5ldC0wMQ0KVXNlci1BZ2VudDogcHJvYmUtcGF5bG9hZC8xLjANCkNvbnRlbnQtTGVuZ3RoOiA1DQoNCmhlbGxv
