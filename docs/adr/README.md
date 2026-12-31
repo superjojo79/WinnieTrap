@@ -28,7 +28,7 @@ Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossie
 | 0005 | [Découpage en jalons et contenu de M0](0005-decoupage-et-m0.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0009 |
 | 0006 | [Console d'approbation et de supervision](0006-console.md) | Accepté (orchestrateur, 2026-12-30) |
 | 0007 | [TLS : périmètre, profils déclaratifs et certificats synthétiques](0007-tls.md) | Accepté (orchestrateur, 2026-12-31) ; amende 0002 et 0004 le 2026-12-31 |
-| 0008 | Conservation et effacement (T-013) : numéro réservé | À rédiger |
+| 0008 | [Conservation et effacement des données](0008-conservation-et-effacement.md) | Proposé le 2026-12-31 (T-013) |
 | 0009 | [Jalons orientés vers l'utilité pour l'institution](0009-jalons-intermediaires.md) | Accepté par la fusion de sa PR (utilisateur) ; amende 0003 et 0005 |
 | 0010 | [Portée de la mutation dans les PR](0010-portee-mutation-pr.md) | Accepté (propriétaire, 2026-12-31) ; amende 0002 |
 
