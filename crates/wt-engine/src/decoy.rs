@@ -8,13 +8,15 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use tokio::io::AsyncWriteExt;
-use tokio::net::{TcpListener, TcpStream};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tokio::task::JoinSet;
+use tokio::time::{Instant, timeout, timeout_at};
 use wt_core::{Clock, FidelityTarget, IdSource, RulePackage, SeededUuidV7, derive_seed};
 use wt_fingerprint::{DecoyProfile, HttpVersion, resolve_profile};
 
+use crate::admission::{ConnectionLimits, SourceQuota};
 use crate::backend::BackendDescriptor;
 use crate::clock::unix_millis_now;
 use crate::config::DecoyConfig;
@@ -29,8 +31,11 @@ use crate::spool::{Spool, SpoolConfig};
 pub const READ_CHUNK_BYTES: usize = 8_192;
 /// Delai d'inactivite de lecture d'une requete (ms).
 pub const READ_IDLE_TIMEOUT_MS: u64 = 5_000;
-/// Nombre maximal de connexions simultanees suivies.
-pub const MAX_CONNECTIONS: usize = 128;
+/// Intervalle minimal entre deux ecritures du compte de connexions refusees
+/// (ms) : un attaquant ne doit pas provoquer une ecriture disque par refus.
+pub const REFUSAL_REPORT_INTERVAL_MS: u64 = 1_000;
+/// Periode de scrutation de l'arret par la boucle d'acceptation (ms).
+const ACCEPT_POLL_MS: u64 = 50;
 
 /// Runtime charge et spool ouvert, avant liaison du socket d'ecoute.
 pub struct LoadedDecoy {
@@ -205,6 +210,93 @@ pub fn load_decoy(config: &DecoyConfig) -> Result<LoadedDecoy> {
     })
 }
 
+/// Compte des connexions refusees, reporte par lots dans `state.json`.
+struct RefusalReport {
+    pending: u64,
+    next_report: Instant,
+}
+
+impl RefusalReport {
+    fn new() -> Self {
+        Self {
+            pending: 0,
+            next_report: Instant::now(),
+        }
+    }
+
+    fn record(&mut self) {
+        self.pending = self.pending.saturating_add(1);
+    }
+
+    /// Reporte le compte s'il est non nul et que l'intervalle est ecoule.
+    fn report_if_due(&mut self, spool: &Spool) {
+        if Instant::now() >= self.next_report {
+            self.report(spool);
+        }
+    }
+
+    /// Reporte le compte sans attendre. Il est conserve si le spool est occupe.
+    fn report(&mut self, spool: &Spool) {
+        if self.pending > 0 && spool.record_refused_connections(self.pending) {
+            self.pending = 0;
+            self.next_report = deadline_after(Duration::from_millis(REFUSAL_REPORT_INTERVAL_MS));
+        }
+    }
+}
+
+/// Accepte et sert les connexions jusqu'a l'arret, puis les draine (2 s).
+///
+/// Au plafond global, la boucle cesse d'accepter (ADR-0002 D16). Au plafond
+/// d'une source, la connexion est fermee aussitot et seulement comptee : un
+/// evenement par refus permettrait de saturer le spool.
+async fn serve(
+    listener: &TcpListener,
+    runtime: &Arc<EngineRuntime>,
+    limits: ConnectionLimits,
+    stop: &watch::Receiver<bool>,
+) {
+    let poll = Duration::from_millis(ACCEPT_POLL_MS);
+    let quota = SourceQuota::new(limits.max_connections_per_source);
+    let mut refusals = RefusalReport::new();
+    let mut connections: JoinSet<()> = JoinSet::new();
+    while !*stop.borrow() {
+        while connections.try_join_next().is_some() {}
+        refusals.report_if_due(&runtime.spool);
+        if connections.len() >= limits.max_connections {
+            let _ = timeout(poll, connections.join_next()).await;
+            continue;
+        }
+        match timeout(poll, listener.accept()).await {
+            Ok(Ok((stream, peer))) => {
+                let Some(permit) = quota.try_acquire(peer.ip()) else {
+                    refusals.record();
+                    continue;
+                };
+                let runtime = Arc::clone(runtime);
+                let stop = stop.clone();
+                connections.spawn(async move {
+                    let _permit = permit;
+                    handle_connection(stream, peer, runtime, limits, stop).await;
+                });
+            }
+            Ok(Err(_)) => {
+                // Erreur d'acceptation transitoire : ne pas casser la boucle.
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            Err(_) => {}
+        }
+    }
+    refusals.report(&runtime.spool);
+    let drain = async { while connections.join_next().await.is_some() {} };
+    if tokio::time::timeout(Duration::from_secs(2), drain)
+        .await
+        .is_err()
+    {
+        connections.abort_all();
+        while connections.join_next().await.is_some() {}
+    }
+}
+
 /// Point d'entree du binaire `winnietrap-decoy`.
 pub async fn run_decoy(config: DecoyConfig) -> Result<()> {
     let loaded = load_decoy(&config)?;
@@ -230,47 +322,14 @@ pub async fn run_decoy(config: DecoyConfig) -> Result<()> {
         config.seed,
     );
 
-    let (stop_tx, mut stop_rx) = watch::channel(false);
-    let signal_stop = stop_tx.clone();
+    let (stop_tx, stop_rx) = watch::channel(false);
     let signal_task = tokio::spawn(async move {
         let _ = wait_for_signal().await;
-        let _ = signal_stop.send(true);
+        let _ = stop_tx.send(true);
     });
 
-    let mut connections: JoinSet<()> = JoinSet::new();
-    loop {
-        if *stop_rx.borrow() {
-            break;
-        }
-        match tokio::time::timeout(Duration::from_millis(50), listener.accept()).await {
-            Ok(Ok((stream, peer))) => {
-                while connections.len() >= MAX_CONNECTIONS {
-                    let _ = connections.join_next().await;
-                }
-                let runtime = Arc::clone(&runtime);
-                let stop = stop_rx.clone();
-                connections.spawn(async move {
-                    handle_connection(stream, peer, runtime, stop).await;
-                });
-            }
-            Ok(Err(_)) => {
-                // Erreur d'acceptation transitoire : ne pas casser la boucle.
-                tokio::time::sleep(Duration::from_millis(10)).await;
-            }
-            Err(_) => {}
-        }
-    }
-    let _ = stop_tx.send(true);
-    let _ = &mut stop_rx;
+    serve(&listener, &runtime, config.connections, &stop_rx).await;
     signal_task.abort();
-    let drain = async { while connections.join_next().await.is_some() {} };
-    if tokio::time::timeout(Duration::from_secs(2), drain)
-        .await
-        .is_err()
-    {
-        connections.abort_all();
-        while connections.join_next().await.is_some() {}
-    }
     client
         .shutdown(Duration::from_millis(SHUTDOWN_BUDGET_MS))
         .await;
@@ -319,60 +378,95 @@ enum ReadMore {
     Stopped,
 }
 
-async fn read_more(
-    stream: &mut TcpStream,
+async fn read_more<S: AsyncRead + Unpin>(
+    stream: &mut S,
     chunk: &mut [u8; READ_CHUNK_BYTES],
     stop: &mut watch::Receiver<bool>,
+    deadline: Instant,
 ) -> ReadMore {
     if *stop.borrow() {
         return ReadMore::Stopped;
     }
-    let delay = Duration::from_millis(READ_IDLE_TIMEOUT_MS);
-    match tokio::time::timeout(delay, tokio::io::AsyncReadExt::read(stream, chunk)).await {
+    // `timeout_at` interroge d'abord la lecture : sans ce controle, un client
+    // dont les octets sont toujours prets ne verrait jamais l'echeance.
+    if Instant::now() >= deadline {
+        return ReadMore::Timeout;
+    }
+    let idle = deadline_after(Duration::from_millis(READ_IDLE_TIMEOUT_MS));
+    match timeout_at(idle.min(deadline), stream.read(chunk)).await {
         Ok(Ok(0)) | Ok(Err(_)) => ReadMore::Eof,
         Ok(Ok(count)) => ReadMore::Data(count),
         Err(_) => ReadMore::Timeout,
     }
 }
 
-async fn handle_connection(
-    mut stream: TcpStream,
+fn deadline_after(delay: Duration) -> Instant {
+    let now = Instant::now();
+    now.checked_add(delay).unwrap_or(now)
+}
+
+/// Envoie une reponse dans un delai absolu. Rend `false` si le client ne lit
+/// pas assez vite ou a ferme : la connexion doit alors etre abandonnee.
+async fn write_response<S: AsyncWrite + Unpin>(
+    stream: &mut S,
+    bytes: &[u8],
+    limit: Duration,
+) -> bool {
+    matches!(timeout(limit, stream.write_all(bytes)).await, Ok(Ok(())))
+}
+
+async fn handle_connection<S: AsyncRead + AsyncWrite + Unpin>(
+    mut stream: S,
     peer: SocketAddr,
     runtime: Arc<EngineRuntime>,
+    limits: ConnectionLimits,
     mut stop: watch::Receiver<bool>,
 ) {
     let mut session = SessionState::new(&runtime.rule);
     let mut buffer: Vec<u8> = Vec::new();
     let mut chunk = [0u8; READ_CHUNK_BYTES];
+    let session_deadline = deadline_after(Duration::from_millis(
+        runtime.limits.max_session_duration_ms,
+    ));
+    // Fixee au premier octet d'une requete, effacee quand elle est complete.
+    let mut request_deadline: Option<Instant> = None;
 
     loop {
         if runtime.spool.is_saturated() {
             runtime.spool.record_reject("saturated");
             let date = runtime.clock.imf_fixdate();
             let response = runtime.render_neutral(503, HttpVersion::Http11, false, &date);
-            let _ = stream.write_all(&response).await;
+            let _ = write_response(&mut stream, &response, limits.write_timeout).await;
             let _ = stream.shutdown().await;
             return;
         }
         let (parsed, final_attempt) = match parse_next(&buffer, &runtime.limits) {
             ParseOutcome::Ready(request) => (Some(request), false),
-            ParseOutcome::NeedMore => match read_more(&mut stream, &mut chunk, &mut stop).await {
-                ReadMore::Data(count) => {
-                    let take = count.min(chunk.len());
-                    if let Some(bytes) = chunk.get(..take) {
-                        buffer.extend_from_slice(bytes);
+            ParseOutcome::NeedMore => {
+                if request_deadline.is_none() && !buffer.is_empty() {
+                    request_deadline = Some(deadline_after(limits.request_timeout));
+                }
+                let deadline = request_deadline
+                    .map_or(session_deadline, |request| request.min(session_deadline));
+                match read_more(&mut stream, &mut chunk, &mut stop, deadline).await {
+                    ReadMore::Data(count) => {
+                        let take = count.min(chunk.len());
+                        if let Some(bytes) = chunk.get(..take) {
+                            buffer.extend_from_slice(bytes);
+                        }
+                        continue;
                     }
-                    continue;
+                    ReadMore::Stopped => return,
+                    ReadMore::Eof | ReadMore::Timeout => {
+                        (incomplete_outcome(&buffer, &runtime.limits), true)
+                    }
                 }
-                ReadMore::Stopped => return,
-                ReadMore::Eof | ReadMore::Timeout => {
-                    (incomplete_outcome(&buffer, &runtime.limits), true)
-                }
-            },
+            }
         };
         let Some(parsed) = parsed else {
             return;
         };
+        request_deadline = None;
         let consumed = parsed.consumed.min(buffer.len());
         let remaining = buffer.split_off(consumed);
         buffer = remaining;
@@ -387,7 +481,7 @@ async fn handle_connection(
         .await;
         match response {
             Some((bytes, keep_alive)) => {
-                if stream.write_all(&bytes).await.is_err() {
+                if !write_response(&mut stream, &bytes, limits.write_timeout).await {
                     return;
                 }
                 if !keep_alive || final_attempt {
@@ -464,6 +558,10 @@ async fn process_request(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "decoy_connection_tests.rs"]
+mod connection_tests;
 
 #[cfg(test)]
 mod tests {
