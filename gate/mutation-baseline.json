@@ -30,37 +30,37 @@
     "reviewer": "orchestrateur (D-046, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1416:5: replace replace_path -> io::Result<()> with Ok(())",
+    "id": "crates/wt-engine/src/spool.rs:1471:5: replace replace_path -> io::Result<()> with Ok(())",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : `replace_path` est défini sous `#[cfg(windows)]` et cette définition est absente de la compilation Linux ; la branche Windows est compilée et couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1419:23: replace match guard error.kind() == io::ErrorKind::NotFound with false in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1474:23: replace match guard error.kind() == io::ErrorKind::NotFound with false in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1419:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1474:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1419:36: replace == with != in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1474:36: replace == with != in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : comparaison de `replace_path` sous `#[cfg(windows)]`, absente de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1424:23: replace match guard error.kind() == io::ErrorKind::NotFound with false in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1479:23: replace match guard error.kind() == io::ErrorKind::NotFound with false in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1424:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1479:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1424:36: replace == with != in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1479:36: replace == with != in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : comparaison de `replace_path` sous `#[cfg(windows)]`, absente de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },

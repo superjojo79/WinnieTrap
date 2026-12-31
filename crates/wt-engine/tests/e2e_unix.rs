@@ -1,4 +1,4 @@
-﻿#![cfg(unix)]
+#![cfg(unix)]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -412,4 +412,79 @@ fn non_retryable_4xx_pauses_stream_and_keeps_spool() {
     let _ = handle.join();
     kill_child(&mut decoy);
     let _ = fs::remove_file(&socket);
+}
+
+fn stop_with_sigterm(child: &mut std::process::Child) {
+    let status = std::process::Command::new("kill")
+        .arg("-TERM")
+        .arg(child.id().to_string())
+        .status()
+        .expect("envoi SIGTERM");
+    assert!(status.success(), "SIGTERM refuse");
+    assert!(child.wait().expect("arret du leurre").success());
+}
+
+fn wait_spool_purged(temp: &TempDir) {
+    let start = Instant::now();
+    while !read_spool_lines(temp).is_empty() {
+        assert!(
+            start.elapsed() < Duration::from_secs(15),
+            "purge du spool attendue"
+        );
+        std::thread::sleep(Duration::from_millis(30));
+    }
+}
+
+#[test]
+fn decoy_restarts_after_purge_and_delivers_pending_event() {
+    let temp = TempDir::new("e2e-purge");
+    let socket = temp.path.join("sink.sock");
+    let ndjson = temp.path.join("events.ndjson");
+    let extra = ["--replay-retention-ms=0".to_owned()];
+    let mut sink = spawn_sink(&temp, free_port(), &socket, &ndjson, None);
+    let decoy_port = free_port();
+    let mut decoy = decoy_command(&temp, decoy_port, &extra)
+        .spawn()
+        .expect("lancement leurre");
+    assert!(wait_ready(decoy_port, Duration::from_secs(20)));
+    assert_eq!(
+        status_of(&send_raw(decoy_port, &fixture_raw("HP-001"))),
+        200
+    );
+    assert_eq!(
+        wait_ndjson_lines(&ndjson, 1, Duration::from_secs(20)).len(),
+        1
+    );
+    wait_spool_purged(&temp);
+
+    // Sink arrete : le second evenement reste seul dans le journal (sequence 2).
+    kill_child(&mut sink);
+    assert_eq!(
+        status_of(&send_raw(decoy_port, &fixture_raw("HP-001"))),
+        200
+    );
+    assert_eq!(wait_lines(&temp, 1, Duration::from_secs(15)).len(), 1);
+    stop_with_sigterm(&mut decoy);
+
+    let decoy_port = free_port();
+    let mut decoy = ChildGuard::new(
+        decoy_command(&temp, decoy_port, &extra)
+            .spawn()
+            .expect("relance leurre"),
+    );
+    assert!(
+        wait_ready(decoy_port, Duration::from_secs(20)),
+        "le leurre doit redemarrer apres purge"
+    );
+    let mut sink = spawn_sink(&temp, free_port(), &socket, &ndjson, None);
+    let lines = wait_ndjson_lines(&ndjson, 2, Duration::from_secs(20));
+    assert_eq!(lines.len(), 2, "evenement restant livre");
+    let values = json_lines(&lines);
+    assert_eq!(values[1]["integrity"]["sequence"], 2);
+    assert_eq!(
+        values[0]["integrity"]["stream_id"],
+        values[1]["integrity"]["stream_id"]
+    );
+    kill_child(&mut decoy);
+    kill_child(&mut sink);
 }
