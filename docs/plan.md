@@ -9,7 +9,7 @@
 - Mission et invariants : [AGENTS.md](../AGENTS.md). Vision et arbitrages : [docs/vision/capacites-defensives-et-engagement.md](vision/capacites-defensives-et-engagement.md), section 10.
 - Phase courante : M0 (squelette vertical en observation), livré et CI GitHub Actions verte sur `279783d` (run `52907709043`), non accepté : les défauts du bilan du 2026-12-31 (T-017) sont à corriger avant la revue humaine. Phase 1 (cadrage) close : ADR 0001 à 0006 acceptés et poussés.
 - Dernier commit de référence : `279783d` (parallélisme borné de la mutation, D-052, poussé sur `master`) ; CI `52907709043` verte.
-- Prochaine action : corriger les défauts du bilan (T-017), puis obtenir la revue humaine de M0 ; ne pas déclarer M0 accepté avant.
+- Prochaine action : corriger les défauts du bilan (T-017), puis obtenir la revue humaine de M0 ; ne pas déclarer M0 accepté avant. L'ordre d'exécution des issues est tenu dans [#26](https://github.com/superjojo79/WinnieTrap/issues/26) ; ce plan l'emporte en cas d'écart.
 - But : transformer une CVE en leurre à coût raisonnable, et en tirer une alerte qui permet à toute l'institution de bloquer l'attaquant pendant un temps court. Détecter aussi, par des leurres et appâts internes, un poste ou un utilisateur compromis.
 - Ordre ensuite : M0b (skill et deux règles, puis point d'arrêt), M0c (observation au périmètre), M1a (alerte et blocage au niveau de l'institution), M4a (détection interne), puis le reste dans l'ordre du tableau. La calibration externe (T-012) et l'ADR de conservation et d'effacement (T-013) n'attendent pas M0b : ils bloquent toute exposition réelle, donc M0c.
 
