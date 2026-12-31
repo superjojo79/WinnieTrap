@@ -99,8 +99,9 @@ D16. Critère de sortie : ceux de l'ADR-0005 D22 qui ne concernent pas la consol
 
 D17. M4a couvre la compromission d'un poste ou d'un utilisateur, **en alerte seule**. Un leurre ne voit que ce qui le touche : un poste compromis se révèle en contactant un leurre interne, un compte compromis seulement si l'attaquant utilise un appât.
 
-- Prérequis : M1a accepté ; volet interne de T-013 validé avec le DPO (analyse d'impact ou motif écrit de son absence, information du personnel, consultation de ses représentants selon le droit applicable). La source d'une alerte interne peut identifier un salarié.
-- Périmètre : leurres internes issus des règles existantes ; identifiants factices et entrées d'annuaire sans privilège. L'usage d'un compte factice est enregistré par l'annuaire, pas par le leurre : les journaux d'authentification du SIEM deviennent une source déclarée, en lecture seule, limitée aux comptes factices.
+- Prérequis : M1a accepté.
+- Les leurres et canaris sont passifs : ils ne surveillent personne et ne réagissent que si on les sollicite. Seul un déclenchement laisse une trace (adresse, compte factice utilisé, requête), qui relève de T-013 : données minimales, durée courte, inscription au registre. T-013 vérifie aussi si une analyse d'impact est nécessaire, sans bloquer le jalon.
+- Périmètre : leurres internes issus des règles existantes ; identifiants factices et entrées d'annuaire sans privilège. L'usage d'un compte factice est enregistré par l'annuaire, pas par le leurre : les journaux d'authentification du SIEM deviennent une source déclarée, en lecture seule, limitée aux comptes factices ; aucune activité d'un compte réel n'est lue.
 - Une adresse interne n'est jamais publiée dans la liste de blocage. Le playbook propose une vérification humaine, sans conclure à la faute d'une personne.
 - Les scanners de vulnérabilités, inventaires et sauvegardes autorisés sont recensés, testés et signalés comme tels, sans suppression du signal.
 - Critère de sortie : exercice interne autorisé, avec un client maison rejouant des requêtes inertes et une tentative de connexion sur un compte factice, chaque action donnant une alerte corrélée ; au moins 30 jours d'observation (hypothèse) sans faux positif inexpliqué ; retrait des appâts sans effet sur un service.
@@ -158,7 +159,7 @@ D24. **M2** (tarpit) est repoussé après M3b, avec un contenu inchangé. **M5**
 - **Renuméroter les jalons** : rejeté, les références existantes deviendraient fausses dans des ADR que le processus interdit de réécrire.
 - **Garder le connecteur nftables local comme livrable de M1** : rejeté, il ne répond pas au besoin de l'institution ; il est conservé comme consommateur de laboratoire.
 - **Piloter directement les pare-feu de l'institution dès M1a** : rejeté, cela donnerait à WinnieTrap des droits d'administration avant toute preuve de la qualité du signal.
-- **Exposer d'abord un leurre interne** : rejeté pour M0c, il ne voit pas les adresses externes à bloquer et suppose le volet interne de T-013 ; il suit en M4a.
+- **Exposer d'abord un leurre interne** : rejeté pour M0c, il ne voit pas les adresses externes à bloquer; il suit en M4a.
 - **Observer pendant le rodage de M1a** : rejeté, un signal défectueux ne serait découvert qu'après le développement de l'action.
 - **Écrire les règles sans le skill** : rejeté, cela testerait le format mais pas la chaîne de production.
 
