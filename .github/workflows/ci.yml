@@ -1,7 +1,8 @@
 # Intégration continue de WinnieTrap — jalon M0.
 #
 # Références : AGENTS.md §3.3, §3.5, §3.6 et §6 ; ADR-0002 D24 (versions
-# d'outils épinglées et vérifiées), D25 (mutation ≥ 95 %), D26 (SCA bloquant),
+# d'outils épinglées et vérifiées), D25 (mutation ≥ 95 %, amendé par l'ADR-0010
+# pour la portée dans les PR), D26 (SCA bloquant),
 # D27 (SBOM CycloneDX JSON 1.5), D28 (travaux CI, image ubuntu-24.04 épinglée,
 # matrice Windows), D29 (durcissement : permissions minimales, aucun secret,
 # pull_request seulement, actions épinglées par SHA complet, concurrency avec
@@ -70,6 +71,9 @@ jobs:
 
       - name: Vérifier le formatage
         run: cargo fmt --all -- --check
+
+      - name: Tester le choix de portée de la mutation
+        run: bash tools/ci/mutation-scope-test.sh
 
       - name: Clippy (warnings bloquants)
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -194,25 +198,45 @@ jobs:
         run: cargo run -p wt-gate --locked --bin wt -- validate rules/WT-R-0001
 
   mutation:
-    name: Mutation (workspace complet)
+    name: Mutation
     runs-on: ubuntu-24.04
     # Marge pour le workspace complet (D-042) : le seuil reste évalué par wt gate.
     timeout-minutes: 180
-    # Mutation à chaque PR et sur master ; pas sur les étiquettes (D28).
-    # La tâche nocturne équivalente est dans scheduled.yml.
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
+    # ADR-0010 : portée choisie par tools/ci/mutation-scope.sh dans une PR,
+    # workspace complet sur une étiquette de version. Le complet nocturne et
+    # celui d'acceptation d'un jalon sont dans scheduled.yml. Le travail
+    # démarre sur toute PR pour pouvoir devenir un contrôle requis.
+    if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/v')
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Commit de fusion de la PR et ses parents : HEAD^1 est la base.
+          fetch-depth: 2
+
+      - name: Choisir la portée de la mutation
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = pull_request ]; then
+            git rev-parse --verify --quiet 'HEAD^2' > /dev/null
+            bash tools/ci/mutation-scope.sh 'HEAD^1' HEAD > scope.txt
+            git diff 'HEAD^1' HEAD > "${RUNNER_TEMP}/pr.diff"
+          else
+            printf 'mode=full\nreason=étiquette de version\n' > scope.txt
+          fi
+          cat scope.txt | tee -a "${GITHUB_OUTPUT}" "${GITHUB_STEP_SUMMARY}"
 
       - name: Installer la toolchain Rust épinglée
+        if: steps.scope.outputs.mode != 'none'
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           build-warnings: ""
 
       - name: Vérifier la toolchain épinglée
+        if: steps.scope.outputs.mode != 'none'
         shell: bash
         run: |
           set -euo pipefail
@@ -223,12 +247,14 @@ jobs:
           test "${expected}" = "${actual}"
 
       - name: Installer cargo-mutants épinglé
+        if: steps.scope.outputs.mode != 'none'
         uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         with:
           tool: "cargo-mutants@27.1.0"
           fallback: cargo-install
 
       - name: Vérifier la version de cargo-mutants
+        if: steps.scope.outputs.mode != 'none'
         shell: bash
         run: |
           set -euo pipefail
@@ -236,7 +262,18 @@ jobs:
           echo "${v}"
           printf '%s\n' "${v}" | grep -Eq '^cargo-mutants 27\.1\.0$'
 
-      - name: Exécuter cargo-mutants sur le workspace
+      - name: Lister les mutants
+        if: steps.scope.outputs.mode == 'diff'
+        # cargo-mutants n'écrit rien quand le diff ne contient aucun mutant :
+        # la liste vide est alors explicite, et wt gate l'accepte.
+        run: |
+          set -euo pipefail
+          cargo mutants --workspace --list --json > mutants-all.json
+          cargo mutants --workspace --in-diff "${RUNNER_TEMP}/pr.diff" --list --json > mutants-diff.json
+          [ -s mutants-diff.json ] || echo '[]' > mutants-diff.json
+
+      - name: Exécuter cargo-mutants
+        if: steps.scope.outputs.mode != 'none'
         # cargo-mutants sort 2 (mutants non couverts) ou 3 (délais dépassés)
         # lorsque des mutants survivent : le seuil est évalué par wt gate.
         # Parallélisme borné sur le runner 4 vCPU (D-052) : 4 mutants en
@@ -246,16 +283,31 @@ jobs:
         env:
           CARGO_BUILD_JOBS: "2"
           RUST_TEST_THREADS: "2"
-        run: cargo mutants --workspace --cargo-arg=--locked --jobs 4
-
-      - name: Évaluer le seuil de mutation (wt gate mutation)
+          MODE: ${{ steps.scope.outputs.mode }}
         run: |
           set -euo pipefail
-          cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json > mutation-report.txt
-          cat mutation-report.txt
+          args=(--workspace --cargo-arg=--locked --jobs 4)
+          if [ "${MODE}" = diff ]; then
+            args+=(--in-diff "${RUNNER_TEMP}/pr.diff")
+          fi
+          cargo mutants "${args[@]}"
+
+      - name: Évaluer la mutation (wt gate)
+        if: steps.scope.outputs.mode != 'none'
+        env:
+          MODE: ${{ steps.scope.outputs.mode }}
+        run: |
+          set -euo pipefail
+          if [ "${MODE}" = diff ]; then
+            args=(mutation-diff --all mutants-all.json --expected mutants-diff.json)
+          else
+            args=(mutation)
+          fi
+          cargo run -p wt-gate --locked --bin wt -- gate "${args[@]}" mutants.out/outcomes.json |
+            tee mutation-report.txt
 
       - name: Archiver le rapport de mutation
-        if: always()
+        if: always() && steps.scope.outputs.mode != 'none'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutation-report
