@@ -28,7 +28,7 @@ normalized_baseline() {
 
 # Nombre de lignes du fichier $2 au commit $1 qui répondent au motif $3.
 count() {
-  git show "$1:$2" | awk -v pattern="$3" '$0 ~ pattern { n++ } END { print n + 0 }'
+  git show "$1:$2" | { grep -cE -- "$3" || [ $? -eq 1 ]; }
 }
 
 changes="$(git -c core.quotePath=false diff --name-status --find-renames "${base}" "${head}")"
