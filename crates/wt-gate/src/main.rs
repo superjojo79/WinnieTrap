@@ -9,6 +9,7 @@ use serde::Serialize;
 use wt_gate::deps::run_gate_deps;
 use wt_gate::error::Diagnostic;
 use wt_gate::mutation::run_gate_mutation;
+use wt_gate::mutation_diff::run_gate_mutation_diff;
 use wt_gate::validate::{find_repo_root, run_validate};
 
 #[derive(Parser)]
@@ -53,6 +54,8 @@ struct GateArgs {
 enum GateCommands {
     /// Analyse un rapport cargo-mutants au regard de la baseline.
     Mutation(MutationArgs),
+    /// Controle les seuls mutants du diff d'une PR (ADR-0010).
+    MutationDiff(MutationDiffArgs),
     /// Controle le graphe actif des dependances et les frontieres de crates.
     Deps,
 }
@@ -63,6 +66,22 @@ struct MutationArgs {
     #[arg(long)]
     baseline: Option<PathBuf>,
     /// Rapport outcomes.json de cargo-mutants.
+    #[arg(value_name = "OUTCOMES")]
+    outcomes: PathBuf,
+}
+
+#[derive(clap::Args)]
+struct MutationDiffArgs {
+    /// Baseline des mutants equivalents.
+    #[arg(long)]
+    baseline: Option<PathBuf>,
+    /// Liste JSON de tous les mutants du workspace.
+    #[arg(long)]
+    all: PathBuf,
+    /// Liste JSON des mutants du diff.
+    #[arg(long)]
+    expected: PathBuf,
+    /// Rapport outcomes.json, requis des que la liste du diff n'est pas vide.
     #[arg(value_name = "OUTCOMES")]
     outcomes: PathBuf,
 }
@@ -138,6 +157,12 @@ fn main() -> ExitCode {
                 let ok = report.ok;
                 let diagnostics = report.diagnostics.clone();
                 emit_report(&report, ok, &diagnostics)
+            }
+            GateCommands::MutationDiff(args) => {
+                let baseline = resolve_baseline(&cwd, args.baseline.as_ref());
+                let report =
+                    run_gate_mutation_diff(&args.all, &args.expected, &args.outcomes, &baseline);
+                emit_report(&report, report.ok, &report.diagnostics)
             }
             GateCommands::Deps => {
                 let report = run_gate_deps(&cwd);

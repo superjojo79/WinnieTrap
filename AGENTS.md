@@ -66,7 +66,9 @@ Chaque règle embarque ses cas de test dans son paquet :
 
 ### 3.3 Tests de mutation
 
-- **Seuil minimum : 95 % de mutants tués.** S'applique au noyau et au moteur d'interprétation (`wt-core`, y compris le modèle de règle et l'interpréteur pur), au moteur d'exécution et d'empreinte (`wt-engine`, `wt-fingerprint`), au gate (`wt-gate`), à la console (`wt-console`), puis à la politique de garde-fous, au tarpit et aux connecteurs dès qu'ils existent. Le seuil est vérifié par paquet et globalement à chaque PR ; tout repli de calendrier (in-diff en PR, complet différé) exige un amendement écrit de la présente DoD (ADR-0002, arbitrage A-27).
+- **Seuil minimum : 95 % de mutants tués.** S'applique au noyau et au moteur d'interprétation (`wt-core`, y compris le modèle de règle et l'interpréteur pur), au moteur d'exécution et d'empreinte (`wt-engine`, `wt-fingerprint`), au gate (`wt-gate`), à la console (`wt-console`), puis à la politique de garde-fous, au tarpit et aux connecteurs dès qu'ils existent. Le seuil est vérifié par paquet et globalement par le passage complet : chaque nuit, à l'acceptation d'un jalon et sur chaque étiquette de version (ADR-0010).
+- **Dans une PR**, seuls les mutants du diff sont évalués, avec une exigence plus stricte : aucun survivant non justifié. Le passage redevient complet si la PR supprime ou ignore un test, supprime une donnée de test, ou modifie le lockfile, la configuration de build ou la baseline. Une PR sans code Rust ni donnée de test n'en lance aucun (ADR-0010 D1 à D3).
+- **Règle de blocage** : tant qu'une issue `mutation-nocturne` est ouverte, aucune PR n'est fusionnée, sauf celle qui corrige l'échec (ADR-0010 D4).
 - Un paquet de règle étant de la donnée, la mutation ne s'y applique pas : la couverture des branches de données est assurée par les contrôles du gate `wt validate` sur les tests embarqués (couverture des transitions, matchers, tables, pages d'erreur, événements ; ADR-0001 D26).
 - Seuls les mutants équivalents explicitement documentés et revus (baseline versionnée) sont exclus du calcul. Les mutants non viables sont comptés et réexaminés par lot, jamais assimilés à des équivalents ; un timeout compte comme non tué. Aucune exclusion ad hoc, aucun skip silencieux, aucun ajustement du seuil sans ADR.
 - Un mutant survivant est un bug : on ajoute le test qui le tue ; on ne supprime pas le mutant.
@@ -108,7 +110,7 @@ Un connecteur validé contre un simulateur peut être fusionné et livré désac
 - [ ] Pour tout canari : identifiant unique, aucun secret réel, canal de rappel contrôlé, rotation et neutralisation des faux positifs documentées et testées.
 - [ ] Pour tout collecteur d'interactions entrantes : tests de capture, de corrélation, de refus, d'absence de sortie réseau, de relais et de désérialisation verts.
 - [ ] Toute action défensive appartient au catalogue, est réversible ou soumise à approbation, avec TTL et audit.
-- [ ] Mutation ≥ 95 % (global et paquet concerné, seuil calculé tués / (tués + survivants + timeouts) sur les mutants viables non équivalents) ; aucun mutant survivant non justifié ; baseline d'équivalents à jour si elle évolue.
+- [ ] Mutation : travail `Mutation` vert, sans survivant non justifié parmi les mutants du diff ; baseline d'équivalents à jour, y compris les numéros de ligne ; aucune issue `mutation-nocturne` ouverte. Pour un jalon ou une release : passage complet ≥ 95 % (global et par paquet, tués / (tués + survivants + timeouts) sur les mutants viables non équivalents) sur le commit accepté.
 - [ ] SCA : aucune vulnérabilité runtime ; lockfile et SBOM à jour.
 - [ ] Exception datée M0 uniquement : les tests d'empreinte externes (nmap, p0f) sont remplacés par les tests internes du manifeste de sondes ; le paquet M0 est livré non exposé, niveau `not_claimed`, et l'exception est levée par T-012 avant toute exposition réelle.
 - [ ] Invariants de la section 2 respectés ; aucun secret ni payload actif dans le dépôt.
@@ -188,7 +190,8 @@ Règles de forme :
 | Build | `cargo build --workspace --locked` |
 | Tests unitaires | `cargo test --workspace --lib --locked` |
 | Tests d'intégration | `cargo test --workspace --test '*' --locked` |
-| Tests de mutation | `cargo mutants --workspace --cargo-arg=--locked --jobs <N>` (N = vCPU du runner, 4 en CI, avec `CARGO_BUILD_JOBS=2` et `RUST_TEST_THREADS=2`) puis `cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json` (rapport d'acceptation complet à chaque PR ; tout repli exige un amendement écrit de la DoD) |
+| Tests de mutation | `cargo mutants --workspace --cargo-arg=--locked --jobs <N>` (N = vCPU du runner, 4 en CI, avec `CARGO_BUILD_JOBS=2` et `RUST_TEST_THREADS=2`) puis `cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json` (passage complet). Sur un diff : voir le travail `mutation` de `.github/workflows/ci.yml` et `wt gate mutation-diff` (ADR-0010) |
+| Portée de la mutation d'une PR | `bash tools/ci/mutation-scope.sh "$(git merge-base origin/master HEAD)" HEAD` ; tests : `bash tools/ci/mutation-scope-test.sh` |
 | SCA | `cargo deny check` et `cargo audit` |
 | Lint | `cargo fmt --all -- --check` et `cargo clippy --workspace --all-targets --locked -- -D warnings` |
 | SBOM | `cargo cyclonedx --format json --spec-version 1.5 --license-strict --override-filename bom.cdx` |
@@ -241,6 +244,7 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 ├── connectors/            # actionneurs : Microsoft, Entra/Azure, Wazuh, Fortinet (M3a+)
 ├── collectors/            # collecteurs d'interactions entrantes (M4+)
 ├── tools/
+│   ├── ci/                # scripts de CI testés (portée de la mutation)
 │   └── fingerprint-lab/   # profils et manifestes de sondes de calibration (T-012)
 ├── deploy/
 │   └── podman/            # Containerfile, scripts et README de la démonstration M0 (deux espaces réseau)
