@@ -54,7 +54,7 @@ pub struct MutationCounts {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum MutantOutcome {
+pub(crate) enum MutantOutcome {
     Caught,
     Missed,
     Timeout,
@@ -64,7 +64,7 @@ enum MutantOutcome {
 }
 
 impl MutantOutcome {
-    fn parse_label(label: &str) -> Option<Self> {
+    pub(crate) fn parse_label(label: &str) -> Option<Self> {
         match label {
             "CaughtMutant" | "Caught" | "caught" => Some(Self::Caught),
             "MissedMutant" | "Missed" | "missed" => Some(Self::Missed),
@@ -77,11 +77,11 @@ impl MutantOutcome {
     }
 }
 
-struct RawOutcome {
-    scenario: String,
-    package: String,
-    mutant_id: Option<String>,
-    summary: String,
+pub(crate) struct RawOutcome {
+    pub(crate) scenario: String,
+    pub(crate) package: String,
+    pub(crate) mutant_id: Option<String>,
+    pub(crate) summary: String,
 }
 
 /// Rapport de `wt gate mutation`.
@@ -197,7 +197,7 @@ fn infer_package_from_id(id: &str) -> String {
     infer_package_from_path(path).unwrap_or_else(|| "inconnu".to_owned())
 }
 
-fn parse_outcomes(value: &Value) -> Result<Vec<RawOutcome>, Diagnostic> {
+pub(crate) fn parse_outcomes(value: &Value) -> Result<Vec<RawOutcome>, Diagnostic> {
     let items = value
         .get("outcomes")
         .and_then(Value::as_array)
@@ -307,7 +307,10 @@ fn parse_outcomes(value: &Value) -> Result<Vec<RawOutcome>, Diagnostic> {
     Ok(parsed)
 }
 
-fn parse_baseline(value: &Value, diagnostics: &mut Vec<Diagnostic>) -> (BTreeSet<String>, bool) {
+pub(crate) fn parse_baseline(
+    value: &Value,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> (BTreeSet<String>, bool) {
     let Some(items) = value.as_array() else {
         diagnostics.push(Diagnostic::new(
             "E_MUTATION_BASELINE",
@@ -354,7 +357,7 @@ fn parse_baseline(value: &Value, diagnostics: &mut Vec<Diagnostic>) -> (BTreeSet
     (ids, valid)
 }
 
-fn read_and_parse(
+pub(crate) fn read_and_parse(
     path: &Path,
     label: &str,
     diagnostics: &mut Vec<Diagnostic>,

@@ -37,6 +37,7 @@ pub mod execute;
 pub mod fixtures;
 pub mod json_strict;
 pub mod mutation;
+pub mod mutation_diff;
 pub mod profile;
 pub mod schema;
 pub mod semantic;
