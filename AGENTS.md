@@ -196,6 +196,8 @@ Règles de forme :
 
 Sur Windows, préfixer le `PATH` par `%USERPROFILE%\.cargo\bin` (rustup). WSL2 Ubuntu sert de second environnement de test ; la CI GitHub Actions est la référence d'acceptation (ubuntu-latest épinglée et matrice Windows).
 
+Podman n'est pas installé dans la distribution Ubuntu : il tourne dans la machine Podman, pilotée depuis Windows. Avant toute commande `podman` ou WSL, lire [docs/guides/poste-windows-podman.md](docs/guides/poste-windows-podman.md). Aucun mot de passe `sudo` n'est requis ni ne doit être demandé.
+
 Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 
 ## 7. Arborescence cible (ADR-0002 D1/D12, ADR-0005, décision D-012)

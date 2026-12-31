@@ -146,8 +146,9 @@ pour inspection.
   échouent avec un message explicite si `podman info` n'aboutit pas. PowerShell
   5.1 ou ultérieur ; `demo.ps1` est encodé en UTF-8 avec BOM pour que
   PowerShell 5.1 lise correctement les accents.
-- **Linux / WSL2** : Podman natif (ou accès au socket Podman de l'hôte dans
-  WSL2, à vérifier), bash, `coreutils`, `timeout` et le support `/dev/tcp` de
+- **Linux / WSL2** : Podman natif ou, sous WSL2, client distant relié à la
+  machine Podman ([guide du poste Windows](../../docs/guides/poste-windows-podman.md),
+  à vérifier), bash, `coreutils`, `timeout` et le support `/dev/tcp` de
   bash (utilisé par la sonde TCP). `python3` est optionnel : s'il est présent,
   `demo.sh` valide chaque ligne NDJSON avec le module `json` ; sinon le
   contrôle est marqué `non_execute` et les contrôles de non-vacuité et de
