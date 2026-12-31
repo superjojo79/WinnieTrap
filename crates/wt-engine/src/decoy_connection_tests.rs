@@ -263,9 +263,17 @@ fn write_deadline_applies_to_a_real_socket() {
         let limit = Duration::from_millis(300);
         let _idle = TcpStream::connect(address).await.unwrap();
         let (mut server, _) = listener.accept().await.unwrap();
-        // Plus grand que les tampons TCP des deux cotes.
-        let bytes = vec![b'x'; 64 * 1_024 * 1_024];
-        assert!(!write_response(&mut server, &bytes, limit).await);
+        // Par blocs : Windows accepte un envoi unique de toute taille tant que
+        // son tampon n'est pas deja plein. 64 Mio depassent les tampons TCP.
+        let block = vec![b'x'; 64 * 1_024];
+        let mut blocked = false;
+        for _ in 0..1_024 {
+            if !write_response(&mut server, &block, limit).await {
+                blocked = true;
+                break;
+            }
+        }
+        assert!(blocked, "ecriture jamais bloquee");
         let mut client = TcpStream::connect(address).await.unwrap();
         let (mut server, _) = listener.accept().await.unwrap();
         assert!(write_response(&mut server, b"ok", limit).await);
