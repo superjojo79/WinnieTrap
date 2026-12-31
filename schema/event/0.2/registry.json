@@ -1,0 +1,122 @@
+{
+  "registry_schema": "wt.event.registry/0.2",
+  "registry_version": "0.2",
+  "description": "Registre d'événements WinnieTrap pour l'enveloppe wt.event/0.2, unique source des triplets (type, category, severity), des codes fermés et de la classe défensive de chaque type (ADR-0003 D6, ADR-0005 D12 et D15). La classe est lue ici : elle n'est jamais déduite de la seule catégorie ni choisie par une règle.",
+  "envelope_schema_version": "wt.event/0.2",
+  "envelope_schema_id": "urn:winnietrap:schema:event:0.2",
+  "envelope_schema_file": "wt.event-0.2.schema.json",
+  "rule_schema_version": "wt.rule/0.1",
+  "event_kinds": [
+    "rule_event",
+    "input_error",
+    "engine_error"
+  ],
+  "categories": [
+    "attack",
+    "probe",
+    "error",
+    "info"
+  ],
+  "severities": [
+    "info",
+    "low",
+    "medium",
+    "high",
+    "critical"
+  ],
+  "attack_frameworks": [
+    "mitre_attack"
+  ],
+  "defense_classifications": [
+    "exploit_attempt",
+    "malicious_request_matched",
+    "not_eligible"
+  ],
+  "events": [
+    {
+      "type": "wt.http.path_traversal",
+      "kind": "rule_event",
+      "category": "attack",
+      "severity": "high",
+      "defense_classification": "exploit_attempt",
+      "attack_techniques_allowed": true,
+      "description": "Requête satisfaisant la condition d'attaque d'une règle de traversée de chemin (WT-R-0001, CVE-2021-41773)."
+    },
+    {
+      "type": "wt.http.code_injection",
+      "kind": "rule_event",
+      "category": "attack",
+      "severity": "high",
+      "defense_classification": "exploit_attempt",
+      "attack_techniques_allowed": true,
+      "description": "Requête portant du code ou une commande destinés à être exécutés par le produit émulé, selon la condition d'une règle. Reçue et archivée inerte, jamais exécutée. Type proposé pour WT-R-0002, à confirmer avec le choix de la CVE (issue 10)."
+    },
+    {
+      "type": "wt.http.unmatched",
+      "kind": "rule_event",
+      "category": "probe",
+      "severity": "low",
+      "defense_classification": "not_eligible",
+      "attack_techniques_allowed": true,
+      "description": "Requête bien formée hors condition d'attaque (racine, ressource par défaut, sonde 404, repli)."
+    },
+    {
+      "type": "input.error",
+      "kind": "input_error",
+      "category": "error",
+      "severity": "low",
+      "defense_classification": "not_eligible",
+      "codes": [
+        "malformed_request",
+        "unsupported_version",
+        "unsupported_transfer_coding",
+        "unsupported_method",
+        "ambiguous_framing",
+        "limit_exceeded",
+        "encoding_invalid"
+      ],
+      "description": "Requête malformée, tronquée, méthode HTTP inconnue ou non implémentée (ex. FOO -> 501 Not Implemented), version non gérée, en-tête ou ligne surdimensionné, codage non supporté, corps chunké refusé, encodage invalide, borne dépassée, cadrage ambigu (Content-Length + Transfer-Encoding)."
+    },
+    {
+      "type": "engine.error",
+      "kind": "engine_error",
+      "category": "error",
+      "severity": "medium",
+      "defense_classification": "not_eligible",
+      "codes": [
+        "internal_error",
+        "sink_failure",
+        "spool_failure",
+        "invariant_violation",
+        "schema_violation"
+      ],
+      "description": "Erreur interne, sink ou spool en échec, invariant ou schéma violé."
+    }
+  ],
+  "reserved": [
+    {
+      "type": "wt.http.recon",
+      "status": "reserved",
+      "available_from": "wt.event/0.3",
+      "reason": "Aucune règle ne l'exige en 0.2 ; réservé à une version ultérieure (ADR-0005 D12)."
+    },
+    {
+      "type": "wt.http.method_not_allowed",
+      "status": "reserved",
+      "available_from": "wt.event/0.3",
+      "reason": "Aucune règle ne l'exige en 0.2 ; réservé à une version ultérieure (ADR-0005 D12)."
+    },
+    {
+      "type": "wt.http.resource",
+      "status": "reserved",
+      "available_from": "wt.event/0.3",
+      "reason": "Aucune règle ne l'exige en 0.2 ; réservé à une version ultérieure (ADR-0005 D12)."
+    },
+    {
+      "type": "canary_credential_presented",
+      "status": "reserved",
+      "available_from": "wt.event/0.3",
+      "reason": "Classe défensive prévue par l'ADR-0003 D6 pour les identifiants factices ; ouverte avec le type d'événement correspondant (M4a)."
+    }
+  ]
+}
