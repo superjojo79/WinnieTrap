@@ -1,6 +1,6 @@
 # Enveloppe d'événement WinnieTrap 0.2 (`wt.event/0.2`)
 
-> **Brouillon, non implémenté (T-019).** Le moteur, le sink et le gate utilisent toujours [0.1](../0.1/README.md). Cette version est figée quand sa mise en œuvre est fusionnée en M0b ; elle peut être corrigée jusque-là. Les sections effaçables découlent de l'[ADR-0008](../../../docs/adr/0008-conservation-et-effacement.md), **proposé et non encore accepté** : si son D8 change, ce schéma change aussi.
+> **Brouillon, non implémenté (T-019).** Le moteur, le sink et le gate utilisent toujours [0.1](../0.1/README.md). Cette version est figée quand sa mise en œuvre est fusionnée en M0b ; elle peut être corrigée jusque-là. Les sections effaçables découlent de l'[ADR-0008](../../../docs/adr/0008-conservation-et-effacement.md), **accepté le 2027-01-01** : si son D8 change par amendement, ce schéma change aussi.
 
 Contrat fixé par l'ADR-0005 D15 et l'ADR-0003 D6. Seules les différences avec 0.1 sont décrites ici ; le reste est inchangé.
 

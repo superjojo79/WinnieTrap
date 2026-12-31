@@ -17,7 +17,7 @@ Le profil ne contient ni `profile_digest` (calculé par `wt-fingerprint` sur le 
 
 ## Données enregistrées
 
-Chaque événement de règle ou d'erreur d'entrée conserve dans `capture.raw` jusqu'à 2048 octets de la requête brute : en-têtes, cookies et corps compris. Le profil ne permet pas de le désactiver. La conservation et l'effacement relèvent de T-013, à décider avant toute exposition réelle.
+Chaque événement de règle ou d'erreur d'entrée conserve dans `capture.raw` jusqu'à 2048 octets de la requête brute : en-têtes, cookies et corps compris. Le profil ne permet pas de le désactiver. La conservation et l'effacement sont fixés par l'[ADR-0008](../../docs/adr/0008-conservation-et-effacement.md), accepté le 2027-01-01 ; ils s'appliquent avant toute exposition réelle.
 
 ## Capacités
 

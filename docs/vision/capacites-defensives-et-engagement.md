@@ -312,7 +312,7 @@ Chaque requête produit une capture brute inerte (chiffrée, bornée en taille, 
 ### 10.2 Ouvertes (à trancher en ADR ou tâche dédiée)
 
 1. Alerte de blocage et liste à expiration pour l'institution : ADR à écrire avant l'implémentation de M1a (tâche T-011).
-2. Rétention et effacement par magasin de données : ADR à écrire avant toute exposition réelle (tâche T-013).
+2. Rétention et effacement par magasin de données : tranchés par l'[ADR-0008](../adr/0008-conservation-et-effacement.md), accepté le 2027-01-01 ; son application reste requise avant toute exposition réelle (tâche T-013).
 3. TLS : ADR à écrire avant toute capacité TLS (génération déterministe des certificats, profils rustls, écarts documentés par règle ; tâche T-014).
 4. Politique de signalement : `SECURITY.md` à rédiger avant toute exposition réelle (tâche T-015).
 5. Calibration externe de l'empreinte : campagne nmap, p0f et sondes applicatives sur référence isolée, qui lève l'exception datée de M0 (tâche T-012).
