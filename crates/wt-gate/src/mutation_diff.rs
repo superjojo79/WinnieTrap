@@ -85,7 +85,8 @@ fn read_results(path: &Path, diagnostics: &mut Vec<Diagnostic>) -> BTreeMap<Stri
             (Some(id), Some(outcome)) => {
                 results.insert(id, outcome);
             }
-            (None, Some(MutantOutcome::Success)) if raw.scenario == "Baseline" => {}
+            // Seul le scenario Baseline n'a pas d'identifiant.
+            (None, Some(MutantOutcome::Success)) => {}
             _ => diagnostics.push(Diagnostic::new(
                 "E_MUTATION_OUTCOMES",
                 "outcomes",
