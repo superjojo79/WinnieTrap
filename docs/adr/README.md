@@ -2,6 +2,17 @@
 
 Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossier. Un ADR est daté, numéroté, jamais réécrit une fois accepté : une décision qui le contredit le remplace par un nouvel ADR qui le référence. Un amendement partiel d'un ADR accepté se fait par un nouvel ADR accepté qui le déclare en en-tête (`Amende : ...`) et par l'ajout, en fin du fichier de l'ADR amendé, d'une section `## Amendement du AAAA-MM-JJ (ADR-NNNN)` datée, sans modification du texte d'origine (règle introduite le 2026-12-31 avec l'ADR-0007).
 
+## Quand écrire un ADR
+
+Ces règles appliquent l'[ADR-0009](0009-jalons-intermediaires.md) D2 ([#25](https://github.com/superjojo79/WinnieTrap/issues/25)).
+
+1. Un ADR s'écrit seulement s'il bloque le jalon en cours ou le suivant, ou s'il lève un prérequis d'exposition réelle.
+2. Il vise deux pages, soit environ 1 000 mots : contexte, décision, conséquences, alternatives. Les détails vont dans une annexe, un schéma ou le code.
+3. Une idée plus lointaine tient en quelques lignes dans le [plan](../plan.md).
+4. Un ADR accepté mais pas encore appliqué est gelé. Il est relu au début de son jalon, avant tout code, puis confirmé ou amendé.
+
+Les ADR 0001 à 0012, écrits avant cette règle, ne sont pas réécrits pour la respecter.
+
 ## Processus
 
 1. Rédaction : un agent (DeepSeek V4.1 Flash 1214 ou Amazon Ergo 1.0) ou l'orchestrateur écrit `NNNN-titre-en-kebab-case.md` à partir du gabarit `0000-gabarit.md`.
@@ -21,21 +32,21 @@ Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossie
 
 Les ADR 0001 à 0007 ont été acceptés par un agent : ils restent en vigueur, mais attendent la décision du propriétaire ([#11](https://github.com/superjojo79/WinnieTrap/issues/11)).
 
-| Numéro | Titre | Statut |
-| --- | --- | --- |
-| 0001 | [Format de règle](0001-format-de-regle.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0014 le 2026-12-31 |
-| 0002 | [Stack Rust](0002-stack-rust.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0007 et 0010 le 2026-12-31 |
-| 0003 | [Posture et garde-fous](0003-posture-et-garde-fous.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0009 |
-| 0004 | [Empreinte et backends des leurres](0004-empreinte-et-backends.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0007 le 2026-12-31 |
-| 0005 | [Découpage en jalons et contenu de M0](0005-decoupage-et-m0.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0009 |
-| 0006 | [Console d'approbation et de supervision](0006-console.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire |
-| 0007 | [TLS : périmètre, profils déclaratifs et certificats synthétiques](0007-tls.md) | Accepté par l'orchestrateur (2026-12-31), **à confirmer** par le propriétaire ; amende 0002 et 0004 le 2026-12-31 |
-| 0008 | [Conservation et effacement des données](0008-conservation-et-effacement.md) | Proposé le 2026-12-31 (T-013) |
-| 0009 | [Jalons orientés vers l'utilité pour l'institution](0009-jalons-intermediaires.md) | Accepté par la fusion de sa PR (utilisateur) ; amende 0003 et 0005 |
-| 0010 | [Portée de la mutation dans les PR](0010-portee-mutation-pr.md) | Accepté (propriétaire, 2026-12-31) ; amende 0002 |
-| 0011 | [Séparation des rôles entre agents et propriétaire](0011-roles-des-agents.md) | Accepté (propriétaire, 2026-12-31) |
-| 0012 | [Récepteur d'événements authentifié](0012-recepteur-evenements.md) | Proposé le 2026-12-31 (T-021) |
-| 0014 | [Provenance d'une règle produite par un agent](0014-provenance-agent.md) | Accepté (utilisateur, 2026-12-31) ; amende 0001 |
+| Numéro | Titre | Jalon concerné | Statut |
+| --- | --- | --- | --- |
+| 0001 | [Format de règle](0001-format-de-regle.md) | M0 | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0014 le 2026-12-31 |
+| 0002 | [Stack Rust](0002-stack-rust.md) | M0 | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0007 et 0010 le 2026-12-31 |
+| 0003 | [Posture et garde-fous](0003-posture-et-garde-fous.md) | M1a | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0009 |
+| 0004 | [Empreinte et backends des leurres](0004-empreinte-et-backends.md) | M0 | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0007 le 2026-12-31 |
+| 0005 | [Découpage en jalons et contenu de M0](0005-decoupage-et-m0.md) | Tous | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0009 |
+| 0006 | [Console d'approbation et de supervision](0006-console.md) | M1b ; gelé jusque-là | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire |
+| 0007 | [TLS : périmètre, profils déclaratifs et certificats synthétiques](0007-tls.md) | M6 ; gelé jusque-là | Accepté par l'orchestrateur (2026-12-31), **à confirmer** par le propriétaire ; amende 0002 et 0004 le 2026-12-31 |
+| 0008 | [Conservation et effacement des données](0008-conservation-et-effacement.md) | M0c | Proposé le 2026-12-31 (T-013) |
+| 0009 | [Jalons orientés vers l'utilité pour l'institution](0009-jalons-intermediaires.md) | Tous | Accepté par la fusion de sa PR (utilisateur) ; amende 0003 et 0005 |
+| 0010 | [Portée de la mutation dans les PR](0010-portee-mutation-pr.md) | M0 | Accepté (propriétaire, 2026-12-31) ; amende 0002 |
+| 0011 | [Séparation des rôles entre agents et propriétaire](0011-roles-des-agents.md) | Tous | Accepté (propriétaire, 2026-12-31) |
+| 0012 | [Récepteur d'événements authentifié](0012-recepteur-evenements.md) | M0c | Proposé le 2026-12-31 (T-021) |
+| 0014 | [Provenance d'une règle produite par un agent](0014-provenance-agent.md) | M0 | Accepté (utilisateur, 2026-12-31) ; amende 0001 |
 
 ## Documents de revue et d'arbitrage
 

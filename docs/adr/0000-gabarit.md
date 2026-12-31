@@ -1,12 +1,15 @@
 # NNNN — Titre de la décision
 
 - Date :
+- Jalon concerné : le jalon en cours ou le suivant, que cet ADR bloque
 - Statut : Proposé | Accepté | Remplacé par NNNN | Refusé
 - Décideur : propriétaire du dépôt (date et source de l'accord une fois accepté)
 - Rédacteur : agent ou orchestrateur (modèle)
 - Relecture : agent distinct du rédacteur (modèle), ou « aucune » avec la raison
 - Remplace : aucun | NNNN
 - Remplacé par : aucun | NNNN
+
+> Deux pages au plus, environ 1 000 mots. Les détails vont dans une annexe, un schéma ou le code. Supprimer cette note.
 
 ## Contexte
 
