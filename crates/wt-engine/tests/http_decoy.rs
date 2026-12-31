@@ -242,6 +242,30 @@ fn error_paths_are_classified_by_core() {
 }
 
 #[test]
+fn attack_followed_by_extra_bytes_is_served_and_recorded_as_attack() {
+    let temp = TempDir::new("http-trailing");
+    let port = free_port();
+    let mut decoy = spawn_decoy(&temp, port, &[]);
+    // Requete proche de la borne : les octets en trop la font depasser au tampon.
+    let mut request =
+        b"GET /cgi-bin/.%2e/%2e%2e/%2e%2e/etc/passwd HTTP/1.1\r\nHost: web-intranet-01\r\n"
+            .to_vec();
+    for index in 0..11 {
+        request.extend_from_slice(format!("X-Pad-{index:02}: {}\r\n", "p".repeat(1000)).as_bytes());
+    }
+    request.extend_from_slice(b"\r\n");
+    request.extend_from_slice(&[b'A'; 8000]);
+    let response = send_raw(port, &request);
+    assert_eq!(status_of(&response), 200);
+    let lines = wait_lines(&temp, 1, Duration::from_secs(10));
+    assert_eq!(
+        event_types(&lines).first().map(String::as_str),
+        Some("wt.http.path_traversal")
+    );
+    kill_child(&mut decoy);
+}
+
+#[test]
 fn boundaries_headers_target_and_default_resources() {
     let temp = TempDir::new("http-bounds");
     let port = free_port();
