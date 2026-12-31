@@ -134,7 +134,7 @@ La pile est Rust, avec la toolchain `1.101.0` épinglée par `rust-toolchain.tom
 | `wt-fingerprint` | Présent | Rendu octet-exact HTTP/1.x et rendu des profils d’empreinte, sans dépendance asynchrone. |
 | `wt-engine` | Présent | Adaptateurs asynchrones : écoute HTTP, spool avec `fsync`, client sink HTTP/1.1 sur socket Unix, backend Podman minimal et sink de test. |
 | `wt-gate` | Présent | Binaire `wt` : validation, contrôle de mutation et contrôle des dépendances ; ne dépend jamais de `wt-engine`. |
-| `wt-console` | M1, non créé | Processus séparé d’approbation et de supervision, rendu serveur sans JavaScript. |
+| `wt-console` | M1b, non créé | Processus séparé d’approbation et de supervision, rendu serveur sans JavaScript. |
 | `winnietrap-decoy` | Présent | Point d’entrée du leurre M0. |
 | `wt-test-sink` | Présent | Banc de réception des événements pour les tests, pas un sink de production. |
 
@@ -142,21 +142,27 @@ Les règles et profils sont des données JSON fermées. `WT-R-0001` cible unique
 
 La topologie M0 isole le leurre et le sidecar sink dans des espaces réseau distincts. Le leurre n’a ni port publié ni route par défaut ; un socket Unix partagé sert à la livraison des événements. La [démonstration Podman](deploy/podman/README.md) décrit ce banc d’essai.
 
-TLS est hors M0. Toute ouverture ultérieure est bornée par l’[ADR-0007](docs/adr/0007-tls.md) à `rustls` et `tokio-rustls`, avec TLS 1.2/1.3 et le fournisseur `aws-lc-rs`, sans OpenSSL ni second moteur TLS. Aucun jalon TLS des leurres ou collecteurs n’est promis.
+TLS est hors M0. Toute ouverture ultérieure est bornée par l’[ADR-0007](docs/adr/0007-tls.md) à `rustls` et `tokio-rustls`, avec TLS 1.2/1.3 et le fournisseur `aws-lc-rs`, sans OpenSSL ni second moteur TLS. Le TLS des leurres est prévu au jalon M6 ; aucun jalon TLS n’est prévu pour les collecteurs.
 
 ## Jalons
 
 | Jalon | Contenu | État |
 | --- | --- | --- |
 | M0 | Squelette vertical en observation : schémas, règle, profil, leurre HTTP, spool, sink de test, gate et banc Podman. | CI GitHub Actions verte sur `279783d` ; corrections du bilan puis revue humaine en attente |
-| M0b | Généralisation du format : skill `cve-to-rule`, événements 0.2 et deuxième règle CVE sur un autre produit. | Planifié |
-| M0c | Observation réelle sur un hôte isolé, sans blocage : mesure des faux positifs et des faux négatifs. | Planifié |
-| M1 | Blocage automatique d’IP et console d’approbation, toujours sous garde-fous. | Planifié |
-| M2 | Tarpit et profils d’engagement. | Planifié |
+| M0b | Chaîne CVE vers règle : skill `cve-to-rule`, événements 0.2, deux règles sur d’autres produits, puis point d’arrêt. | Planifié |
+| M0c | Observation réelle au périmètre Internet, sans blocage : faux positifs et attaques manquées. | Planifié |
+| M1a | Alerte et liste d’IP à TTL court pour un blocage au niveau de l’institution, sous garde-fous. | Planifié |
+| M4a | Détection interne d’un poste ou d’un utilisateur compromis : leurres internes et comptes factices, en alerte seule. | Planifié |
+| M1b | Console d’approbation. | Planifié |
+| M6 | TLS des leurres. | Planifié |
+| M4b | Autres canaris et collecteur cœur DNS/HTTP de callbacks. | Planifié |
+| M7 | Isolation WebAssembly pour les CVE difficiles à émuler, après un ADR accepté. | Conditionnel |
 | M3a | Contrat commun des connecteurs, Wazuh et supervision en lecture seule ; actions livrées désactivées. | Planifié |
-| M3b | Connecteurs Entra, Azure/Windows et Fortinet, un à la fois, livrés désactivés. | Planifié |
-| M4 | Canaris de détection et collecteur cœur DNS/HTTP de callbacks. | Planifié |
+| M3b | Connecteurs Fortinet, Defender, puis Entra, un à la fois, livrés désactivés. | Planifié |
+| M2 | Tarpit et profils d’engagement. | Planifié |
 | M5 | Collecteurs LDAP/RMI/SMB étendus et campagne multi-protocoles. | Planifié |
+
+Le tableau suit l’ordre d’exécution. Les numéros d’origine sont conservés et ne l’indiquent plus ([ADR-0009](docs/adr/0009-jalons-intermediaires.md)).
 
 M0 ne comprend ni action défensive, ni playbook, ni connecteur, ni console, ni canari, ni collecteur, ni envoi vers un SIEM de production, ni exposition réelle. L’exception datée A-07 permet les seuls tests d’empreinte internes à M0 ; T-012 reste requis avant toute revendication `automated_surface` ou exposition réelle.
 

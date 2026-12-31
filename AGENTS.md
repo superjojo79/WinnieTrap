@@ -2,7 +2,7 @@
 
 > Source de vérité pour tous les agents (et les humains) qui travaillent dans ce dépôt. Tout autre fichier d'instructions (`AGENT.md`, `CLAUDE.md`, règles d'outils) doit renvoyer ici sans dupliquer le contenu.
 >
-> Version 0.9 — 2026-12-31. Stack et contrats arrêtés par les ADR 0001 à 0006 (`docs/adr/`), la revue croisée T-008 arbitrée dans `docs/adr/arbitrage-2026-12-30.md` et l'ADR-0007 TLS accepté le 2026-12-31 (qui amende partiellement 0002 et 0004). L'ADR-0009 ajoute les jalons M0b et M0c et scinde M3 (amende partiellement 0005). Les sections autrefois marquées « à compléter » sont renseignées ; les valeurs marquées « hypothèse » ou « à vérifier » dans les ADR restent à démontrer.
+> Version 0.9 — 2026-12-31. Stack et contrats arrêtés par les ADR 0001 à 0006 (`docs/adr/`), la revue croisée T-008 arbitrée dans `docs/adr/arbitrage-2026-12-30.md` et l'ADR-0007 TLS accepté le 2026-12-31 (qui amende partiellement 0002 et 0004). L'ADR-0009 réordonne les jalons et redéfinit le blocage d'IP au niveau de l'institution (amende partiellement 0003 et 0005). Les sections autrefois marquées « à compléter » sont renseignées ; les valeurs marquées « hypothèse » ou « à vérifier » dans les ADR restent à démontrer.
 
 ## 1. Mission et rôles
 
@@ -227,16 +227,16 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 │   ├── wt-fingerprint/    # rendu octet-exact des réponses et profils (HTTP/1.x ordonné)
 │   ├── wt-engine/         # adaptateurs asynchrones : écoute HTTP, spool fsync, client sink, backend Podman, sink de test local
 │   ├── wt-gate/           # binaire `wt` : validate, gate mutation, deps (ne dépend jamais de wt-engine)
-│   └── wt-console/        # M1 : approbations et supervision (processus séparé, rendu serveur sans JS)
+│   └── wt-console/        # M1b : approbations ; M3a : supervision (processus séparé, rendu serveur sans JS)
 ├── rules/
 │   └── WT-R-0001/         # paquet : rule.json, README.md, fixtures/
 ├── decoys/
 │   └── <decoy_id>/        # profile.json (empreinte, backend, déploiement), sans héritage
 ├── skills/
 │   └── cve-to-rule/       # SKILL.md, gabarits, checklists (M0b)
-├── playbooks/             # WT-P-xxxx (M1+)
-├── canaries/              # gabarits et manifestes de canaris (M2+)
-├── connectors/            # actionneurs : Microsoft, Entra/Azure, Wazuh, Fortinet (M1+)
+├── playbooks/             # WT-P-xxxx (M1a+)
+├── canaries/              # gabarits et manifestes de canaris (M4a+)
+├── connectors/            # actionneurs : Microsoft, Entra/Azure, Wazuh, Fortinet (M3a+)
 ├── collectors/            # collecteurs d'interactions entrantes (M4+)
 ├── tools/
 │   └── fingerprint-lab/   # profils et manifestes de sondes de calibration (T-012)

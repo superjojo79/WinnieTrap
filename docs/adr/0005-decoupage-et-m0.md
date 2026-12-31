@@ -211,7 +211,11 @@ Arbitrage (orchestrateur, 2026-12-30) : accepté (A-06, A-07). M0 est livré com
 
 Amendement introduit par l'[ADR-0009](0009-jalons-intermediaires.md), dont l'acceptation résulte de la fusion par l'utilisateur de la PR qui l'ajoute. Le texte d'origine n'est pas réécrit ; sur les points suivants, l'ADR-0009 prime.
 
-- **D1 (nombre et ordre des jalons).** L'ordre devient M0, M0b, M0c, M1, M2, M3a, M3b, M4, M5. Les numéros existants sont conservés.
-- **D15 (`wt.event/0.2`).** Sa définition et sa mise en œuvre sont avancées à M0b, avec les types d'événements requis par `WT-R-0002`.
-- **D22 (prérequis de M1).** M0b et M0c acceptés s'ajoutent aux prérequis bloquants ; l'ancrage externe s'appuie sur le récepteur décidé en T-021.
-- **D24 (M3).** Le jalon est scindé : M3a (contrat commun, Wazuh, supervision), puis M3b (Entra, Azure/Windows, Fortinet, un connecteur à la fois). Les critères de sortie et exclusions restent applicables à chaque connecteur.
+- **D1 (nombre et ordre des jalons).** L'ordre devient M0, M0b, M0c, M1a, M4a, M1b, M6, M4b, M7, M3a, M3b, M2, M5. Les numéros existants sont conservés.
+- **D4 (console).** L'approbation est livrée en M1b, la supervision en M3a.
+- **D15 (`wt.event/0.2`).** Sa définition et sa mise en œuvre sont avancées à M0b.
+- **D22 (M1).** M0b et M0c acceptés deviennent des prérequis. M1a livre l'alerte de blocage et la liste à expiration pour l'institution, M1b la console. Le connecteur `linux.netfilter.ip_block` n'est plus le livrable du jalon ; nftables sert de consommateur de référence en laboratoire.
+- **D23 (M2).** Le jalon passe après M3b, contenu inchangé.
+- **D24 (M3).** Le jalon est scindé en M3a (contrat commun, Wazuh, supervision) et M3b (Fortinet, Azure/Windows dont Defender, Entra, un connecteur à la fois).
+- **D25 (M4).** Le jalon est scindé et passe avant M2 et M3 : M4a (leurres internes, identifiants factices, entrées d'annuaire, journaux d'authentification du SIEM comme source déclarée, en alerte seule), puis M4b (autres canaris, collecteur DNS/HTTP, isolation de laboratoire).
+- **Nouveaux jalons.** M6 (TLS des leurres, ADR-0007 D33) et M7 (isolation WebAssembly, conditionné à un ADR accepté).
