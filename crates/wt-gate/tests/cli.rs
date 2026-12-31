@@ -118,7 +118,7 @@ fn validate_full_rule_directory_and_file_are_deterministic_json() {
     assert_eq!(report["ok"], true);
     assert_eq!(report["full_package"], true);
     assert_eq!(report["rule_id"], "WT-R-0001");
-    assert_eq!(report["rule_version"], "0.3.0");
+    assert_eq!(report["rule_version"], "0.3.1");
     assert_eq!(report["schema_valid"], true);
     assert_eq!(report["semantic_valid"], true);
     assert_eq!(report["layout_valid"], true);

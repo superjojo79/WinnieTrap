@@ -2,7 +2,7 @@
   "rule_schema": "wt.rule/0.1",
   "manifest": {
     "id": "WT-R-0001",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "title": "Traversée de chemin Apache httpd 2.4.49 sous un préfixe Alias (CVE-2021-41773)",
     "cves": [
       "CVE-2021-41773"
@@ -1384,7 +1384,7 @@
     {
       "id": "EP-005",
       "kind": "error_path",
-      "description": "Charge inerte dans le corps d'un POST sur /cgi-bin/ : jamais interprétée ni capturée, repli neutre 404.",
+      "description": "Charge inerte dans le corps d'un POST sur /cgi-bin/ : jamais interprétée ni exécutée, repli neutre 404 ; le moteur la conserve dans capture.raw.",
       "request": {
         "method": "POST",
         "target": "/cgi-bin/",
@@ -1432,7 +1432,7 @@
           "R-404"
         ]
       },
-      "fixture_sha256": "3251dff00f68aa9fad371026f2a1e9d73625d5ea5e40f335b751abafde1d1e3b"
+      "fixture_sha256": "bbcf344de62ced27edbbbe698e572265c3caafbc5b8ea60fe7973a61b8ce98ab"
     },
     {
       "id": "EP-006",
