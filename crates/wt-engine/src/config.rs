@@ -7,7 +7,9 @@ use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::str::FromStr;
+use std::time::Duration;
 
+use crate::admission::ConnectionLimits;
 use crate::entropy::parse_seed_hex;
 use crate::error::{EngineError, Result};
 
@@ -27,6 +29,19 @@ pub const MAX_REPLAY_RETENTION_MS: u64 = 3_600_000;
 pub const DEFAULT_WORKER_THREADS: usize = 2;
 /// Borne haute des threads worker tokio.
 pub const MAX_WORKER_THREADS: usize = 8;
+
+/// Connexions simultanees par defaut, toutes sources confondues.
+pub const DEFAULT_MAX_CONNECTIONS: usize = 128;
+/// Borne haute des connexions simultanees (budget memoire et descripteurs).
+pub const MAX_MAX_CONNECTIONS: usize = 1_024;
+/// Connexions simultanees par defaut pour une meme source.
+pub const DEFAULT_MAX_CONNECTIONS_PER_SOURCE: usize = 16;
+/// Delai par defaut de reception d'une requete entiere (10 s).
+pub const DEFAULT_REQUEST_TIMEOUT_MS: u64 = 10_000;
+/// Delai par defaut d'envoi d'une reponse (5 s).
+pub const DEFAULT_WRITE_TIMEOUT_MS: u64 = 5_000;
+/// Borne haute des delais de requete et d'ecriture (60 s).
+pub const MAX_IO_TIMEOUT_MS: u64 = 60_000;
 
 /// Configuration du leurre `winnietrap-decoy`.
 #[derive(Debug, Clone)]
@@ -57,6 +72,8 @@ pub struct DecoyConfig {
     pub replay_retention_ms: u64,
     /// Threads worker tokio.
     pub worker_threads: usize,
+    /// Bornes appliquees aux connexions entrantes.
+    pub connections: ConnectionLimits,
 }
 
 /// Configuration du sink de test `wt-test-sink`.
@@ -83,13 +100,17 @@ const DECOY_REQUIRED: [&str; 7] = [
     "--sink-socket",
     "--seed",
 ];
-const DECOY_OPTIONAL: [&str; 6] = [
+const DECOY_OPTIONAL: [&str; 10] = [
     "--spool-bytes",
     "--spool-events",
     "--spool-reserve-bytes",
     "--spool-reserve-events",
     "--replay-retention-ms",
     "--worker-threads",
+    "--max-connections",
+    "--max-connections-per-source",
+    "--request-timeout-ms",
+    "--write-timeout-ms",
 ];
 const SINK_REQUIRED: [&str; 5] = [
     "--socket",
@@ -184,6 +205,62 @@ fn optional_u64(map: &mut BTreeMap<String, String>, key: &str, default: u64) -> 
     }
 }
 
+fn bounded_usize(
+    map: &mut BTreeMap<String, String>,
+    key: &str,
+    default: usize,
+    min: usize,
+    max: usize,
+) -> Result<usize> {
+    let value = match map.remove(key) {
+        Some(raw) => usize::try_from(parse_u64(&raw, key)?).unwrap_or(usize::MAX),
+        None => default,
+    };
+    if !(min..=max).contains(&value) {
+        return Err(EngineError::new(
+            "cli",
+            format!("{key} doit etre dans {min}..={max}"),
+        ));
+    }
+    Ok(value)
+}
+
+fn io_timeout(map: &mut BTreeMap<String, String>, key: &str, default: u64) -> Result<Duration> {
+    let value = optional_u64(map, key, default)?;
+    if !(1..=MAX_IO_TIMEOUT_MS).contains(&value) {
+        return Err(EngineError::new(
+            "cli",
+            format!("{key} doit etre dans 1..={MAX_IO_TIMEOUT_MS}"),
+        ));
+    }
+    Ok(Duration::from_millis(value))
+}
+
+fn connection_limits(map: &mut BTreeMap<String, String>) -> Result<ConnectionLimits> {
+    let max_connections = bounded_usize(
+        map,
+        "--max-connections",
+        DEFAULT_MAX_CONNECTIONS,
+        2,
+        MAX_MAX_CONNECTIONS,
+    )?;
+    // Strictement inferieur au plafond global : une source seule ne doit
+    // jamais pouvoir occuper toutes les places.
+    let max_connections_per_source = bounded_usize(
+        map,
+        "--max-connections-per-source",
+        DEFAULT_MAX_CONNECTIONS_PER_SOURCE,
+        1,
+        max_connections.saturating_sub(1),
+    )?;
+    Ok(ConnectionLimits {
+        max_connections,
+        max_connections_per_source,
+        request_timeout: io_timeout(map, "--request-timeout-ms", DEFAULT_REQUEST_TIMEOUT_MS)?,
+        write_timeout: io_timeout(map, "--write-timeout-ms", DEFAULT_WRITE_TIMEOUT_MS)?,
+    })
+}
+
 impl DecoyConfig {
     /// Analyse les arguments du leurre.
     pub fn from_args(args: &[String]) -> Result<Self> {
@@ -230,6 +307,7 @@ impl DecoyConfig {
                 "--worker-threads doit etre dans 1..=8",
             ));
         }
+        let connections = connection_limits(&mut map)?;
         if spool_bytes == 0 || spool_events == 0 {
             return Err(EngineError::new(
                 "cli",
@@ -268,6 +346,7 @@ impl DecoyConfig {
             reserve_events,
             replay_retention_ms,
             worker_threads,
+            connections,
         })
     }
 
@@ -358,6 +437,86 @@ mod tests {
         assert_eq!(config.seed[31], 0x1f);
         assert_eq!(config.normal_capacity_bytes(), 67_108_864 - 1_048_576);
         assert_eq!(config.normal_capacity_events(), 100_000 - 64);
+    }
+
+    fn with_options(options: &[&str]) -> Result<DecoyConfig> {
+        let mut list = valid_decoy_args();
+        list.extend(args(options));
+        DecoyConfig::from_args(&list)
+    }
+
+    #[test]
+    fn connection_limits_have_documented_defaults() {
+        assert_eq!(
+            with_options(&[]).unwrap().connections,
+            ConnectionLimits {
+                max_connections: 128,
+                max_connections_per_source: 16,
+                request_timeout: Duration::from_secs(10),
+                write_timeout: Duration::from_secs(5),
+            }
+        );
+    }
+
+    #[test]
+    fn connection_limits_accept_both_ends_of_their_range() {
+        let low = with_options(&[
+            "--max-connections=2",
+            "--max-connections-per-source=1",
+            "--request-timeout-ms=1",
+            "--write-timeout-ms=1",
+        ])
+        .unwrap()
+        .connections;
+        assert_eq!(low.max_connections, 2);
+        assert_eq!(low.max_connections_per_source, 1);
+        assert_eq!(low.request_timeout, Duration::from_millis(1));
+        assert_eq!(low.write_timeout, Duration::from_millis(1));
+        let high = with_options(&[
+            "--max-connections=1024",
+            "--max-connections-per-source=1023",
+            "--request-timeout-ms=60000",
+            "--write-timeout-ms=60000",
+        ])
+        .unwrap()
+        .connections;
+        assert_eq!(high.max_connections, 1_024);
+        assert_eq!(high.max_connections_per_source, 1_023);
+        assert_eq!(high.request_timeout, Duration::from_secs(60));
+        assert_eq!(high.write_timeout, Duration::from_secs(60));
+    }
+
+    #[test]
+    fn connection_limits_refuse_values_out_of_range() {
+        let cases: [(&[&str], &str); 10] = [
+            (
+                &["--max-connections=1", "--max-connections-per-source=1"],
+                "--max-connections doit",
+            ),
+            (&["--max-connections=1025"], "--max-connections doit"),
+            (&["--max-connections=abc"], "--max-connections: entier"),
+            (
+                &["--max-connections-per-source=0"],
+                "--max-connections-per-source doit etre dans 1..=127",
+            ),
+            (
+                &["--max-connections-per-source=128"],
+                "--max-connections-per-source doit",
+            ),
+            // Le defaut par source ne passe pas sous un plafond global plus bas.
+            (
+                &["--max-connections=16"],
+                "--max-connections-per-source doit etre dans 1..=15",
+            ),
+            (&["--request-timeout-ms=0"], "--request-timeout-ms doit"),
+            (&["--request-timeout-ms=60001"], "--request-timeout-ms doit"),
+            (&["--write-timeout-ms=0"], "--write-timeout-ms doit"),
+            (&["--write-timeout-ms=60001"], "--write-timeout-ms doit"),
+        ];
+        for (options, expected) in cases {
+            let error = with_options(options).unwrap_err();
+            assert!(error.message.contains(expected), "{options:?}: {error}");
+        }
     }
 
     #[test]

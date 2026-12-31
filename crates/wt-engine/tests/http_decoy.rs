@@ -478,3 +478,67 @@ fn closing_requests_shut_down_connection_promptly() {
     }
     kill_child(&mut child);
 }
+
+/// Une seule adresse ouvre 128 connexions lentes ; une autre doit etre servie.
+/// Linux seulement : toute la plage 127.0.0.0/8 y est locale.
+#[cfg(target_os = "linux")]
+#[test]
+fn slow_connections_from_one_address_do_not_block_another() {
+    let temp = TempDir::new("http-slow-source");
+    let port = free_port();
+    let mut child = spawn_decoy(&temp, port, &[]);
+    let mut slow: Vec<TcpStream> = (0..128)
+        .map(|_| TcpStream::connect(("127.0.0.1", port)).expect("connexion lente"))
+        .collect();
+    for stream in &mut slow {
+        // Les connexions au-dela du quota sont deja fermees par le leurre.
+        let _ = stream.write_all(b"GET / HTTP/1.1\r\nX: ");
+    }
+
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let response = runtime.block_on(async {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket.bind("127.0.0.2:0".parse().unwrap()).unwrap();
+        let mut stream = socket
+            .connect(format!("127.0.0.1:{port}").parse().unwrap())
+            .await
+            .unwrap();
+        stream
+            .write_all(b"GET / HTTP/1.1\r\nHost: a\r\nConnection: close\r\n\r\n")
+            .await
+            .unwrap();
+        let mut response = Vec::new();
+        tokio::time::timeout(Duration::from_secs(4), stream.read_to_end(&mut response))
+            .await
+            .expect("client legitime bloque")
+            .unwrap();
+        response
+    });
+    assert!(response.starts_with(b"HTTP/1.1 "), "reponse attendue");
+    let events = json_lines(&wait_lines(&temp, 1, Duration::from_secs(4)));
+    assert_eq!(events.len(), 1, "aucun evenement par connexion refusee");
+    assert_eq!(events[0]["source"]["ip"], "127.0.0.2");
+
+    // 128 tentatives, 16 places : 112 refus, reportes au plus une fois par seconde.
+    let state_path = temp.path.join("spool/state.json");
+    let started = std::time::Instant::now();
+    loop {
+        let refused = std::fs::read_to_string(&state_path)
+            .ok()
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+            .and_then(|state| state["refused_connections"].as_u64());
+        if refused == Some(112) {
+            break;
+        }
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "refus comptes: {refused:?}"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    kill_child(&mut child);
+}

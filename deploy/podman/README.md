@@ -260,6 +260,34 @@ En cas d'échec, les journaux disponibles sont capturés, `RESULTAT=echec` est
 ajouté au rapport et les ressources sont supprimées (sauf conservation
 demandée).
 
+## Adresse source et quota par source
+
+Le leurre limite les connexions simultanées par adresse source (16 par défaut).
+Si le réseau du conteneur masque cette adresse, tous les clients partagent un
+seul quota : un attaquant peut alors de nouveau bloquer les autres, et les
+événements portent une adresse inutilisable pour un blocage.
+
+Constat du 2026-12-31 avec Podman 4.9.3 sous Linux : un serveur TCP minimal dans
+un conteneur, port publié, trois clients sur l'hôte, dont un sur son adresse
+non locale (`192.0.2.2` ici).
+
+| Mode réseau | Adresse vue pour un client sur l'adresse non locale de l'hôte | Adresse réelle conservée |
+| --- | --- | --- |
+| Rootful, bridge (netavark) | `192.0.2.2` | Oui |
+| Rootless, défaut de cette version (slirp4netns, `rootlessport`) | `10.0.2.100` | **Non**, tous les clients confondus |
+| Rootless, réseau bridge nommé | `10.89.0.2` | **Non**, tous les clients confondus |
+| Rootless, `slirp4netns:port_handler=slirp4netns` | `192.0.2.2` | Oui |
+| Rootless, `pasta` | `192.0.2.1` | Non concluant : client et conteneur sur le même hôte |
+
+Les clients passant par la boucle locale de l'hôte sont réécrits dans presque
+tous les modes ; ce n'est pas représentatif d'un attaquant distant.
+
+Avant toute exposition réelle, envoyer une requête depuis **deux machines
+distantes** et vérifier que `source.ip` diffère dans les événements. Ce constat
+n'a pas été refait avec Podman 5.8, ni avec la machine Podman sous Windows, ni
+depuis une machine distante. La démonstration M0 n'est pas concernée : le leurre
+y est en `--network none`, avec un seul client.
+
 ## Variables et options CLI
 
 Les options des binaires sont centralisées en tête de `demo.ps1` et de

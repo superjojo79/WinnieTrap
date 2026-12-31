@@ -231,6 +231,8 @@ pub struct SpoolSnapshot {
     pub rejected_events: u64,
     /// Ajouts terminaux rejetes.
     pub terminal_rejected_events: u64,
+    /// Connexions refusees par le quota par source (aucun evenement emis).
+    pub refused_connections: u64,
     /// Echecs d'ecriture d'ack.json.
     pub ack_failures: u64,
     /// Echecs de compaction.
@@ -295,6 +297,9 @@ enum SpoolCommand {
     },
     RecordFatal {
         reason: &'static str,
+    },
+    RecordRefusedConnections {
+        count: u64,
     },
     Snapshot {
         reply: oneshot::Sender<SpoolSnapshot>,
@@ -438,6 +443,14 @@ impl Spool {
         let _ = self.send(SpoolCommand::RecordReject { reason });
     }
 
+    /// Ajoute un lot de connexions refusees par le quota par source au rapport
+    /// d'etat. Rend `false` si la commande n'a pas pu etre deposee : l'appelant
+    /// conserve alors son compte et le represente.
+    pub fn record_refused_connections(&self, count: u64) -> bool {
+        self.send(SpoolCommand::RecordRefusedConnections { count })
+            .is_ok()
+    }
+
     /// Signale une erreur fatale non journalisable (fail-closed sticky).
     pub fn record_fatal(&self, reason: &'static str) {
         let _ = self.send(SpoolCommand::RecordFatal { reason });
@@ -502,6 +515,9 @@ fn spool_thread(
                 state.record_fatal(reason, crate::clock::unix_millis_now());
                 update_shared(&shared, &state);
             }
+            Ok(SpoolCommand::RecordRefusedConnections { count }) => {
+                state.record_refused_connections(count, crate::clock::unix_millis_now());
+            }
             Ok(SpoolCommand::Snapshot { reply }) => {
                 let snapshot = state.snapshot(crate::clock::unix_millis_now());
                 let _ = reply.send(snapshot);
@@ -560,6 +576,7 @@ struct IoState {
     purged_events: u64,
     rejected_events: u64,
     terminal_rejected_events: u64,
+    refused_connections: u64,
     ack_failures: u64,
     purge_failures: u64,
     capacity_saturated: bool,
@@ -626,6 +643,7 @@ impl IoState {
             purged_events: 0,
             rejected_events: 0,
             terminal_rejected_events: 0,
+            refused_connections: 0,
             ack_failures: 0,
             purge_failures: 0,
             capacity_saturated: false,
@@ -783,6 +801,7 @@ impl IoState {
             purged_events: self.purged_events,
             rejected_events: self.rejected_events,
             terminal_rejected_events: self.terminal_rejected_events,
+            refused_connections: self.refused_connections,
             ack_failures: self.ack_failures,
             purge_failures: self.purge_failures,
             replay_retention_ms: self.retention_ms,
@@ -1179,6 +1198,11 @@ impl IoState {
     fn record_reject(&mut self, _reason: &'static str, now: u64) {
         self.rejected_events = self.rejected_events.saturating_add(1);
         self.write_state(now, true);
+    }
+
+    fn record_refused_connections(&mut self, count: u64, now: u64) {
+        self.refused_connections = self.refused_connections.saturating_add(count);
+        self.write_state(now, false);
     }
 
     fn record_fatal(&mut self, reason: &'static str, now: u64) {
@@ -2069,6 +2093,29 @@ mod tests {
             serde_json::from_str(&fs::read_to_string(dir.join(STATE_FILE)).unwrap()).unwrap();
         assert_eq!(state["fatal_error"], true);
         assert_eq!(state["rejected_events"], 2);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn refused_connections_are_counted_without_rejecting_events() {
+        let dir = temp_dir("refused");
+        let stream = "01900000-0000-7000-8000-00000000006b";
+        let (spool, handle) = Spool::open(config(&dir, stream)).unwrap();
+        block_on(async {
+            assert!(spool.record_refused_connections(3));
+            assert!(spool.record_refused_connections(4));
+            let snap = spool.snapshot().await.unwrap();
+            assert_eq!(snap.refused_connections, 7);
+            assert_eq!(snap.rejected_events, 0);
+            assert!(!snap.saturated);
+            // Visible sans arreter le leurre.
+            let state: Value =
+                serde_json::from_str(&fs::read_to_string(dir.join(STATE_FILE)).unwrap()).unwrap();
+            assert_eq!(state["refused_connections"], 7);
+            spool.shutdown().await.unwrap();
+        });
+        handle.join().unwrap();
+        assert!(!spool.record_refused_connections(1));
         let _ = fs::remove_dir_all(&dir);
     }
 
