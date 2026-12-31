@@ -1,0 +1,313 @@
+{
+  "schema": "wt.event/0.2",
+  "schema_id": "urn:winnietrap:schema:event:0.2",
+  "schema_file": "../wt.event-0.2.schema.json",
+  "registry_file": "../registry.json",
+  "fixtures": [
+    {
+      "path": "valid/rule_event_path_traversal.json",
+      "expected": "valid",
+      "reason": "attaque, exploit_attempt, sections source et capture engagées"
+    },
+    {
+      "path": "valid/rule_event_code_injection_no_capture.json",
+      "expected": "valid",
+      "reason": "nouveau type d'attaque, sans capture : engagement capture nul"
+    },
+    {
+      "path": "valid/rule_event_unmatched.json",
+      "expected": "valid",
+      "reason": "sonde, not_eligible"
+    },
+    {
+      "path": "valid/rule_event_ipv6_request_index_max.json",
+      "expected": "valid",
+      "reason": "adresse IPv6 et borne haute de request_index"
+    },
+    {
+      "path": "valid/input_error_malformed_request.json",
+      "expected": "valid",
+      "reason": "erreur d'entrée, not_eligible"
+    },
+    {
+      "path": "valid/engine_error_with_session.json",
+      "expected": "valid",
+      "reason": "erreur interne pendant une session"
+    },
+    {
+      "path": "valid/engine_error_without_session.json",
+      "expected": "valid",
+      "reason": "erreur interne hors session : ni session, ni preuve, ni source, engagements nuls"
+    },
+    {
+      "path": "valid/boundary_max_event.json",
+      "expected": "valid",
+      "reason": "budget de capture de 8192 octets, ligne compacte sous 16384 octets"
+    },
+    {
+      "path": "invalid/schema_version_0_1.json",
+      "expected": "invalid",
+      "reason": "version 0.1 refusée"
+    },
+    {
+      "path": "invalid/unknown_root_key.json",
+      "expected": "invalid",
+      "reason": "clé inconnue à la racine"
+    },
+    {
+      "path": "invalid/missing_rule_key.json",
+      "expected": "invalid",
+      "reason": "rule absent ; null doit être explicite"
+    },
+    {
+      "path": "invalid/attack_missing_session_id.json",
+      "expected": "invalid",
+      "reason": "attaque sans session_id"
+    },
+    {
+      "path": "invalid/input_error_missing_session_id.json",
+      "expected": "invalid",
+      "reason": "erreur d'entrée sans session_id"
+    },
+    {
+      "path": "invalid/attack_missing_transport_evidence.json",
+      "expected": "invalid",
+      "reason": "attaque sans transport_evidence"
+    },
+    {
+      "path": "invalid/input_error_missing_transport_evidence.json",
+      "expected": "invalid",
+      "reason": "erreur d'entrée sans transport_evidence"
+    },
+    {
+      "path": "invalid/attack_missing_source.json",
+      "expected": "invalid",
+      "reason": "attaque sans source"
+    },
+    {
+      "path": "invalid/input_error_missing_source.json",
+      "expected": "invalid",
+      "reason": "erreur d'entrée sans source"
+    },
+    {
+      "path": "invalid/attack_missing_defense_classification.json",
+      "expected": "invalid",
+      "reason": "attaque sans defense_classification"
+    },
+    {
+      "path": "invalid/input_error_missing_defense_classification.json",
+      "expected": "invalid",
+      "reason": "erreur d'entrée sans defense_classification"
+    },
+    {
+      "path": "invalid/engine_error_missing_defense_classification.json",
+      "expected": "invalid",
+      "reason": "defense_classification obligatoire pour toute nature"
+    },
+    {
+      "path": "invalid/engine_error_session_only.json",
+      "expected": "invalid",
+      "reason": "session_id sans preuve ni source"
+    },
+    {
+      "path": "invalid/session_id_not_uuidv7.json",
+      "expected": "invalid",
+      "reason": "session_id UUIDv4"
+    },
+    {
+      "path": "invalid/classification_unknown.json",
+      "expected": "invalid",
+      "reason": "classe hors liste"
+    },
+    {
+      "path": "invalid/classification_canary_reserved.json",
+      "expected": "invalid",
+      "reason": "classe réservée à une version ultérieure"
+    },
+    {
+      "path": "invalid/probe_classified_exploit.json",
+      "expected": "invalid",
+      "reason": "sonde déclarée éligible"
+    },
+    {
+      "path": "invalid/input_error_classified_exploit.json",
+      "expected": "invalid",
+      "reason": "erreur d'entrée déclarée éligible"
+    },
+    {
+      "path": "invalid/engine_error_classified_malicious.json",
+      "expected": "invalid",
+      "reason": "erreur interne déclarée éligible"
+    },
+    {
+      "path": "invalid/evidence_transport_udp.json",
+      "expected": "invalid",
+      "reason": "transport usurpable"
+    },
+    {
+      "path": "invalid/evidence_basis_header.json",
+      "expected": "invalid",
+      "reason": "preuve tirée du contenu reçu"
+    },
+    {
+      "path": "invalid/evidence_missing_basis.json",
+      "expected": "invalid",
+      "reason": "basis absent"
+    },
+    {
+      "path": "invalid/evidence_request_index_zero.json",
+      "expected": "invalid",
+      "reason": "request_index sous la borne"
+    },
+    {
+      "path": "invalid/evidence_request_index_over.json",
+      "expected": "invalid",
+      "reason": "request_index au-dessus de la borne"
+    },
+    {
+      "path": "invalid/evidence_accepted_at_offset.json",
+      "expected": "invalid",
+      "reason": "horodatage non UTC"
+    },
+    {
+      "path": "invalid/evidence_unknown_key.json",
+      "expected": "invalid",
+      "reason": "clé de 0.1 dans la preuve"
+    },
+    {
+      "path": "invalid/source_transport_key.json",
+      "expected": "invalid",
+      "reason": "clé transport de 0.1 dans source"
+    },
+    {
+      "path": "invalid/source_missing_salt.json",
+      "expected": "invalid",
+      "reason": "section source sans sel"
+    },
+    {
+      "path": "invalid/source_salt_short.json",
+      "expected": "invalid",
+      "reason": "sel de 248 bits"
+    },
+    {
+      "path": "invalid/source_ip_bad.json",
+      "expected": "invalid",
+      "reason": "adresse non IP"
+    },
+    {
+      "path": "invalid/capture_missing_salt.json",
+      "expected": "invalid",
+      "reason": "section capture sans sel"
+    },
+    {
+      "path": "invalid/capture_salt_uppercase.json",
+      "expected": "invalid",
+      "reason": "sel en majuscules"
+    },
+    {
+      "path": "invalid/commitments_missing.json",
+      "expected": "invalid",
+      "reason": "engagements absents"
+    },
+    {
+      "path": "invalid/commitments_missing_source.json",
+      "expected": "invalid",
+      "reason": "engagement source absent"
+    },
+    {
+      "path": "invalid/commitments_unknown_section.json",
+      "expected": "invalid",
+      "reason": "section inconnue"
+    },
+    {
+      "path": "invalid/commitments_source_null_with_source.json",
+      "expected": "invalid",
+      "reason": "section présente, engagement nul"
+    },
+    {
+      "path": "invalid/commitments_capture_without_capture.json",
+      "expected": "invalid",
+      "reason": "capture retirée, engagement présent : forme effacée refusée à la réception"
+    },
+    {
+      "path": "invalid/commitments_source_without_source.json",
+      "expected": "invalid",
+      "reason": "engagement sans section"
+    },
+    {
+      "path": "invalid/commitment_not_hex.json",
+      "expected": "invalid",
+      "reason": "engagement non hexadécimal"
+    },
+    {
+      "path": "invalid/engine_error_with_capture.json",
+      "expected": "invalid",
+      "reason": "capture interdite pour engine_error"
+    },
+    {
+      "path": "invalid/rule_event_rule_null.json",
+      "expected": "invalid",
+      "reason": "règle nulle pour rule_event"
+    },
+    {
+      "path": "semantic_invalid/source_altered.json",
+      "expected": "semantic_invalid",
+      "reason": "adresse modifiée après scellement"
+    },
+    {
+      "path": "semantic_invalid/capture_altered.json",
+      "expected": "semantic_invalid",
+      "reason": "capture modifiée après scellement"
+    },
+    {
+      "path": "semantic_invalid/salt_altered.json",
+      "expected": "semantic_invalid",
+      "reason": "sel modifié après scellement"
+    },
+    {
+      "path": "semantic_invalid/commitments_swapped.json",
+      "expected": "semantic_invalid",
+      "reason": "engagements échangés entre sections"
+    },
+    {
+      "path": "semantic_invalid/skeleton_altered.json",
+      "expected": "semantic_invalid",
+      "reason": "ossature modifiée après scellement"
+    },
+    {
+      "path": "semantic_invalid/class_mismatch_registry.json",
+      "expected": "semantic_invalid",
+      "reason": "classe différente du registre"
+    },
+    {
+      "path": "semantic_invalid/type_reserved.json",
+      "expected": "semantic_invalid",
+      "reason": "type réservé"
+    },
+    {
+      "path": "semantic_invalid/severity_mismatch_registry.json",
+      "expected": "semantic_invalid",
+      "reason": "sévérité différente du registre"
+    },
+    {
+      "path": "semantic_invalid/accepted_after_occurred.json",
+      "expected": "semantic_invalid",
+      "reason": "connexion acceptée après l'événement"
+    },
+    {
+      "path": "semantic_invalid/emitted_before_occurred.json",
+      "expected": "semantic_invalid",
+      "reason": "émission antérieure à l'événement"
+    },
+    {
+      "path": "semantic_invalid/truncated_mismatch.json",
+      "expected": "semantic_invalid",
+      "reason": "truncated incohérent avec les tailles"
+    },
+    {
+      "path": "semantic_invalid/salt_reused_across_sections.json",
+      "expected": "semantic_invalid",
+      "reason": "même sel pour deux sections"
+    }
+  ]
+}
