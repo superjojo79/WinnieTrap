@@ -46,13 +46,13 @@ D4. Critère de sélection d'une CVE, appliqué par le skill et consigné : expl
 D5. Critère de sortie :
 
 - `wt validate` vert pour les trois règles, et taxonomie de tests complète ;
-- variantes publiques de chaque exploit rejouées en laboratoire isolé, taux de variantes reconnues publié ;
+- corpus de variantes publiques constitué par un autre que l'auteur de la règle, rejoué contre chaque règle ; taux de variantes reconnues publié ;
 - aucune modification propre à un produit dans `wt-core` ou `wt-engine` : une primitive manquante est ajoutée au schéma de manière générique et versionnée, ou consignée comme limite ;
 - délai entre CVE et règle acceptée, et temps humain de revue, mesurés pour chaque règle ;
 - provenance exacte et au moins une note de refus produite ;
 - revue humaine de chaque règle.
 
-D6. **Point d'arrêt.** À la sortie de M0b, l'utilisateur décide au vu de ces mesures : poursuivre, ou brancher le générateur de règles sur un honeypot existant si trois règles sur trois produits ne sortent pas à un coût raisonnable. Le coût acceptable est fixé par l'utilisateur au démarrage du jalon.
+D6. **Point d'arrêt.** À la sortie de M0b, l'utilisateur décide au vu de ces mesures : poursuivre, ou brancher le générateur de règles sur un honeypot existant si trois règles sur trois produits ne sortent pas à un coût raisonnable. Les seuils, dont le coût acceptable, sont validés par l'utilisateur avant `WT-R-0002` ([#18](https://github.com/superjojo79/WinnieTrap/issues/18)).
 
 ### Jalon M0c — observation réelle au périmètre
 
@@ -69,7 +69,7 @@ D8. Prérequis bloquants, vérifiés avant l'ouverture du premier port :
 
 D9. Périmètre : leurres en observation seule, sans moteur de réponse et sans route sortante depuis le leurre ; collecte en `wt.event/0.2` ; revue humaine des événements ; procédure d'arrêt immédiat.
 
-D10. Mesures. Un **faux positif** est un événement de catégorie `attack` dont la revue montre qu'il ne correspond pas à une tentative d'exploitation. Un **faux négatif** est une tentative visant une CVE émulée mais classée `probe` ou non reconnue ; il est recherché dans un échantillon de `wt.http.unmatched`. Le rapport compte aussi les adresses `attack` appartenant à une infrastructure partagée ou à un tiers utile à l'institution : ce sont elles qu'un blocage global toucherait à tort.
+D10. Mesures. Un **faux positif** est un événement de catégorie `attack` dont la revue montre qu'il ne correspond pas à une tentative d'exploitation. Un **faux négatif** est une tentative visant une CVE émulée mais classée `probe` ou non reconnue ; il est recherché dans un échantillon de `wt.http.unmatched`. Le rapport compte aussi les adresses `attack` appartenant à une infrastructure partagée ou à un tiers utile à l'institution : ce sont elles qu'un blocage global toucherait à tort. Il donne enfin la part des adresses absentes des listes de réputation déjà utilisées par l'institution : si elle est faible, la liste de M1a apporte peu ([#17](https://github.com/superjojo79/WinnieTrap/issues/17)).
 
 D11. Critère de sortie :
 
@@ -120,7 +120,7 @@ D20. M4b livre le reste de l'ADR-0005 D25 : documents appâts, secrets dans les 
 
 ### Jalon M7 — isolation WebAssembly
 
-D21. L'utilisateur prévoit un conteneur exécuté à l'intérieur de Rust pour les CVE difficiles à émuler ; il est lu ici comme WebAssembly. M7 lui est réservé et ne démarre qu'après un ADR accepté (T-024), alimenté par les CVE classées « candidate à M7 » en M0b. Sans candidate, M7 est reporté.
+D21. L'utilisateur prévoit un conteneur exécuté à l'intérieur de Rust pour les CVE difficiles à émuler ; il est lu ici comme WebAssembly. M7 lui est réservé et ne démarre qu'après un ADR accepté (T-024), alimenté par les CVE classées « candidate à M7 ». Il n'a pas de date : il attend qu'une CVE prioritaire l'exige.
 
 D22. Cet ADR tranche au minimum :
 
@@ -140,7 +140,7 @@ D24. **M2** (tarpit) est repoussé après M3b, avec un contenu inchangé. **M5**
 
 ## Conséquences
 
-- `docs/plan.md`, AGENTS.md, README, vision et index des ADR sont alignés dans la même PR ; les tâches T-017 à T-025 sont créées et T-011 est redéfinie.
+- `docs/plan.md`, AGENTS.md, README, vision et index des ADR sont alignés dans la même PR ; les tâches T-017 à T-029 sont créées et T-011 est redéfinie.
 - D-021 (connecteur nftables local en M1) est remplacée par D-055 ; D-023 (aucun jalon TLS promis) est levée pour les leurres par D-056.
 - `wt.event/0.2` est avancé à M0b ; sink, gate et moteur évoluent dans ce jalon.
 - T-013 couvre aussi la liste de blocage : diffuser des adresses IP dans l'institution est un traitement à part entière, avec ses destinataires et sa durée.
