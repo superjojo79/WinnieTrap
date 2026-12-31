@@ -142,7 +142,7 @@ Interdits :
 
 Un paquet de règle contient au minimum :
 
-- **Manifeste** — identifiant stable (par exemple `WT-R-0001`), version (semver), CVE(s), produit et versions vulnérables/corrigées, sévérité, références, provenance (auteur humain ou agent, skill et version du skill), licence.
+- **Manifeste** — identifiant stable (par exemple `WT-R-0001`), version (semver), CVE(s), produit et versions vulnérables/corrigées, sévérité, références, provenance (auteur humain ou agent ; modèle, obligatoire pour un agent ; skill et version du skill s'il y en a un, ADR-0014), licence.
 - **Surface** — protocole, points d'entrée, conditions de correspondance.
 - **Comportement** — machine à états et réponses émulées.
 - **Empreinte** — marqueurs du produit et de la version émulés : bannière, en-têtes, pages d'erreur, ressources par défaut, dialecte TLS, chaînes de version ; complétés par le profil d'empreinte du leurre (pile réseau, timing, voisins).
