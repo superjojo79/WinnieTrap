@@ -2,7 +2,7 @@
   "rule_schema": "wt.rule/0.1",
   "manifest": {
     "id": "WT-R-0001",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "title": "Traversée de chemin Apache httpd 2.4.49 sous un préfixe Alias (CVE-2021-41773)",
     "cves": [
       "CVE-2021-41773"
@@ -47,13 +47,15 @@
         "Ordre exact des en-têtes et pages d'erreur à calibrer contre une instance de référence (ADR-0004) ; niveau vérifié porté par le rapport de calibration, pas par la règle.",
         "Jalon M0 technique non exposé : aucune revendication automated_surface avant la calibration (T-012).",
         "Pages d'erreur et en-têtes synthétiques : Date, Content-Length et Connection relèvent du moteur et ne sont pas des marqueurs produit ; les textes 405 et 501 sont génériques et ne reflètent pas la méthode reçue ; à confirmer par calibration.",
-        "Méthodes simplifiées : PUT, DELETE, PATCH et CONNECT sous /cgi-bin/ renvoient 405 ; TRACE, OPTIONS et POST sans traversée retombent sur le repli 404 (Apache par défaut : TRACE echo 200, OPTIONS 200 avec Allow, POST selon configuration) ; simplification à calibrer.",
+        "Méthodes simplifiées : PUT, DELETE, PATCH et CONNECT sous /cgi-bin/ renvoient 405, sans en-tête Allow ; TRACE et POST sans traversée retombent sur le repli 404 (Apache par défaut : TRACE echo 200, POST selon configuration) ; simplification à calibrer.",
         "Ressources par défaut synthétiques (robots.txt et favicon ICO 16x16 1 bpp généré) : aucune ressource Apache réelle n'est copiée (ADR-0004 D22) ; leur valeur diffère de l'original.",
         "Content-Type text/plain des fichiers lus via la table et absence de Content-Type par extension imitée ; à vérifier en laboratoire.",
         "Normalisation limitée à un seul décodage pourcent puis remove_dot_segments RFC 3986 §5.2.4 : pas de double encodage, pas de normalisation Unicode, barres obliques inverses non traitées ; /cgi-bin sans barre finale ni redirection 301.",
         "Aucune émulation TLS (HTTP en clair, ADR-0004 D14) ; HTTP/1.0 accepté comme HTTP/1.1 ; keep-alive et pipelining non observés par la règle.",
         "Traversée sans alias : 403 déduit de la lecture des sources de httpd 2.4.49 (ap_core_translate, APR_FILEPATH_SECUREROOT), non mesuré ; Apache répond 404 lorsque la barre oblique est encodée (%2f, AllowEncodedSlashes Off), distinction non émulée ; une remontée qui sort de la racine après un premier segment ordinaire (/a/%2e%2e/%2e%2e/) reste classée wt.http.unmatched.",
-        "/icons/ : seule la traversée est émulée ; le répertoire et les icônes répondent 404."
+        "/icons/ : seule la traversée est émulée ; le répertoire et les icônes répondent 404.",
+        "Page d'accueil synthétique, distincte de celle d'Apache (ADR-0004 D22) et servie pour / seulement (/index.html répond 404) ; Last-Modified, ETag et Accept-Ranges, qu'Apache ajoute à un fichier statique, sont absents.",
+        "OPTIONS : 200 et Allow sur toute cible, d'après les sources de httpd 2.4.49 (default_handler, make_allow) ; la composition GET, POST, OPTIONS, HEAD suppose TraceEnable Off, et l'ordre des méthodes est une hypothèse à calibrer (T-012), Apache le tirant du parcours d'une table de hachage ; Content-Type absent."
       ]
     }
   },
@@ -246,6 +248,36 @@
             }
           }
         ]
+      },
+      "site_root": {
+        "all": [
+          {
+            "method": {
+              "in": [
+                "GET",
+                "HEAD"
+              ]
+            }
+          },
+          {
+            "target": {
+              "view": "raw",
+              "op": "equals",
+              "value": "/"
+            }
+          }
+        ]
+      },
+      "options_method": {
+        "all": [
+          {
+            "method": {
+              "in": [
+                "OPTIONS"
+              ]
+            }
+          }
+        ]
       }
     }
   },
@@ -309,6 +341,32 @@
       "R-405": {
         "type": "error_page",
         "status": 405
+      },
+      "R-HOME": {
+        "type": "static",
+        "status": 200,
+        "headers": [
+          {
+            "name": "Content-Type",
+            "value": "text/html"
+          }
+        ],
+        "body": {
+          "inline": "<!DOCTYPE html>\n<html>\n<head>\n<title>Intranet</title>\n</head>\n<body>\n<h1>Intranet</h1>\n<p>The web server is running. No application is published at this address.</p>\n</body>\n</html>\n"
+        }
+      },
+      "R-OPTIONS": {
+        "type": "static",
+        "status": 200,
+        "headers": [
+          {
+            "name": "Allow",
+            "value": "GET,POST,OPTIONS,HEAD"
+          }
+        ],
+        "body": {
+          "inline": ""
+        }
       }
     },
     "transitions": [
@@ -360,6 +418,26 @@
           "EV-001"
         ],
         "respond": "R-403",
+        "next": "start"
+      },
+      {
+        "id": "T-006",
+        "from": "start",
+        "when": "site_root",
+        "emit": [
+          "EV-002"
+        ],
+        "respond": "R-HOME",
+        "next": "start"
+      },
+      {
+        "id": "T-007",
+        "from": "start",
+        "when": "options_method",
+        "emit": [
+          "EV-002"
+        ],
+        "respond": "R-OPTIONS",
         "next": "start"
       }
     ],
@@ -1029,6 +1107,124 @@
       "fixture_sha256": "051d205cae9c8cf4c305b8b6e3501ce3c3bae61a4b16e72066aeed8131a04fc2"
     },
     {
+      "id": "HP-009",
+      "kind": "happy_path",
+      "description": "Page d'accueil du site : 200, page synthétique et événement de sonde.",
+      "request": {
+        "method": "GET",
+        "target": "/",
+        "http_version": "HTTP/1.1",
+        "headers": [
+          [
+            "Host",
+            "web-intranet-01"
+          ],
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ]
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "headers_contain": [
+            [
+              "Server",
+              "Apache/2.4.49 (Unix)"
+            ],
+            [
+              "Content-Type",
+              "text/html"
+            ]
+          ],
+          "body_equals": "<!DOCTYPE html>\n<html>\n<head>\n<title>Intranet</title>\n</head>\n<body>\n<h1>Intranet</h1>\n<p>The web server is running. No application is published at this address.</p>\n</body>\n</html>\n"
+        },
+        "events": [
+          {
+            "type": "wt.http.unmatched",
+            "count": 1,
+            "fields": {
+              "target_raw": "/",
+              "method_raw": "GET",
+              "user_agent": "curl/8.5.0"
+            }
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [
+          "site_root"
+        ],
+        "transitions": [
+          "T-006"
+        ],
+        "responses": [
+          "R-HOME"
+        ]
+      },
+      "fixture_sha256": "a218d673bf35fe5c61825c8ec056eec0cac069e99f50c04beb490f1bee81ec5b"
+    },
+    {
+      "id": "HP-010",
+      "kind": "happy_path",
+      "description": "OPTIONS sur la racine : 200, en-tête Allow, corps vide et événement de sonde.",
+      "request": {
+        "method": "OPTIONS",
+        "target": "/",
+        "http_version": "HTTP/1.1",
+        "headers": [
+          [
+            "Host",
+            "web-intranet-01"
+          ],
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ]
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "headers_contain": [
+            [
+              "Server",
+              "Apache/2.4.49 (Unix)"
+            ],
+            [
+              "Allow",
+              "GET,POST,OPTIONS,HEAD"
+            ]
+          ],
+          "body_equals": ""
+        },
+        "events": [
+          {
+            "type": "wt.http.unmatched",
+            "count": 1,
+            "fields": {
+              "target_raw": "/",
+              "method_raw": "OPTIONS",
+              "user_agent": "curl/8.5.0"
+            }
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [
+          "options_method"
+        ],
+        "transitions": [
+          "T-007"
+        ],
+        "responses": [
+          "R-OPTIONS"
+        ]
+      },
+      "fixture_sha256": "0e8bab30b90a4eda2ed9e5a1a444e6227004009dfbd179813541a0a929d1dd7a"
+    },
+    {
       "id": "EP-001",
       "kind": "error_path",
       "description": "Version HTTP non supportée (HTTP/9.9) : réponse neutre 505 de l'empreinte, aucun événement de règle (court-circuit moteur, input.error unsupported_version).",
@@ -1241,10 +1437,10 @@
     {
       "id": "EP-006",
       "kind": "error_path",
-      "description": "Méthode permise OPTIONS sur / : repli neutre 404 (écart documenté : Apache renvoie normalement 200 avec Allow).",
+      "description": "OPTIONS sur une cible de traversée : aucun fichier lu, réponse Allow à corps vide, aucun événement d'attaque.",
       "request": {
         "method": "OPTIONS",
-        "target": "/",
+        "target": "/cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd",
         "http_version": "HTTP/1.1",
         "headers": [
           [
@@ -1259,18 +1455,25 @@
       },
       "expect": {
         "response": {
-          "status": 404,
-          "body_contains": [
-            "<title>404 Not Found</title>",
-            "Apache/2.4.49 (Unix)"
-          ]
+          "status": 200,
+          "headers_contain": [
+            [
+              "Server",
+              "Apache/2.4.49 (Unix)"
+            ],
+            [
+              "Allow",
+              "GET,POST,OPTIONS,HEAD"
+            ]
+          ],
+          "body_equals": ""
         },
         "events": [
           {
             "type": "wt.http.unmatched",
             "count": 1,
             "fields": {
-              "target_raw": "/",
+              "target_raw": "/cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd",
               "method_raw": "OPTIONS",
               "user_agent": "Mozilla/5.0"
             }
@@ -1278,13 +1481,17 @@
         ]
       },
       "covers": {
-        "matchers": [],
-        "transitions": [],
+        "matchers": [
+          "options_method"
+        ],
+        "transitions": [
+          "T-007"
+        ],
         "responses": [
-          "R-404"
+          "R-OPTIONS"
         ]
       },
-      "fixture_sha256": "03f2a8ce943ad02333320cbb3e9588e8b74156205288cd52d300e80a2a8151e7"
+      "fixture_sha256": "edc16150bec0f84b44a51df5b0034c3524ef7aa8524ed2401dde2f4b053a5d41"
     },
     {
       "id": "EP-007",
@@ -2670,9 +2877,122 @@
       "fixture_sha256": "6fb54a98a30306c1185baa26713fb86252acd5f839c9556c4d3546aeba4636f3"
     },
     {
+      "id": "BD-023",
+      "kind": "boundaries",
+      "description": "Racine avec chaîne de requête : la cible exclut la requête, page d'accueil servie.",
+      "request": {
+        "method": "GET",
+        "target": "/?x=1",
+        "http_version": "HTTP/1.1",
+        "headers": [
+          [
+            "Host",
+            "web-intranet-01"
+          ],
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ]
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "headers_contain": [
+            [
+              "Server",
+              "Apache/2.4.49 (Unix)"
+            ],
+            [
+              "Content-Type",
+              "text/html"
+            ]
+          ],
+          "body_equals": "<!DOCTYPE html>\n<html>\n<head>\n<title>Intranet</title>\n</head>\n<body>\n<h1>Intranet</h1>\n<p>The web server is running. No application is published at this address.</p>\n</body>\n</html>\n"
+        },
+        "events": [
+          {
+            "type": "wt.http.unmatched",
+            "count": 1,
+            "fields": {
+              "target_raw": "/",
+              "method_raw": "GET",
+              "user_agent": "curl/8.5.0"
+            }
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [
+          "site_root"
+        ],
+        "transitions": [
+          "T-006"
+        ],
+        "responses": [
+          "R-HOME"
+        ]
+      },
+      "fixture_sha256": "d013e20fe930c9d5ef2ac945cbb24e916a1c968a99f58ecd988f506711a95137"
+    },
+    {
+      "id": "BD-024",
+      "kind": "boundaries",
+      "description": "Racine doublée (//) : ce n'est pas la racine exacte, repli neutre.",
+      "request": {
+        "method": "GET",
+        "target": "//",
+        "http_version": "HTTP/1.1",
+        "headers": [
+          [
+            "Host",
+            "web-intranet-01"
+          ],
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ]
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "headers_contain": [
+            [
+              "Server",
+              "Apache/2.4.49 (Unix)"
+            ]
+          ],
+          "body_contains": [
+            "<title>404 Not Found</title>",
+            "Apache/2.4.49 (Unix)"
+          ]
+        },
+        "events": [
+          {
+            "type": "wt.http.unmatched",
+            "count": 1,
+            "fields": {
+              "target_raw": "//",
+              "method_raw": "GET",
+              "user_agent": "curl/8.5.0"
+            }
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [],
+        "transitions": [],
+        "responses": [
+          "R-404"
+        ]
+      },
+      "fixture_sha256": "b658ad3e585baa42d76135553b465097a3a71e0cd2582e8d3dd73f5805de3063"
+    },
+    {
       "id": "FP-001",
       "kind": "fingerprint",
-      "description": "Sonde de reconnaissance sur / : en-tête Server, page 404 Apache 2.4.49 et marqueurs de version cohérents.",
+      "description": "Sonde de reconnaissance sur / : page d'accueil 200 et en-tête Server cohérent.",
       "request": {
         "method": "GET",
         "target": "/",
@@ -2690,17 +3010,19 @@
       },
       "expect": {
         "response": {
-          "status": 404,
+          "status": 200,
           "headers_contain": [
             [
               "Server",
               "Apache/2.4.49 (Unix)"
+            ],
+            [
+              "Content-Type",
+              "text/html"
             ]
           ],
           "body_contains": [
-            "<title>404 Not Found</title>",
-            "The requested URL was not found on this server.",
-            "Apache/2.4.49 (Unix)"
+            "<title>Intranet</title>"
           ]
         },
         "events": [
@@ -2716,13 +3038,17 @@
         ]
       },
       "covers": {
-        "matchers": [],
-        "transitions": [],
+        "matchers": [
+          "site_root"
+        ],
+        "transitions": [
+          "T-006"
+        ],
         "responses": [
-          "R-404"
+          "R-HOME"
         ]
       },
-      "fixture_sha256": "4c6946b41f7a90e27d3724639349732ed27f39dd3ba3e3639f3b75fd43fbfc2e"
+      "fixture_sha256": "bfdea25ef30918ea181d871c33d77797bfb38c2dcdcf652959caad8e2df6cce1"
     },
     {
       "id": "FP-002",
@@ -2891,7 +3217,7 @@
     {
       "id": "FP-005",
       "kind": "fingerprint",
-      "description": "Requête HTTP/1.0 sur / : acceptée, en-tête Server et page 404 cohérents.",
+      "description": "Requête HTTP/1.0 sur / : acceptée, en-tête Server et page d'accueil cohérents.",
       "request": {
         "method": "GET",
         "target": "/",
@@ -2909,16 +3235,19 @@
       },
       "expect": {
         "response": {
-          "status": 404,
+          "status": 200,
           "headers_contain": [
             [
               "Server",
               "Apache/2.4.49 (Unix)"
+            ],
+            [
+              "Content-Type",
+              "text/html"
             ]
           ],
           "body_contains": [
-            "<title>404 Not Found</title>",
-            "Apache/2.4.49 (Unix)"
+            "<title>Intranet</title>"
           ]
         },
         "events": [
@@ -2934,13 +3263,17 @@
         ]
       },
       "covers": {
-        "matchers": [],
-        "transitions": [],
+        "matchers": [
+          "site_root"
+        ],
+        "transitions": [
+          "T-006"
+        ],
         "responses": [
-          "R-404"
+          "R-HOME"
         ]
       },
-      "fixture_sha256": "2b473205ed57f53f64d44d95b8391b85e346e0fe2a493458cc99d5e3d2516035"
+      "fixture_sha256": "eb4c1c072658a856bdf6055abb15c2f349d0da5d3b7c7de95fcc0ed1c418b9ab"
     },
     {
       "id": "FP-006",
@@ -2993,6 +3326,119 @@
         "responses": []
       },
       "fixture_sha256": "b6d725b580a4234a1b5f27429fd137b374a918b13ca96ecad05fc964722d2a5c"
+    },
+    {
+      "id": "FP-007",
+      "kind": "fingerprint",
+      "description": "Ressource absente : en-tête Server, page 404 Apache 2.4.49 et marqueurs de version cohérents.",
+      "request": {
+        "method": "GET",
+        "target": "/absente",
+        "http_version": "HTTP/1.1",
+        "headers": [
+          [
+            "Host",
+            "web-intranet-01"
+          ],
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; httpx)"
+          ]
+        ]
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "headers_contain": [
+            [
+              "Server",
+              "Apache/2.4.49 (Unix)"
+            ]
+          ],
+          "body_contains": [
+            "<title>404 Not Found</title>",
+            "The requested URL was not found on this server.",
+            "Apache/2.4.49 (Unix)"
+          ]
+        },
+        "events": [
+          {
+            "type": "wt.http.unmatched",
+            "count": 1,
+            "fields": {
+              "target_raw": "/absente",
+              "method_raw": "GET",
+              "user_agent": "Mozilla/5.0 (compatible; httpx)"
+            }
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [],
+        "transitions": [],
+        "responses": [
+          "R-404"
+        ]
+      },
+      "fixture_sha256": "708ec3829e99438838265a4bfccc21929e8b1f44d3e4cc64128cd6d4d3b70408"
+    },
+    {
+      "id": "FP-008",
+      "kind": "fingerprint",
+      "description": "HEAD sur / : en-têtes de la page d'accueil, sans corps.",
+      "request": {
+        "method": "HEAD",
+        "target": "/",
+        "http_version": "HTTP/1.1",
+        "headers": [
+          [
+            "Host",
+            "web-intranet-01"
+          ],
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; httpx)"
+          ]
+        ]
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "headers_contain": [
+            [
+              "Server",
+              "Apache/2.4.49 (Unix)"
+            ],
+            [
+              "Content-Type",
+              "text/html"
+            ]
+          ]
+        },
+        "events": [
+          {
+            "type": "wt.http.unmatched",
+            "count": 1,
+            "fields": {
+              "target_raw": "/",
+              "method_raw": "HEAD",
+              "user_agent": "Mozilla/5.0 (compatible; httpx)"
+            }
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [
+          "site_root"
+        ],
+        "transitions": [
+          "T-006"
+        ],
+        "responses": [
+          "R-HOME"
+        ]
+      },
+      "fixture_sha256": "7dc4ca7e046d19932dccde958671a57368e7e8daf58f627a9f723d891859f0a3"
     }
   ]
 }

@@ -1,14 +1,14 @@
 # =====================================================================
 # INERTE - fixture de test WT-R-0001 - cas EP-006 (error_path)
-# Méthode permise OPTIONS sur / : repli neutre 404 (écart documenté : Apache renvoie normalement 200 avec Allow).
+# OPTIONS sur une cible de traversée : aucun fichier lu, réponse Allow à corps vide, aucun événement d'attaque.
 # Ne jamais executer, rejouer ni interpreter hors d'un laboratoire autorise.
 # Source normative des octets : rules/WT-R-0001/rule.json, tests[id=EP-006].request
-# raw_b64 = T1BUSU9OUyAvIEhUVFAvMS4xDQpIb3N0OiB3ZWItaW50cmFuZXQtMDENClVzZXItQWdlbnQ6IE1vemlsbGEvNS4wDQoNCg==
+# raw_b64 = T1BUSU9OUyAvY2dpLWJpbi8uJTJlLy4lMmUvLiUyZS8uJTJlL2V0Yy9wYXNzd2QgSFRUUC8xLjENCkhvc3Q6IHdlYi1pbnRyYW5ldC0wMQ0KVXNlci1BZ2VudDogTW96aWxsYS81LjANCg0K
 # La requete en clair ci-dessous est encadree par les marqueurs DEBUT et FIN ;
 # elle est strictement inerte : aucune charge active, aucun code executable.
 # =====================================================================
 ----- DEBUT OCTETS DE LA REQUETE -----
-OPTIONS / HTTP/1.1
+OPTIONS /cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd HTTP/1.1
 Host: web-intranet-01
 User-Agent: Mozilla/5.0
 

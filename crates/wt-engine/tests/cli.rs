@@ -189,7 +189,7 @@ fn windows_decoy_serves_http_and_spools_without_sink_socket() {
         port,
         b"GET / HTTP/1.1\r\nHost: web-intranet-01\r\nConnection: close\r\n\r\n",
     );
-    assert_eq!(status_of(&response), 404);
+    assert_eq!(status_of(&response), 200);
     let lines = wait_lines(&temp, 1, Duration::from_secs(10));
     assert!(!lines.is_empty(), "evenement spool attendu");
     assert!(

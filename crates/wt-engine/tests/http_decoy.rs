@@ -125,7 +125,7 @@ fn attacks_are_detected_on_every_request_of_a_connection() {
     stream
         .set_read_timeout(Some(Duration::from_secs(10)))
         .expect("delai de lecture");
-    for case in ["HP-004", "HP-001", "HP-001", "HP-007"] {
+    for case in ["FP-001", "HP-004", "HP-001", "HP-001", "HP-007"] {
         stream.write_all(&fixture_raw(case)).expect("ecriture");
     }
     stream
@@ -136,17 +136,52 @@ fn attacks_are_detected_on_every_request_of_a_connection() {
         .match_indices("HTTP/1.1 ")
         .filter_map(|(index, prefix)| text.get(index + prefix.len()..index + prefix.len() + 3))
         .collect::<Vec<_>>();
-    assert_eq!(statuses, ["403", "200", "200", "403"]);
-    let lines = wait_lines(&temp, 4, Duration::from_secs(10));
+    assert_eq!(statuses, ["200", "403", "200", "200", "403"]);
+    let lines = wait_lines(&temp, 5, Duration::from_secs(10));
     assert_eq!(
         event_types(&lines),
         [
+            "wt.http.unmatched",
             "wt.http.unmatched",
             "wt.http.path_traversal",
             "wt.http.path_traversal",
             "wt.http.path_traversal"
         ]
     );
+    kill_child(&mut child);
+}
+
+#[test]
+fn root_and_options_look_like_a_default_server() {
+    let temp = TempDir::new("http-root");
+    let port = free_port();
+    let mut child = spawn_decoy(&temp, port, &[]);
+    for (index, case) in ["FP-001", "FP-008", "HP-010"].into_iter().enumerate() {
+        let response = send_raw(port, &fixture_raw(case));
+        assert_eq!(status_of(&response), 200, "cas {case}");
+        let text = String::from_utf8_lossy(&response).into_owned();
+        assert_eq!(
+            header_value(&text, "Server"),
+            Some("Apache/2.4.49 (Unix)"),
+            "cas {case}"
+        );
+        let body = body_of(&response);
+        match case {
+            "FP-001" => assert!(!body.is_empty()),
+            "HP-010" => {
+                assert!(body.is_empty());
+                assert_eq!(header_value(&text, "Allow"), Some("GET,POST,OPTIONS,HEAD"));
+                assert_eq!(header_value(&text, "Content-Length"), Some("0"));
+            }
+            _ => assert!(body.is_empty()),
+        }
+        let lines = wait_lines(&temp, index + 1, Duration::from_secs(10));
+        assert_eq!(
+            event_types(&lines).last().map(String::as_str),
+            Some("wt.http.unmatched"),
+            "cas {case}"
+        );
+    }
     kill_child(&mut child);
 }
 
@@ -232,8 +267,8 @@ fn boundaries_headers_target_and_default_resources() {
 
     // FP-005 : HTTP/1.0 ferme et repond en HTTP/1.0.
     let response = send_raw(port, &fixture_raw("FP-005"));
-    assert_eq!(status_of(&response), 404, "FP-005");
-    assert!(String::from_utf8_lossy(&response).starts_with("HTTP/1.0 404"));
+    assert_eq!(status_of(&response), 200, "FP-005");
+    assert!(String::from_utf8_lossy(&response).starts_with("HTTP/1.0 200"));
 
     // FP-006 et BD-015 : HEAD sans corps.
     let response = send_raw(port, &fixture_raw("FP-006"));
@@ -298,7 +333,7 @@ fn spool_saturation_returns_503_and_closes_without_loss() {
     let mut child = spawn_decoy(&temp, port, &extra);
     let request = b"GET / HTTP/1.1\r\nHost: web-intranet-01\r\nConnection: close\r\n\r\n";
     let first = send_raw(port, request);
-    assert_eq!(status_of(&first), 404, "premiere requete capturee");
+    assert_eq!(status_of(&first), 200, "premiere requete capturee");
     let lines = wait_lines(&temp, 1, Duration::from_secs(10));
     assert_eq!(lines.len(), 1);
     let second = send_raw(port, request);
