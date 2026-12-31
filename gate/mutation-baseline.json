@@ -15,12 +15,12 @@
     "reviewer": "orchestrateur (D-035, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/config.rs:105:17: replace < with <= in parse_flags",
+    "id": "crates/wt-engine/src/config.rs:126:17: replace < with <= in parse_flags",
     "justification": "Mutant équivalent : la boucle `while index < args.len()` lit `args.get(index)` et sort immédiatement par `let Some(arg) = ... else { break; }` ; avec `<=`, l'itération supplémentaire sur index == len lit None et sort sans aucun effet.",
     "reviewer": "orchestrateur (D-045, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/decoy.rs:310:5: replace wait_for_signal -> Result<()> with Ok(())",
+    "id": "crates/wt-engine/src/decoy.rs:369:5: replace wait_for_signal -> Result<()> with Ok(())",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : ce corps appartient à la branche `#[cfg(not(unix))]`, absente de la compilation Linux ; le remplacement par Ok(()) supprimerait l'attente Ctrl-C sous Windows mais la branche Windows est compilée et couverte par les tests CLI Windows. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-045, 2026-12-31)"
   },
@@ -30,37 +30,37 @@
     "reviewer": "orchestrateur (D-046, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1416:5: replace replace_path -> io::Result<()> with Ok(())",
+    "id": "crates/wt-engine/src/spool.rs:1440:5: replace replace_path -> io::Result<()> with Ok(())",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : `replace_path` est défini sous `#[cfg(windows)]` et cette définition est absente de la compilation Linux ; la branche Windows est compilée et couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1419:23: replace match guard error.kind() == io::ErrorKind::NotFound with false in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1443:23: replace match guard error.kind() == io::ErrorKind::NotFound with false in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1419:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1443:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1419:36: replace == with != in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1443:36: replace == with != in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : comparaison de `replace_path` sous `#[cfg(windows)]`, absente de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1424:23: replace match guard error.kind() == io::ErrorKind::NotFound with false in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1448:23: replace match guard error.kind() == io::ErrorKind::NotFound with false in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1424:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1448:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/spool.rs:1424:36: replace == with != in replace_path",
+    "id": "crates/wt-engine/src/spool.rs:1448:36: replace == with != in replace_path",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : comparaison de `replace_path` sous `#[cfg(windows)]`, absente de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
