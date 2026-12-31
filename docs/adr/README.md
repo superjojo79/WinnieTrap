@@ -1,13 +1,13 @@
 # Décisions d'architecture (ADR)
 
-Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossier. Un ADR est daté, numéroté, jamais réécrit une fois accepté : une décision qui le contredit le remplace par un nouvel ADR qui le référence. Un amendement partiel d'un ADR accepté se fait par un nouvel ADR accepté qui le déclare en en-tête (`Amende : ...`) et par l'ajout, en fin du fichier de l'ADR amendé, d'une section `## Amendement du AAAA-MM-JJ (ADR-NNNN)` datée et signée de l'orchestrateur, sans modification du texte d'origine (règle introduite le 2026-12-31 avec l'ADR-0007).
+Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossier. Un ADR est daté, numéroté, jamais réécrit une fois accepté : une décision qui le contredit le remplace par un nouvel ADR qui le référence. Un amendement partiel d'un ADR accepté se fait par un nouvel ADR accepté qui le déclare en en-tête (`Amende : ...`) et par l'ajout, en fin du fichier de l'ADR amendé, d'une section `## Amendement du AAAA-MM-JJ (ADR-NNNN)` datée, sans modification du texte d'origine (règle introduite le 2026-12-31 avec l'ADR-0007).
 
 ## Processus
 
 1. Rédaction : un agent (DeepSeek V4.1 Flash 1214 ou Amazon Ergo 1.0) ou l'orchestrateur écrit `NNNN-titre-en-kebab-case.md` à partir du gabarit `0000-gabarit.md`.
 2. Revue croisée : un relecteur (autre agent) cherche les contradictions avec AGENTS.md, la vision, les autres ADR, et les affirmations non étayées. Le rapport est versionné dans `revue-croisee.md`.
-3. Arbitrage : l'orchestrateur tranche chaque constat dans un registre daté (`arbitrage-AAAA-MM-JJ.md`, ici `arbitrage-2026-12-30.md`, entrées A-01 à A-54) ; chaque auteur applique les décisions à son propre ADR.
-4. Acceptation : l'orchestrateur accepte l'ADR au nom du mandat du 2026-12-30, après vérification des corrections. L'utilisateur peut révoquer une acceptation. Un ADR accepté peut être amendé partiellement : l'ADR accepté déclare `Amende : ...` en en-tête, et une section `## Amendement du AAAA-MM-JJ (ADR-NNNN)` est ajoutée en fin de chaque ADR amendé, sans réécriture de son texte d'origine.
+3. Réponse aux constats : l'auteur corrige ou répond ; les désaccords restants sont présentés au propriétaire, qui tranche. L'arbitrage du 2026-12-30 (`arbitrage-2026-12-30.md`, A-01 à A-54) a suivi l'ancien processus.
+4. Acceptation : seul le propriétaire du dépôt accepte, amende, refuse ou révoque un ADR ; un agent n'en accepte jamais ([ADR-0011](0011-roles-des-agents.md)). L'accord nomme l'ADR, et le statut en donne la date. Jusque-là, l'ADR reste « Proposé ». Un ADR accepté peut être amendé partiellement : l'ADR accepté déclare `Amende : ...` en en-tête, et une section `## Amendement du AAAA-MM-JJ (ADR-NNNN)` est ajoutée en fin de chaque ADR amendé, sans réécriture de son texte d'origine.
 5. Conséquences : tout document contredit (AGENTS.md, README, vision) est mis à jour dans le même commit que l'acceptation.
 
 ## Statuts
@@ -19,18 +19,21 @@ Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossie
 
 ## Index
 
+Les ADR 0001 à 0007 ont été acceptés par un agent : ils restent en vigueur, mais attendent la décision du propriétaire ([#11](https://github.com/superjojo79/WinnieTrap/issues/11)).
+
 | Numéro | Titre | Statut |
 | --- | --- | --- |
-| 0001 | [Format de règle](0001-format-de-regle.md) | Accepté (orchestrateur, 2026-12-30) |
-| 0002 | [Stack Rust](0002-stack-rust.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0007 et 0010 le 2026-12-31 |
-| 0003 | [Posture et garde-fous](0003-posture-et-garde-fous.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0009 |
-| 0004 | [Empreinte et backends des leurres](0004-empreinte-et-backends.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0007 le 2026-12-31 |
-| 0005 | [Découpage en jalons et contenu de M0](0005-decoupage-et-m0.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0009 |
-| 0006 | [Console d'approbation et de supervision](0006-console.md) | Accepté (orchestrateur, 2026-12-30) |
-| 0007 | [TLS : périmètre, profils déclaratifs et certificats synthétiques](0007-tls.md) | Accepté (orchestrateur, 2026-12-31) ; amende 0002 et 0004 le 2026-12-31 |
+| 0001 | [Format de règle](0001-format-de-regle.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire |
+| 0002 | [Stack Rust](0002-stack-rust.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0007 et 0010 le 2026-12-31 |
+| 0003 | [Posture et garde-fous](0003-posture-et-garde-fous.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0009 |
+| 0004 | [Empreinte et backends des leurres](0004-empreinte-et-backends.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0007 le 2026-12-31 |
+| 0005 | [Découpage en jalons et contenu de M0](0005-decoupage-et-m0.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0009 |
+| 0006 | [Console d'approbation et de supervision](0006-console.md) | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire |
+| 0007 | [TLS : périmètre, profils déclaratifs et certificats synthétiques](0007-tls.md) | Accepté par l'orchestrateur (2026-12-31), **à confirmer** par le propriétaire ; amende 0002 et 0004 le 2026-12-31 |
 | 0008 | Conservation et effacement (T-013) : numéro réservé | À rédiger |
 | 0009 | [Jalons orientés vers l'utilité pour l'institution](0009-jalons-intermediaires.md) | Accepté par la fusion de sa PR (utilisateur) ; amende 0003 et 0005 |
 | 0010 | [Portée de la mutation dans les PR](0010-portee-mutation-pr.md) | Accepté (propriétaire, 2026-12-31) ; amende 0002 |
+| 0011 | [Séparation des rôles entre agents et propriétaire](0011-roles-des-agents.md) | Proposé |
 
 ## Documents de revue et d'arbitrage
 
