@@ -2,9 +2,9 @@
 
 **Honeypot à règles interprétables, télémétrie vérifiable et réponse défensive sous garde-fous.**
 
-> **Statut au 2026-12-31.** Les ADR 0001 à 0007 sont acceptés, dont l’ADR-0007 TLS qui amende partiellement les ADR-0002 et 0004. La pile Rust et les grands contrats sont arrêtés. Le jalon M0 est **livré localement, en attente de la CI GitHub Actions et de la revue humaine ; il n’est pas accepté**.
+> **Statut au 2026-12-31.** Les ADR 0001 à 0007 sont acceptés, dont l’ADR-0007 TLS qui amende partiellement les ADR-0002 et 0004. La pile Rust et les grands contrats sont arrêtés. Le jalon M0 est **livré et sa CI GitHub Actions est verte sur le commit `279783d` (run `52907709043`) ; la revue humaine reste en attente et le jalon n’est pas accepté**.
 >
-> Les schémas 0.1, les paquets `wt-core`, `wt-fingerprint`, `wt-engine` et `wt-gate`, les binaires `winnietrap-decoy` et `wt-test-sink`, la règle `WT-R-0001`, le profil Apache 2.4.49, la CI et les fichiers de déploiement Podman sont présents. Les vérifications locales sont consignées dans le [journal du plan](docs/plan.md) : fmt, clippy, build, SCA, SBOM et validation de règle verts ; 495 tests unitaires et 25 tests d’intégration Windows, 527 tests WSL2 ; mutation workspace 99,48 % (14 équivalents en baseline, 9 timeouts comptés non tués, aucun survivant inattendu). Elles ne valent pas acceptation du jalon tant que la CI et la revue humaine ne sont pas passées.
+> Les schémas 0.1, les paquets `wt-core`, `wt-fingerprint`, `wt-engine` et `wt-gate`, les binaires `winnietrap-decoy` et `wt-test-sink`, la règle `WT-R-0001`, le profil Apache 2.4.49, la CI et les fichiers de déploiement Podman sont présents. Les vérifications sont consignées dans le [journal du plan](docs/plan.md) : fmt, clippy, build, SCA, SBOM et validation de règle verts ; 495 tests unitaires et 25 tests d’intégration Windows, 527 tests WSL2 ; mutation workspace 99,48 % (14 équivalents en baseline, 9 timeouts comptés non tués, aucun survivant inattendu). La CI GitHub Actions `52907709043` est verte : lint, tests Ubuntu/Windows, SCA, validation de règle, mutation (1 h 43 min, rapport `ok: true`, même score de 99,48 %) et SBOM. Elle ne vaut pas acceptation du jalon tant que la revue humaine n’est pas passée.
 >
 > M0 reste un banc d’essai **non exposé, en observation seule**, limité au HTTP en clair, aux tests d’empreinte internes et au niveau de fidélité `not_claimed`. La démonstration Podman Windows `demo.ps1` a réussi le 2026-12-31 avec Podman 5.8.10 (`RESULTAT=succes`, archive locale ignorée par git `deploy/podman/out/20261231T022445Z`) ; la démonstration WSL2 `demo.sh` n’a pas pu être exécutée localement faute de Podman rootless et de mot de passe `sudo`. Un hôte Linux avec Podman rootless reste requis.
 
@@ -148,7 +148,7 @@ TLS est hors M0. Toute ouverture ultérieure est bornée par l’[ADR-0007](docs
 
 | Jalon | Contenu | État |
 | --- | --- | --- |
-| M0 | Squelette vertical en observation : schémas, règle, profil, leurre HTTP, spool, sink de test, gate et banc Podman. | Livré localement ; CI et revue humaine en attente |
+| M0 | Squelette vertical en observation : schémas, règle, profil, leurre HTTP, spool, sink de test, gate et banc Podman. | CI GitHub Actions verte sur `279783d` ; revue humaine en attente |
 | M1 | Blocage automatique d’IP et console d’approbation, toujours sous garde-fous. | Planifié |
 | M2 | Tarpit et profils d’engagement. | Planifié |
 | M3 | Connecteurs d’action et supervision en lecture seule ; connecteurs livrés désactivés. | Planifié |
@@ -157,23 +157,24 @@ TLS est hors M0. Toute ouverture ultérieure est bornée par l’[ADR-0007](docs
 
 M0 ne comprend ni action défensive, ni playbook, ni connecteur, ni console, ni canari, ni collecteur, ni envoi vers un SIEM de production, ni exposition réelle. L’exception datée A-07 permet les seuls tests d’empreinte internes à M0 ; T-012 reste requis avant toute revendication `automated_surface` ou exposition réelle.
 
-### Preuves locales et limites
+### Preuves locales, CI et limites
 
-Les vérifications locales suivantes sont consignées dans le [journal du plan](docs/plan.md) :
+Les vérifications locales et en CI suivantes sont consignées dans le [journal du plan](docs/plan.md) :
 
 - tous les crates et binaires M0 sont livrés ; les tests HappyPath, ErrorPath, Boundaries et empreinte de `WT-R-0001` sont verts ;
 - les tests d’intégration sur sockets réels couvrent le leurre, le sink, le spool, la dégradation du sink et l’absence de perte silencieuse ;
 - le gate de mutation est vert : 1999 mutants, 1724 tués, 14 équivalents en baseline, 9 timeouts comptés non tués, aucun survivant inattendu ; score global 99,48 % et par crate au-dessus de 95 % ;
 - SCA, SBOM CycloneDX 1.5, lint, build et validation de règle sont verts ;
+- la CI GitHub Actions `52907709043` est verte sur le commit `279783d` : lint, tests Ubuntu/Windows, SCA, validation de règle, mutation et SBOM ; le rapport de mutation `ok: true` est archivé comme artefact ;
 - la démonstration Podman Windows a réussi le 2026-12-31 avec Podman 5.8.10 ; la démonstration WSL2 n’a pas pu être exécutée localement faute de Podman rootless et de mot de passe `sudo`.
 
-Restent à établir avant acceptation : la CI GitHub Actions verte sur le commit poussé (lint, tests Ubuntu/Windows, SCA, validation de règle, mutation et SBOM), l’archivage de ses artefacts et la revue humaine. La calibration externe T-012 et l’ADR de conservation/effacement T-013 restent en outre requis avant toute exposition réelle ; ils ne sont pas confondus avec l’acceptation du banc d’essai M0 non exposé.
+Reste à établir avant acceptation : la revue humaine. La calibration externe T-012 et l’ADR de conservation/effacement T-013 restent en outre requis avant toute exposition réelle ; ils ne sont pas confondus avec l’acceptation du banc d’essai M0 non exposé.
 
 ## Démarrer et vérifier M0
 
 Prérequis : Rust `1.101.0` via `rust-toolchain.toml`. Sous Windows PowerShell, préfixer le `PATH` par `%USERPROFILE%\.cargo\bin`. Exécuter les commandes depuis la racine du dépôt.
 
-Ces commandes sont les références de vérification. La livraison locale M0 est complète ; la CI GitHub Actions et la revue humaine restent à obtenir avant acceptation.
+Ces commandes sont les références de vérification. La CI GitHub Actions est verte sur le commit `279783d` ; la revue humaine reste à obtenir avant acceptation.
 
 | Action | Commande |
 | --- | --- |
