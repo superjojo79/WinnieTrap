@@ -2,7 +2,7 @@
 
 > Source de vérité pour tous les agents (et les humains) qui travaillent dans ce dépôt. Tout autre fichier d'instructions (`AGENT.md`, `CLAUDE.md`, règles d'outils) doit renvoyer ici sans dupliquer le contenu.
 >
-> Version 0.7 — 2026-12-31. Stack et contrats arrêtés par les ADR 0001 à 0006 (`docs/adr/`), la revue croisée T-008 arbitrée dans `docs/adr/arbitrage-2026-12-30.md` et l'ADR-0007 TLS accepté le 2026-12-31 (qui amende partiellement 0002 et 0004). Les sections autrefois marquées « à compléter » sont renseignées ; les valeurs marquées « hypothèse » ou « à vérifier » dans les ADR restent à démontrer.
+> Version 0.8 — 2026-12-31. Stack et contrats arrêtés par les ADR 0001 à 0006 (`docs/adr/`), la revue croisée T-008 arbitrée dans `docs/adr/arbitrage-2026-12-30.md` et l'ADR-0007 TLS accepté le 2026-12-31 (qui amende partiellement 0002 et 0004). Les sections autrefois marquées « à compléter » sont renseignées ; les valeurs marquées « hypothèse » ou « à vérifier » dans les ADR restent à démontrer.
 
 ## 1. Mission et rôles
 
@@ -188,7 +188,7 @@ Règles de forme :
 | Build | `cargo build --workspace --locked` |
 | Tests unitaires | `cargo test --workspace --lib --locked` |
 | Tests d'intégration | `cargo test --workspace --test '*' --locked` |
-| Tests de mutation | `cargo mutants --workspace --cargo-arg=--locked` puis `cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json` (rapport d'acceptation complet à chaque PR ; tout repli exige un amendement écrit de la DoD) |
+| Tests de mutation | `cargo mutants --workspace --cargo-arg=--locked --jobs <N>` (N = vCPU du runner, 4 en CI, avec `CARGO_BUILD_JOBS=2` et `RUST_TEST_THREADS=2`) puis `cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json` (rapport d'acceptation complet à chaque PR ; tout repli exige un amendement écrit de la DoD) |
 | SCA | `cargo deny check` et `cargo audit` |
 | Lint | `cargo fmt --all -- --check` et `cargo clippy --workspace --all-targets --locked -- -D warnings` |
 | SBOM | `cargo cyclonedx --format json --spec-version 1.5 --license-strict --override-filename bom.cdx` |

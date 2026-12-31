@@ -180,7 +180,7 @@ Ces commandes sont les références de vérification. La livraison locale M0 est
 | Build | `cargo build --workspace --locked` |
 | Tests unitaires | `cargo test --workspace --lib --locked` |
 | Tests d’intégration | `cargo test --workspace --test '*' --locked` |
-| Tests de mutation | `cargo mutants --workspace --cargo-arg=--locked` puis `cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json` |
+| Tests de mutation | `cargo mutants --workspace --cargo-arg=--locked --jobs <N>` (N = vCPU du runner, 4 en CI, avec `CARGO_BUILD_JOBS=2` et `RUST_TEST_THREADS=2`) puis `cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json` |
 | SCA | `cargo deny check` et `cargo audit` |
 | Lint | `cargo fmt --all -- --check` et `cargo clippy --workspace --all-targets --locked -- -D warnings` |
 | SBOM | `cargo cyclonedx --format json --spec-version 1.5 --license-strict --override-filename bom.cdx` |
