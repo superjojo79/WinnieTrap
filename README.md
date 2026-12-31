@@ -120,7 +120,7 @@ Les capacités et leurs limites sont développées dans [Capacités défensives 
 
 - Chaque règle embarque HappyPath, ErrorPath, Boundaries et contrôles d’empreinte.
 - Les tests d’intégration couvrent le chemin socket réel vers sink, y compris les modes dégradés.
-- Le seuil de mutation est de 95 % de mutants tués, globalement et par paquet concerné.
+- Le seuil de mutation est de 95 % de mutants tués, globalement et par paquet concerné, vérifié chaque nuit ; une PR n’évalue que les mutants de son diff et n’admet aucun survivant non justifié ([ADR-0010](docs/adr/0010-portee-mutation-pr.md)).
 - Les dépendances de runtime ne doivent avoir aucune vulnérabilité connue ; lockfile, SBOM et analyse SCA font partie du gate.
 - Les connecteurs sont validés contre des simulateurs, jamais contre un tenant réel en CI.
 

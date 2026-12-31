@@ -5,8 +5,12 @@
 # D29 (durcissement CI : permissions contents: read, aucun secret, actions
 # épinglées par SHA complet, concurrency avec annulation, timeout-minutes).
 #
-# Ce workflow ne fait ni publication ni écriture dans le dépôt : il produit
-# des rapports archivés en artefacts. Les SHA des actions ont été résolus
+# Ce workflow n'écrit pas de code dans le dépôt : il produit des rapports
+# archivés en artefacts et, si la mutation complète échoue, ouvre une issue
+# (ADR-0010 D5). Seul le travail d'alerte reçoit `issues: write`.
+#
+# Acceptation d'un jalon : lancer ce workflow à la main sur le commit visé
+# (`workflow_dispatch`) et joindre son rapport. Les SHA des actions ont été résolus
 # depuis les dépôts d'origine le 2026-12-31.
 
 name: Planifié (SCA quotidien, mutation nocturne)
@@ -16,13 +20,19 @@ on:
     # 02:23 UTC chaque jour : SCA quotidien et mutation nocturne.
     - cron: "23 2 * * *"
   workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: "Simuler un échec de la mutation pour tester l'alerte"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
   group: scheduled-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Un passage complet n'est jamais annulé par le suivant : son verdict compte.
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
@@ -86,6 +96,10 @@ jobs:
     # Marge pour le workspace complet (D-042) : le seuil reste évalué par wt gate.
     timeout-minutes: 180
     steps:
+      - name: Simuler un échec (essai de l'alerte)
+        if: inputs.simulate_failure
+        run: exit 1
+
       - name: Récupérer le dépôt
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -148,3 +162,39 @@ jobs:
             mutation-report.txt
           if-no-files-found: error
           retention-days: 30
+
+  mutation-alert:
+    name: Alerte de mutation nocturne
+    needs: mutation
+    # Tout résultat autre qu'un succès alerte, délai dépassé compris.
+    if: always() && needs.mutation.result != 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Ouvrir ou compléter l'issue d'alerte
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.mutation.result }}
+          SIMULATED: ${{ inputs.simulate_failure || false }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          label=mutation-nocturne
+          gh label create "${label}" --force --color B60205 \
+            --description "Mutation complète en échec : fusions suspendues (ADR-0010)"
+          {
+            echo "La mutation complète a échoué sur \`${GITHUB_SHA}\` (résultat : ${RESULT}, simulation : ${SIMULATED})."
+            echo
+            echo "Rapport : ${RUN_URL}"
+            echo
+            echo "Règle de l'ADR-0010 : aucune PR n'est fusionnée tant que cette issue est ouverte, sauf celle qui corrige l'échec."
+          } > body.md
+          number="$(gh issue list --label "${label}" --state open --limit 1 --json number --jq '.[0].number // empty')"
+          if [ -n "${number}" ]; then
+            gh issue comment "${number}" --body-file body.md
+          else
+            gh issue create --title "Mutation complète en échec : fusions suspendues" --label "${label}" --body-file body.md
+          fi
