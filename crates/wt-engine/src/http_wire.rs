@@ -269,15 +269,18 @@ fn degraded_outcome(buffer: &[u8], max_request_bytes: usize) -> ParseOutcome {
 ///
 /// Retourne `NeedMore` si la requete n'est pas encore complete (tete absente
 /// et taille sous la borne, ou corps `Content-Length` incomplet).
+///
+/// `max_request_bytes` borne la premiere requete, pas le tampon : les octets
+/// qui suivent une requete complete n'influencent pas son evaluation.
 pub fn parse_next(buffer: &[u8], limits: &EffectiveLimits) -> ParseOutcome {
     let max_request_bytes = to_usize(limits.max_request_bytes);
     if buffer.is_empty() {
         return ParseOutcome::NeedMore;
     }
-    if buffer.len() > max_request_bytes {
-        return degraded_outcome(buffer, max_request_bytes);
-    }
     let Some(delimiter) = find_subslice(buffer, b"\r\n\r\n") else {
+        if buffer.len() > max_request_bytes {
+            return degraded_outcome(buffer, max_request_bytes);
+        }
         return ParseOutcome::NeedMore;
     };
     let Some(head_total) = delimiter.checked_add(4) else {
@@ -289,23 +292,22 @@ pub fn parse_next(buffer: &[u8], limits: &EffectiveLimits) -> ParseOutcome {
     let Some(head) = buffer.get(..delimiter) else {
         return degraded_outcome(buffer, max_request_bytes);
     };
+    // Tete complete sous la borne : les octets transmis en cas d'erreur sont
+    // coupes a la borne, pour que l'erreur reelle ne devienne pas un
+    // `limit_exceeded` cause par les octets suivants.
+    let bounded = buffer.get(..max_request_bytes).unwrap_or(buffer);
     let Some(fields) = parse_head(head) else {
-        return degraded_outcome(buffer, max_request_bytes);
+        return degraded_outcome(bounded, max_request_bytes);
     };
     let keep_alive = connection_keep_alive(&fields.version, &fields.headers);
     let head_only = fields.method == b"HEAD";
     match analyze_framing(&fields.headers) {
         Framing::ImmediateError => {
-            let raw_len = buffer
-                .len()
-                .min(max_request_bytes.saturating_add(1))
-                .max(head_total);
-            let raw = buffer.get(..raw_len).unwrap_or(buffer).to_vec();
-            let body = buffer.get(head_total..raw_len).unwrap_or(&[]).to_vec();
-            let consumed = raw.len();
+            // Fin de requete indeterminable : tout le tampon est consomme.
+            let body = bounded.get(head_total..).unwrap_or(&[]).to_vec();
             ParseOutcome::Ready(ParsedRequest {
-                request: structured_request(&fields, raw, body),
-                consumed,
+                request: structured_request(&fields, bounded.to_vec(), body),
+                consumed: buffer.len(),
                 keep_alive,
                 head_only,
                 degraded: false,
@@ -760,12 +762,76 @@ mod tests {
         assert!(!parsed.degraded);
         assert_eq!(parsed.consumed, raw.len());
 
-        let mut over = raw.clone();
-        over.push(b'x');
-        let ParseOutcome::Ready(parsed_over) = parse_next(&over, &limits_with_max(128)) else {
+        let ParseOutcome::Ready(parsed_over) = parse_next(&raw, &limits_with_max(127)) else {
             panic!("depassement doit produire une requete degradee");
         };
         assert!(parsed_over.degraded);
+        assert_eq!(parsed_over.request.raw.len(), 128);
+
+        // Un octet de trop appartient a la requete suivante.
+        let mut followed = raw.clone();
+        followed.push(b'x');
+        let ParseOutcome::Ready(parsed) = parse_next(&followed, &limits_with_max(128)) else {
+            panic!("requete a la borne suivie d'octets refusee");
+        };
+        assert!(!parsed.degraded);
+        assert_eq!(parsed.request.raw, raw);
+        assert_eq!(parsed.consumed, 128);
+    }
+
+    #[test]
+    fn unterminated_head_waits_at_bound_and_degrades_above() {
+        let raw = [b'A'; 65];
+        assert!(matches!(
+            parse_next(&raw[..64], &limits_with_max(64)),
+            ParseOutcome::NeedMore
+        ));
+        let ParseOutcome::Ready(parsed) = parse_next(&raw, &limits_with_max(64)) else {
+            panic!("tete sans fin au-dela de la borne : attendu Ready");
+        };
+        assert!(parsed.degraded);
+        assert_eq!(parsed.request.raw.len(), 65);
+    }
+
+    #[test]
+    fn attack_followed_by_bytes_over_the_bound_is_still_an_attack() {
+        let attacks: [&[u8]; 2] = [
+            b"GET /cgi-bin/.%2e/%2e%2e/%2e%2e/etc/passwd HTTP/1.1\r\nHost: a\r\n\r\n",
+            b"GET /cgi-bin/.%2e/%2e%2e/%2e%2e/etc/passwd HTTP/1.1\r\nHost: a\r\nContent-Length: 5\r\n\r\nhello",
+        ];
+        for attack in attacks {
+            let mut raw = attack.to_vec();
+            raw.extend_from_slice(&[b'A'; 20_000]);
+            let parsed = parse(&raw).unwrap();
+            assert!(!parsed.degraded);
+            assert_eq!(parsed.consumed, attack.len());
+            assert_eq!(parsed.request.raw, attack);
+            let evaluation = evaluate(&raw);
+            assert_eq!(evaluation.input_error(), None);
+            assert_eq!(evaluation.response.status, 200);
+        }
+    }
+
+    #[test]
+    fn errors_keep_their_cause_when_followed_by_bytes_over_the_bound() {
+        let cases: [(&[u8], InputErrorCode); 2] = [
+            (b"GARBAGE\r\n\r\n", InputErrorCode::MalformedRequest),
+            (
+                b"POST /cgi-bin/ HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip\r\n\r\n",
+                InputErrorCode::UnsupportedTransferCoding,
+            ),
+        ];
+        for (head, code) in cases {
+            let mut raw = head.to_vec();
+            raw.extend_from_slice(&[b'A'; 20_000]);
+            assert_eq!(evaluate(&raw).input_error(), Some(code));
+        }
+        let mut raw = cases[1].0.to_vec();
+        raw.extend_from_slice(&[b'A'; 20_000]);
+        let parsed = parse(&raw).unwrap();
+        assert_eq!(parsed.request.raw.len(), 16_384);
+        assert_eq!(parsed.request.body.len(), 16_384 - cases[1].0.len());
+        assert_eq!(parsed.consumed, raw.len());
     }
 
     #[test]
