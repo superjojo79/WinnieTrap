@@ -1,0 +1,2 @@
+# Fixtures de regle conservees octet pour octet (requetes HTTP avec CRLF).
+rules/*/fixtures/* -text
