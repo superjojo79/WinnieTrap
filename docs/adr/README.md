@@ -30,7 +30,7 @@ Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossie
 | 0007 | [TLS : périmètre, profils déclaratifs et certificats synthétiques](0007-tls.md) | Accepté (orchestrateur, 2026-12-31) ; amende 0002 et 0004 le 2026-12-31 |
 | 0008 | Conservation et effacement (T-013) : numéro réservé | À rédiger |
 | 0009 | [Jalons orientés vers l'utilité pour l'institution](0009-jalons-intermediaires.md) | Accepté par la fusion de sa PR (utilisateur) ; amende 0003 et 0005 |
-| 0010 | [Portée de la mutation dans les PR](0010-portee-mutation-pr.md) | Proposé ; amende 0002 |
+| 0010 | [Portée de la mutation dans les PR](0010-portee-mutation-pr.md) | Accepté (propriétaire, 2026-12-31) ; amende 0002 |
 
 ## Documents de revue et d'arbitrage
 

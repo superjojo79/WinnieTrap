@@ -1,7 +1,7 @@
 # 0010 — Portée de la mutation dans les PR
 
 - Date : 2026-12-31
-- Statut : Proposé
+- Statut : Accepté (propriétaire du dépôt, 2026-12-31, réponse à la question posée dans le fil de travail)
 - Décideur : propriétaire du dépôt
 - Rédacteur : Claude (Opus 5.6)
 - Relecture : aucune revue croisée par un autre agent
