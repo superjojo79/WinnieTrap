@@ -97,6 +97,12 @@ est suivie d'un `fsync` avant qu'un evenement soit considere capture.
 Un evenement n'est purge du spool qu'apres acquittement durable et expiration
 du delai de rejeu borne (`--replay-retention-ms`).
 
+Apres une purge partielle, le journal commence au-dela de la sequence 1. Le
+leurre ne redemarre que si `ack.json` prouve que les evenements absents ont ete
+acquittes ; sinon c'est un trou et l'ouverture est refusee. Ne jamais supprimer
+`ack.json` sans le journal. Apres une erreur d'ecriture, tout ajout est refuse
+jusqu'au redemarrage, qui retire l'eventuelle ligne tronquee.
+
 #### Client sink
 
 Le client vit dans une tache dediee et n'utilise que le socket Unix configure

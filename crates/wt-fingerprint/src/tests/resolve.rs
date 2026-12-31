@@ -481,7 +481,7 @@ fn rule_selection_errors_are_typed() {
         Err(ProfileError::RuleVersionMismatch {
             rule_id: "WT-R-0001".to_owned(),
             expected: "9.0.0".to_owned(),
-            actual: "0.2.0".to_owned(),
+            actual: "0.3.1".to_owned(),
         })
     );
 
@@ -492,7 +492,7 @@ fn rule_selection_errors_are_typed() {
         mismatch,
         Err(ProfileError::RuleVersionMismatch {
             rule_id: "WT-R-0001".to_owned(),
-            expected: "0.2.0".to_owned(),
+            expected: "0.3.1".to_owned(),
             actual: "0.1.1".to_owned(),
         })
     );
@@ -504,7 +504,7 @@ fn rule_selection_errors_are_typed() {
         resolve_profile(&apache_profile(), &[&both_bad]),
         Err(ProfileError::RuleVersionMismatch {
             rule_id: "WT-R-0001".to_owned(),
-            expected: "0.2.0".to_owned(),
+            expected: "0.3.1".to_owned(),
             actual: "2.0.0".to_owned(),
         })
     );

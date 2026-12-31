@@ -44,7 +44,7 @@ $DecoyImage = 'localhost/winnietrap-decoy:m0'
 $SinkImage = 'localhost/winnietrap-sink:m0'
 # Client HTTP épinglé par digest (servant uniquement à émettre la requête de
 # démonstration dans l'espace réseau du leurre et à tester l'absence de route).
-$DemoClientImage = 'curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c'
+$DemoClientImage = 'docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c'
 
 $DecoyUid = '10001:10001'
 $SinkUid = '10001:10001'
