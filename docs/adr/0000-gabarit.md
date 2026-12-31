@@ -2,9 +2,9 @@
 
 - Date :
 - Statut : Proposé | Accepté | Remplacé par NNNN | Refusé
-- Décideur : orchestrateur (mandat du 2026-12-30)
+- Décideur : propriétaire du dépôt (date et source de l'accord une fois accepté)
 - Rédacteur : agent ou orchestrateur (modèle)
-- Relecture : agent relecteur (modèle)
+- Relecture : agent distinct du rédacteur (modèle), ou « aucune » avec la raison
 - Remplace : aucun | NNNN
 - Remplacé par : aucun | NNNN
 
@@ -22,7 +22,7 @@ Ce que la décision impose ensuite : code, tests, documentation, invariants amen
 
 ## Points contestés et objections
 
-Désaccords signalés par le rédacteur ou le relecteur, avec l'arbitrage de l'orchestrateur.
+Désaccords signalés par le rédacteur ou le relecteur, avec la réponse proposée ; le propriétaire tranche.
 
 ## Alternatives écartées
 

@@ -115,7 +115,8 @@ Un connecteur validé contre un simulateur peut être fusionné et livré désac
 - [ ] Exception datée M0 uniquement : les tests d'empreinte externes (nmap, p0f) sont remplacés par les tests internes du manifeste de sondes ; le paquet M0 est livré non exposé, niveau `not_claimed`, et l'exception est levée par T-012 avant toute exposition réelle.
 - [ ] Invariants de la section 2 respectés ; aucun secret ni payload actif dans le dépôt.
 - [ ] Documentation mise à jour (README, AGENTS, schéma, skill).
-- [ ] Revue humaine obtenue. Pas d'auto-fusion.
+- [ ] Relecture par un agent distinct de l'auteur, ou son absence justifiée ; modèle de PR rempli (ADR-0011).
+- [ ] Accord du propriétaire obtenu selon l'ADR-0011 D2 et D3. Pas d'auto-fusion sans son instruction.
 
 ## 4. Workflow de l'agent générateur de règles (CVE -> règle)
 
@@ -136,7 +137,7 @@ Interdits :
 - Inventer un comportement non étayé par une source : toute approximation est signalée dans les notes de fidélité de la règle.
 - Exposer une empreinte sans source ou copier l'identité réelle d'une organisation (domaine, certificat, marque) : l'empreinte émule un produit et une version, jamais une organisation existante.
 - Faire déclencher une action défensive par une règle : le lien événement -> action appartient aux playbooks, jamais aux règles.
-- Publier une règle sans revue humaine.
+- Publier une règle sans l'accord du propriétaire, nominatif ou par instruction générale (ADR-0011 D3).
 
 ## 5. Contrat d'une règle (structurel ; normatif dans `schema/rule/0.1/rule.schema.json` et ADR-0001)
 
@@ -174,7 +175,7 @@ Règles de forme :
 
 - Conventional Commits (`feat`, `fix`, `test`, `docs`, `chore`, `refactor`, `sec`), description en français, scope = composant (`engine`, `rule`, `schema`, `skill`, `response`, `connector`, `docs`...). Exemple : `feat(rule): WT-R-0001 émule la traversée de chemin CVE-XXXX-YYYY`.
 - Une PR = un sujet. Toute règle, tout playbook et tout connecteur font l'objet d'une PR dédiée.
-- Revue humaine obligatoire ; jamais d'auto-fusion, en particulier pour les règles, les playbooks et les connecteurs.
+- Un agent propose, relit et vérifie ; il n'accepte jamais. Il ne fusionne que sur instruction du propriétaire. Une instruction générale de fusion couvre le code, les règles, les schémas et la baseline ; elle ne vaut pas acceptation d'un ADR ni d'une modification des invariants, qui demandent un accord qui les nomme ([ADR-0011](docs/adr/0011-roles-des-agents.md)).
 - Ne jamais committer de secrets, de données réelles ou de payloads actifs.
 
 ### Sécurité du dépôt
@@ -268,5 +269,5 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 
 ## 9. Mise à jour de ce document
 
-- Toute décision qui contredit ou précise ce fichier fait d'abord l'objet d'un ADR accepté, puis met `AGENTS.md` à jour dans la même PR.
+- Toute décision qui contredit ou précise ce fichier fait d'abord l'objet d'un ADR accepté par le propriétaire, puis met `AGENTS.md` à jour dans la même PR.
 - `AGENT.md` et `CLAUDE.md` ne contiennent aucune règle propre : ce sont des pointeurs vers ce fichier.
