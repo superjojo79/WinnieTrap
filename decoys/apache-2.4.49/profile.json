@@ -7,7 +7,7 @@
   "rules": [
     {
       "id": "WT-R-0001",
-      "version": "0.1.0",
+      "version": "0.3.2",
       "rule_schema": "wt.rule/0.1",
       "artifact": "rules/WT-R-0001/rule.json"
     }

@@ -17,8 +17,13 @@
 //! dans `ack.json` (tmp + fsync + remplacement) avant d'etre marque en memoire.
 //! Un evenement n'est retire du journal qu'apres acquittement durable et
 //! expiration du delai de reprise (`--replay-retention-ms`).
+//!
+//! Un journal purge en partie commence au-dela de la sequence 1. A l'ouverture,
+//! `ack.json` doit prouver que les sequences absentes ont ete acquittees ; sinon
+//! le journal est refuse. La position du flux courant reste donc dans `ack.json`
+//! meme quand tous ses evenements sont purges.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -226,6 +231,8 @@ pub struct SpoolSnapshot {
     pub rejected_events: u64,
     /// Ajouts terminaux rejetes.
     pub terminal_rejected_events: u64,
+    /// Connexions refusees par le quota par source (aucun evenement emis).
+    pub refused_connections: u64,
     /// Echecs d'ecriture d'ack.json.
     pub ack_failures: u64,
     /// Echecs de compaction.
@@ -290,6 +297,9 @@ enum SpoolCommand {
     },
     RecordFatal {
         reason: &'static str,
+    },
+    RecordRefusedConnections {
+        count: u64,
     },
     Snapshot {
         reply: oneshot::Sender<SpoolSnapshot>,
@@ -433,6 +443,14 @@ impl Spool {
         let _ = self.send(SpoolCommand::RecordReject { reason });
     }
 
+    /// Ajoute un lot de connexions refusees par le quota par source au rapport
+    /// d'etat. Rend `false` si la commande n'a pas pu etre deposee : l'appelant
+    /// conserve alors son compte et le represente.
+    pub fn record_refused_connections(&self, count: u64) -> bool {
+        self.send(SpoolCommand::RecordRefusedConnections { count })
+            .is_ok()
+    }
+
     /// Signale une erreur fatale non journalisable (fail-closed sticky).
     pub fn record_fatal(&self, reason: &'static str) {
         let _ = self.send(SpoolCommand::RecordFatal { reason });
@@ -497,6 +515,9 @@ fn spool_thread(
                 state.record_fatal(reason, crate::clock::unix_millis_now());
                 update_shared(&shared, &state);
             }
+            Ok(SpoolCommand::RecordRefusedConnections { count }) => {
+                state.record_refused_connections(count, crate::clock::unix_millis_now());
+            }
             Ok(SpoolCommand::Snapshot { reply }) => {
                 let snapshot = state.snapshot(crate::clock::unix_millis_now());
                 let _ = reply.send(snapshot);
@@ -555,6 +576,7 @@ struct IoState {
     purged_events: u64,
     rejected_events: u64,
     terminal_rejected_events: u64,
+    refused_connections: u64,
     ack_failures: u64,
     purge_failures: u64,
     capacity_saturated: bool,
@@ -594,7 +616,8 @@ impl IoState {
         recover_replaced(&journal_path)?;
         recover_replaced(&ack_path)?;
         recover_replaced(&state_path)?;
-        let entries = load_journal(&journal_path, now)?;
+        let acked = load_ack_file(&ack_path)?;
+        let entries = load_journal(&journal_path, &acked, now)?;
         let mut state = Self {
             journal_path,
             ack_path,
@@ -620,6 +643,7 @@ impl IoState {
             purged_events: 0,
             rejected_events: 0,
             terminal_rejected_events: 0,
+            refused_connections: 0,
             ack_failures: 0,
             purge_failures: 0,
             capacity_saturated: false,
@@ -629,7 +653,7 @@ impl IoState {
             fatal_reason: None,
             dirty: false,
         };
-        state.apply_ack_file(now)?;
+        state.apply_acked(acked, now)?;
         state.rebuild_counters();
         state.accepted_events = u64::try_from(state.entries.len()).unwrap_or(u64::MAX);
         state.current_last_seq = state
@@ -645,37 +669,13 @@ impl IoState {
         Ok(state)
     }
 
-    fn load_ack_file_raw(&self) -> std::result::Result<Option<AckFile>, SpoolError> {
-        let bytes = match fs::read(&self.ack_path) {
-            Ok(bytes) => bytes,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-            Err(error) => {
-                return Err(SpoolError::Io(format!(
-                    "lecture de {} impossible: {error}",
-                    self.ack_path.display()
-                )));
-            }
-        };
-        if bytes.len() > 1_048_576 {
-            return Err(SpoolError::Invalid("ack.json trop volumineux".to_owned()));
-        }
-        let file: AckFile = serde_json::from_slice(&bytes)
-            .map_err(|error| SpoolError::Invalid(format!("ack.json invalide: {error}")))?;
-        if file.schema != ACK_SCHEMA {
-            return Err(SpoolError::Invalid(format!(
-                "ack.json: schema attendu {ACK_SCHEMA}, recu {}",
-                file.schema
-            )));
-        }
-        Ok(Some(file))
-    }
-
-    fn apply_ack_file(&mut self, now: u64) -> std::result::Result<(), SpoolError> {
-        let Some(file) = self.load_ack_file_raw()? else {
-            return Ok(());
-        };
+    fn apply_acked(
+        &mut self,
+        positions: BTreeMap<String, u64>,
+        now: u64,
+    ) -> std::result::Result<(), SpoolError> {
         let mut acked: BTreeMap<String, u64> = BTreeMap::new();
-        for (stream_id, ack) in file.streams {
+        for (stream_id, through_seq) in positions {
             let max_seq = self
                 .entries
                 .iter()
@@ -685,19 +685,18 @@ impl IoState {
             let Some(max_seq) = max_seq else {
                 continue;
             };
-            if ack.through_seq > max_seq {
+            if through_seq > max_seq {
                 return Err(SpoolError::Invalid(format!(
-                    "ack.json: through_seq {} superieur a la sequence maximale {max_seq} du flux {stream_id}",
-                    ack.through_seq
+                    "ack.json: through_seq {through_seq} superieur a la sequence maximale {max_seq} du flux {stream_id}"
                 )));
             }
-            if ack.through_seq == 0 {
+            if through_seq == 0 {
                 continue;
             }
             let mut newly = 0u64;
             for entry in &mut self.entries {
                 if entry.stream_id == stream_id
-                    && entry.sequence <= ack.through_seq
+                    && entry.sequence <= through_seq
                     && entry.acked_at_ms.is_none()
                 {
                     entry.acked_at_ms = Some(now);
@@ -705,7 +704,7 @@ impl IoState {
                 }
             }
             self.acked_events = self.acked_events.saturating_add(newly);
-            acked.insert(stream_id, ack.through_seq);
+            acked.insert(stream_id, through_seq);
         }
         self.acked_through = acked;
         Ok(())
@@ -802,6 +801,7 @@ impl IoState {
             purged_events: self.purged_events,
             rejected_events: self.rejected_events,
             terminal_rejected_events: self.terminal_rejected_events,
+            refused_connections: self.refused_connections,
             ack_failures: self.ack_failures,
             purge_failures: self.purge_failures,
             replay_retention_ms: self.retention_ms,
@@ -844,6 +844,11 @@ impl IoState {
                 events: 0,
                 bytes: 0,
             });
+        }
+        // Apres un echec d'ecriture, la fin du journal est inconnue : un nouvel
+        // ajout pourrait se coller a une ligne tronquee et corrompre le milieu.
+        if self.io_error {
+            return Err(SpoolError::Io("journal en erreur, ajout refuse".to_owned()));
         }
         let was_saturated = self.saturation_flags().0;
         let mut expected_seq = self.current_last_seq.saturating_add(1);
@@ -1106,19 +1111,21 @@ impl IoState {
     }
 
     fn compact(&mut self, now: u64) -> std::result::Result<usize, SpoolError> {
-        let removable: Vec<usize> = self
-            .entries
-            .iter()
-            .enumerate()
-            .filter_map(|(index, entry)| {
-                let acked_at = entry.acked_at_ms?;
-                if now.saturating_sub(acked_at) >= self.retention_ms {
-                    Some(index)
-                } else {
-                    None
-                }
-            })
-            .collect();
+        // Seul le debut contigu de chaque flux est purge : si l'horloge recule,
+        // un acquittement recent peut expirer avant un plus ancien, et le purger
+        // laisserait un trou dans le journal.
+        let mut kept_streams: BTreeSet<&str> = BTreeSet::new();
+        let mut removable: Vec<usize> = Vec::new();
+        for (index, entry) in self.entries.iter().enumerate() {
+            let expired = entry
+                .acked_at_ms
+                .is_some_and(|acked_at| now.saturating_sub(acked_at) >= self.retention_ms);
+            if expired && !kept_streams.contains(entry.stream_id.as_str()) {
+                removable.push(index);
+            } else {
+                kept_streams.insert(entry.stream_id.as_str());
+            }
+        }
         if removable.is_empty() {
             return Ok(0);
         }
@@ -1166,20 +1173,21 @@ impl IoState {
             .purged_events
             .saturating_add(u64::try_from(removed).unwrap_or(u64::MAX));
         self.rebuild_counters();
-        let active: Vec<String> = {
-            let mut names: Vec<String> = Vec::new();
-            for entry in &self.entries {
-                if !names.contains(&entry.stream_id) {
-                    names.push(entry.stream_id.clone());
-                }
+        // Le journal purge doit etre durable avant qu'une position quitte
+        // `ack.json`. Le flux courant garde la sienne : il peut encore croitre.
+        if sync_parent(&self.journal_path).is_ok() {
+            let mut active: BTreeSet<&str> = self
+                .entries
+                .iter()
+                .map(|entry| entry.stream_id.as_str())
+                .collect();
+            active.insert(self.stream_id.as_str());
+            let before_keys = self.acked_through.len();
+            self.acked_through
+                .retain(|stream_id, _| active.contains(stream_id.as_str()));
+            if self.acked_through.len() != before_keys {
+                let _ = self.persist_ack_file();
             }
-            names
-        };
-        let before_keys = self.acked_through.len();
-        self.acked_through
-            .retain(|stream_id, _| active.contains(stream_id));
-        if self.acked_through.len() != before_keys {
-            let _ = self.persist_ack_file();
         }
         self.capacity_saturated = false;
         self.capacity_reason = None;
@@ -1190,6 +1198,11 @@ impl IoState {
     fn record_reject(&mut self, _reason: &'static str, now: u64) {
         self.rejected_events = self.rejected_events.saturating_add(1);
         self.write_state(now, true);
+    }
+
+    fn record_refused_connections(&mut self, count: u64, now: u64) {
+        self.refused_connections = self.refused_connections.saturating_add(count);
+        self.write_state(now, false);
     }
 
     fn record_fatal(&mut self, reason: &'static str, now: u64) {
@@ -1266,7 +1279,41 @@ fn inspect_line(line: &str) -> std::result::Result<LineInfo, String> {
     })
 }
 
-fn load_journal(path: &Path, now: u64) -> std::result::Result<Vec<JournalEntry>, SpoolError> {
+/// Lit les positions acquittees durables par flux (vide si le fichier manque).
+fn load_ack_file(path: &Path) -> std::result::Result<BTreeMap<String, u64>, SpoolError> {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
+        Err(error) => {
+            return Err(SpoolError::Io(format!(
+                "lecture de {} impossible: {error}",
+                path.display()
+            )));
+        }
+    };
+    if bytes.len() > 1_048_576 {
+        return Err(SpoolError::Invalid("ack.json trop volumineux".to_owned()));
+    }
+    let file: AckFile = serde_json::from_slice(&bytes)
+        .map_err(|error| SpoolError::Invalid(format!("ack.json invalide: {error}")))?;
+    if file.schema != ACK_SCHEMA {
+        return Err(SpoolError::Invalid(format!(
+            "ack.json: schema attendu {ACK_SCHEMA}, recu {}",
+            file.schema
+        )));
+    }
+    Ok(file
+        .streams
+        .into_iter()
+        .map(|(stream_id, ack)| (stream_id, ack.through_seq))
+        .collect())
+}
+
+fn load_journal(
+    path: &Path,
+    acked: &BTreeMap<String, u64>,
+    now: u64,
+) -> std::result::Result<Vec<JournalEntry>, SpoolError> {
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -1314,11 +1361,21 @@ fn load_journal(path: &Path, now: u64) -> std::result::Result<Vec<JournalEntry>,
                 .map_err(|_| SpoolError::Invalid("journal corrompu: UTF-8 invalide".to_owned()))?;
             let info = inspect_line(line)
                 .map_err(|message| SpoolError::Invalid(format!("journal corrompu: {message}")))?;
-            let expected = match last_sequences.get(&info.stream_id) {
-                Some(last) => last.saturating_add(1),
-                None => 1,
+            let (expected, contiguous) = match last_sequences.get(&info.stream_id) {
+                Some(last) => {
+                    let expected = last.saturating_add(1);
+                    (expected, info.sequence == expected)
+                }
+                None => {
+                    // Debut de flux : les sequences absentes doivent avoir ete
+                    // acquittees, donc purgees, et non perdues.
+                    let expected = acked
+                        .get(&info.stream_id)
+                        .map_or(1, |through_seq| through_seq.saturating_add(1));
+                    (expected, info.sequence <= expected)
+                }
             };
-            if info.sequence != expected {
+            if !contiguous {
                 return Err(SpoolError::Invalid(format!(
                     "journal corrompu: sequence {} inattendue (attendu {expected}) pour {}",
                     info.sequence, info.stream_id
@@ -1407,6 +1464,28 @@ fn write_atomic(dest: &Path, bytes: &[u8], sync: bool) -> std::result::Result<()
             "remplacement de {} impossible: {error}",
             dest.display()
         )));
+    }
+    if sync {
+        sync_parent(dest)?;
+    }
+    Ok(())
+}
+
+/// Rend durable le renommage d'un fichier en synchronisant son repertoire.
+/// Windows n'offre pas d'equivalent par `File` : le renommage y est journalise
+/// par NTFS.
+fn sync_parent(path: &Path) -> std::result::Result<(), SpoolError> {
+    if cfg!(unix)
+        && let Some(parent) = path.parent()
+    {
+        File::open(parent)
+            .and_then(|directory| directory.sync_all())
+            .map_err(|error| {
+                SpoolError::Io(format!(
+                    "synchronisation de {} impossible: {error}",
+                    parent.display()
+                ))
+            })?;
     }
     Ok(())
 }
@@ -1689,6 +1768,135 @@ mod tests {
     }
 
     #[test]
+    fn partially_purged_journal_reopens_and_delivers_remaining_event() {
+        let old = "01900000-0000-7000-8000-0000000000b1";
+        let new = "01900000-0000-7000-8000-0000000000b2";
+        // Purge complete puis nouvel evenement (sink arrete), et purge partielle.
+        for first_batch in [1u64, 2] {
+            let dir = temp_dir("partialpurge");
+            let mut state = IoState::open(config(&dir, old), 0).unwrap();
+            for seq in 1..=first_batch {
+                state.append(vec![item(old, seq, "rule_event")], 0).unwrap();
+            }
+            state.ack(old.to_owned(), 1, 0).unwrap();
+            if first_batch == 1 {
+                assert!(state.entries.is_empty());
+                state.append(vec![item(old, 2, "rule_event")], 0).unwrap();
+            }
+            state.shutdown(0);
+            drop(state);
+
+            let mut state = IoState::open(config(&dir, new), 0).unwrap();
+            assert_eq!(state.unacked_events, 1);
+            let batch = state.next_batch(&[], 100, 1_048_576, 0).unwrap().unwrap();
+            assert_eq!(batch.stream_id, old);
+            assert_eq!(batch.entries.len(), 1);
+            assert_eq!(batch.entries[0].sequence, 2);
+            state.ack(old.to_owned(), 2, 0).unwrap();
+            assert!(state.entries.is_empty());
+            drop(state);
+            let _ = fs::remove_dir_all(&dir);
+        }
+    }
+
+    #[test]
+    fn journal_start_must_be_covered_by_ack_file() {
+        let stream = "01900000-0000-7000-8000-0000000000b3";
+        let other = "01900000-0000-7000-8000-0000000000b4";
+        let open = |first: u64, acks: &[(&str, u64)]| {
+            let dir = temp_dir("ackcover");
+            fs::create_dir_all(&dir).unwrap();
+            let journal = format!(
+                "{}\n{}\n",
+                line(stream, first, "rule_event"),
+                line(stream, first + 1, "rule_event")
+            );
+            fs::write(dir.join(JOURNAL_FILE), journal).unwrap();
+            if !acks.is_empty() {
+                write_ack_file(&dir, acks);
+            }
+            let result = IoState::open(config(&dir, other), 0).map(|state| state.unacked_events);
+            let _ = fs::remove_dir_all(&dir);
+            result
+        };
+        assert_eq!(open(3, &[(stream, 2)]), Ok(2));
+        assert_eq!(open(3, &[(stream, 3)]), Ok(1));
+        assert_eq!(open(1, &[]), Ok(2));
+        // Trous reels : position trop basse, absente, ou d'un autre flux.
+        for (first, acks) in [(3, vec![(stream, 1)]), (2, vec![]), (2, vec![(other, 5)])] {
+            assert!(matches!(open(first, &acks), Err(SpoolError::Invalid(_))));
+        }
+    }
+
+    #[test]
+    fn compact_never_leaves_a_hole_when_clock_goes_back() {
+        let dir = temp_dir("clockback");
+        let stream = "01900000-0000-7000-8000-0000000000b5";
+        let other = "01900000-0000-7000-8000-0000000000b6";
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join(JOURNAL_FILE),
+            format!("{}\n", line(other, 1, "rule_event")),
+        )
+        .unwrap();
+        let mut cfg = config(&dir, stream);
+        cfg.retention_ms = 1_000;
+        let mut state = IoState::open(cfg.clone(), 0).unwrap();
+        state
+            .append(
+                vec![item(stream, 1, "rule_event"), item(stream, 2, "rule_event")],
+                0,
+            )
+            .unwrap();
+        state.ack(stream.to_owned(), 1, 10_000).unwrap();
+        state.ack(stream.to_owned(), 2, 5_000).unwrap();
+        state.ack(other.to_owned(), 1, 5_000).unwrap();
+        // Seul l'autre flux est purge : la sequence 1 retient la sequence 2.
+        assert_eq!(state.compact(6_000).unwrap(), 1);
+        assert_eq!(state.entries.len(), 2);
+        assert!(state.entries.iter().all(|entry| entry.stream_id == stream));
+        drop(state);
+        let mut state = IoState::open(cfg, 6_000).unwrap();
+        assert_eq!(state.compact(7_000).unwrap(), 2);
+        drop(state);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn append_after_io_error_never_touches_the_journal() {
+        let dir = temp_dir("ioerrorappend");
+        let stream = "01900000-0000-7000-8000-0000000000b7";
+        let mut state = IoState::open(config(&dir, stream), 0).unwrap();
+        // Ecriture partielle simulee : une ligne tronquee en fin de journal.
+        state
+            .journal
+            .as_mut()
+            .unwrap()
+            .write_all(b"{\"sch")
+            .unwrap();
+        state.io_error = true;
+        let result = state.append(vec![item(stream, 1, "engine_error")], 0);
+        assert!(matches!(result, Err(SpoolError::Io(_))));
+        assert_eq!(fs::read(dir.join(JOURNAL_FILE)).unwrap(), b"{\"sch");
+        drop(state);
+        assert!(IoState::open(config(&dir, stream), 0).is_ok());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sync_parent_reports_missing_directory() {
+        let dir = temp_dir("syncparent");
+        assert!(matches!(
+            sync_parent(&dir.join(ACK_FILE)),
+            Err(SpoolError::Io(_))
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        assert_eq!(sync_parent(&dir.join(ACK_FILE)), Ok(()));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn capacity_and_reserve_are_separate_and_saturation_is_sticky_until_purge() {
         let dir = temp_dir("capacity");
         let stream = "01900000-0000-7000-8000-00000000003a";
@@ -1885,6 +2093,29 @@ mod tests {
             serde_json::from_str(&fs::read_to_string(dir.join(STATE_FILE)).unwrap()).unwrap();
         assert_eq!(state["fatal_error"], true);
         assert_eq!(state["rejected_events"], 2);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn refused_connections_are_counted_without_rejecting_events() {
+        let dir = temp_dir("refused");
+        let stream = "01900000-0000-7000-8000-00000000006b";
+        let (spool, handle) = Spool::open(config(&dir, stream)).unwrap();
+        block_on(async {
+            assert!(spool.record_refused_connections(3));
+            assert!(spool.record_refused_connections(4));
+            let snap = spool.snapshot().await.unwrap();
+            assert_eq!(snap.refused_connections, 7);
+            assert_eq!(snap.rejected_events, 0);
+            assert!(!snap.saturated);
+            // Visible sans arreter le leurre.
+            let state: Value =
+                serde_json::from_str(&fs::read_to_string(dir.join(STATE_FILE)).unwrap()).unwrap();
+            assert_eq!(state["refused_connections"], 7);
+            spool.shutdown().await.unwrap();
+        });
+        handle.join().unwrap();
+        assert!(!spool.record_refused_connections(1));
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -2200,12 +2431,8 @@ mod tests {
         state.acked_through.insert(stream.to_owned(), 0);
         state.acked_through.insert(other.to_owned(), 3);
         state.persist_ack_file().unwrap();
-        let file = state.load_ack_file_raw().unwrap().unwrap();
-        assert!(!file.streams.contains_key(stream));
-        assert_eq!(
-            file.streams.get(other).map(|item| item.through_seq),
-            Some(3)
-        );
+        let positions = load_ack_file(&state.ack_path).unwrap();
+        assert_eq!(positions, BTreeMap::from([(other.to_owned(), 3)]));
         drop(state);
         let _ = fs::remove_dir_all(&dir);
     }
@@ -2309,15 +2536,31 @@ mod tests {
         let _ = fs::remove_dir_all(&dir_keep);
 
         let dir_drop = temp_dir("compactdrop");
+        let old = "01900000-0000-7000-8000-0000000000aa";
+        fs::create_dir_all(&dir_drop).unwrap();
+        fs::write(
+            dir_drop.join(JOURNAL_FILE),
+            format!("{}\n", line(old, 1, "rule_event")),
+        )
+        .unwrap();
         let mut state_drop = IoState::open(config(&dir_drop, stream), 0).unwrap();
         state_drop
             .append(vec![item(stream, 1, "rule_event")], 0)
             .unwrap();
         state_drop.ack(stream.to_owned(), 1, 0).unwrap();
-        assert!(state_drop.acked_through.is_empty());
+        state_drop.ack(old.to_owned(), 1, 0).unwrap();
+        assert!(state_drop.entries.is_empty());
+        // L'ancien flux est oublie ; le flux courant garde sa position.
+        assert_eq!(
+            state_drop.acked_through,
+            BTreeMap::from([(stream.to_owned(), 1)])
+        );
         let ack_json: Value =
             serde_json::from_str(&fs::read_to_string(dir_drop.join(ACK_FILE)).unwrap()).unwrap();
-        assert_eq!(ack_json["streams"], serde_json::json!({}));
+        assert_eq!(
+            ack_json["streams"],
+            serde_json::json!({ stream: { "through_seq": 1 } })
+        );
         drop(state_drop);
         let _ = fs::remove_dir_all(&dir_drop);
     }
@@ -2372,7 +2615,7 @@ mod tests {
         let journal = dir.join(JOURNAL_FILE);
         fs::create_dir(&journal).unwrap();
         fs::write(journal.join("block"), b"x").unwrap();
-        let result = load_journal(&journal, 0);
+        let result = load_journal(&journal, &BTreeMap::new(), 0);
         assert!(matches!(result, Err(SpoolError::Io(_))));
         let _ = fs::remove_dir_all(&dir);
     }
@@ -2388,7 +2631,7 @@ mod tests {
         let mut readonly = original.clone();
         readonly.set_readonly(true);
         fs::set_permissions(&journal, readonly).unwrap();
-        let result = load_journal(&journal, 0);
+        let result = load_journal(&journal, &BTreeMap::new(), 0);
         fs::set_permissions(&journal, original).unwrap();
         let entries = result.unwrap();
         assert_eq!(entries.len(), 1);

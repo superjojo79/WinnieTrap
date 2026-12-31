@@ -96,7 +96,7 @@ fn parses_all_valid_profile_fixtures() {
     assert!(apache.description.is_some());
     assert_eq!(apache.rules.len(), 1);
     assert_eq!(apache.rules[0].id, "WT-R-0001");
-    assert_eq!(apache.rules[0].version, "0.1.0");
+    assert_eq!(apache.rules[0].version, "0.3.2");
     assert_eq!(apache.rules[0].rule_schema, RuleSchemaFormat::Current);
     assert_eq!(apache.rules[0].artifact, "rules/WT-R-0001/rule.json");
     assert_eq!(

@@ -14,7 +14,9 @@ winnietrap-decoy --rule <dir rule.json> --decoy <dir profile.json> \
   --sink-socket <chemin> --seed <64 hex minuscules> \
   [--spool-bytes N] [--spool-events N] \
   [--spool-reserve-bytes N] [--spool-reserve-events N] \
-  [--replay-retention-ms N] [--worker-threads 1..=8]
+  [--replay-retention-ms N] [--worker-threads 1..=8] \
+  [--max-connections N] [--max-connections-per-source N] \
+  [--request-timeout-ms N] [--write-timeout-ms N]
 ```
 
 Toutes les options listees sont obligatoires sauf celles entre crochets. La
@@ -44,6 +46,37 @@ terminales.
   HTTP normalement, conserve les evenements dans le spool et ecrit sur stderr
   que le socket Unix est indisponible. Aucun transport TCP de remplacement.
 
+#### Bornes de connexion
+
+Validees au demarrage : une valeur hors plage est refusee avant toute ecoute.
+
+| Option | Defaut | Plage | Effet |
+| --- | --- | --- | --- |
+| `--max-connections` | 128 | 2..=1024 | Plafond global. Une fois atteint, le leurre cesse d'accepter jusqu'a ce qu'une place se libere. |
+| `--max-connections-per-source` | 16 | 1 a plafond global - 1 | Plafond par source (`/32` IPv4, `/64` IPv6, IPv4 mappee comptee en IPv4). Au-dela, la connexion est fermee sans reponse. |
+| `--request-timeout-ms` | 10 000 | 1..=60 000 | Delai de reception d'une requete entiere, compte depuis son premier octet et jamais rearme. |
+| `--write-timeout-ms` | 5 000 | 1..=60 000 | Delai d'envoi de chaque reponse. |
+
+S'y ajoutent deux bornes de lecture : 5 s sans octet recu (constante
+`READ_IDLE_TIMEOUT_MS`), et `max_session_duration_ms`, declaree par la regle,
+qui court des l'ouverture de la connexion. Apres cette derniere echeance, plus
+rien n'est lu ; seule la reponse en cours part encore, dans la limite du delai
+de reponse de la regle et de `--write-timeout-ms`.
+
+- Une requete expiree emet un `input.error` avec les octets recus, dans la
+  limite de capture de la regle.
+- Un refus par quota n'emet aucun evenement : un evenement par refus
+  permettrait de saturer le spool. Les refus sont comptes dans
+  `refused_connections` de `state.json`, mis a jour au plus une fois par
+  seconde. L'adresse en cause reste visible par les evenements de ses
+  connexions admises.
+- Avec les defauts, huit sources suffisent a atteindre le plafond global. **Le
+  quota ne protege donc pas d'une attaque distribuee** : ce sont les echeances
+  qui en limitent l'effet, en liberant chaque place.
+- Des clients derriere un meme NAT partagent un quota. Un reseau de conteneurs
+  peut produire le meme effet pour tous les clients : voir
+  [deploy/podman/README.md](../../deploy/podman/README.md#adresse-source-et-quota-par-source).
+
 #### Spool
 
 Repertoire `--spool-dir`, ecrit par un thread dedie `wt-spool-io` hors
@@ -63,6 +96,12 @@ est suivie d'un `fsync` avant qu'un evenement soit considere capture.
 
 Un evenement n'est purge du spool qu'apres acquittement durable et expiration
 du delai de rejeu borne (`--replay-retention-ms`).
+
+Apres une purge partielle, le journal commence au-dela de la sequence 1. Le
+leurre ne redemarre que si `ack.json` prouve que les evenements absents ont ete
+acquittes ; sinon c'est un trou et l'ouverture est refusee. Ne jamais supprimer
+`ack.json` sans le journal. Apres une erreur d'ecriture, tout ajout est refuse
+jusqu'au redemarrage, qui retire l'eventuelle ligne tronquee.
 
 #### Client sink
 

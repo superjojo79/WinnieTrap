@@ -88,7 +88,14 @@ fn golden_static_200_response_byte_exact() {
 #[test]
 fn golden_404_error_page_from_wt_core_with_substitution() {
     let rule = apache_rule();
-    let evaluation = evaluate_request(&rule, "GET", "/", "HTTP/1.1", "web-intranet-01", 8080);
+    let evaluation = evaluate_request(
+        &rule,
+        "GET",
+        "/absente",
+        "HTTP/1.1",
+        "web-intranet-01",
+        8080,
+    );
     assert_eq!(evaluation.response.status, 404);
     assert_eq!(evaluation.response.delay_ms, 0);
     assert_eq!(

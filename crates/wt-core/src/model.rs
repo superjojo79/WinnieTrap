@@ -164,13 +164,13 @@ pub struct Provenance {
     pub author_kind: AuthorKind,
     /// Nom de l'auteur.
     pub author: String,
-    /// Skill generateur (obligatoire pour un agent, controle par le gate).
+    /// Skill generateur, s'il y en a un ; toujours avec `skill_version`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skill: Option<String>,
-    /// Version du skill.
+    /// Version du skill ; toujours avec `skill`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skill_version: Option<String>,
-    /// Modele generateur.
+    /// Modele generateur (obligatoire pour un agent, impose par le schema).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
     /// Date de generation.

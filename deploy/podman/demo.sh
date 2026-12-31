@@ -34,7 +34,7 @@ DECOY_IMAGE="${WT_DECOY_IMAGE:-localhost/winnietrap-decoy:m0}"
 SINK_IMAGE="${WT_SINK_IMAGE:-localhost/winnietrap-sink:m0}"
 # Client HTTP épinglé par digest (servant uniquement à émettre la requête de
 # démonstration dans l'espace réseau du leurre et à tester l'absence de route).
-DEMO_CLIENT_IMAGE="curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
+DEMO_CLIENT_IMAGE="docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
 
 DECOY_UID="10001:10001"
 SINK_UID="10001:10001"

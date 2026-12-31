@@ -9,7 +9,7 @@
       "rule_id": "WT-R-0001",
       "title": "Exemple 1 — WT-R-0001, CVE-2021-41773 (traversée de chemin, mono-requête)",
       "expected": "valid",
-      "note": "Extrait tel quel du bloc JSON de l'ADR-0001 (exemple 1)."
+      "note": "Extrait du bloc JSON de l'ADR-0001 (exemple 1), provenance corrigée par l'ADR-0014."
     },
     {
       "file": "WT-R-9002.json",

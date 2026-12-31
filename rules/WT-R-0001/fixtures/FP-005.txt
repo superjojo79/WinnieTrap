@@ -1,6 +1,6 @@
 # =====================================================================
 # INERTE - fixture de test WT-R-0001 - cas FP-005 (fingerprint)
-# Requête HTTP/1.0 sur / : acceptée, en-tête Server et page 404 cohérents.
+# Requête HTTP/1.0 sur / : acceptée, en-tête Server et page d'accueil cohérents.
 # Ne jamais executer, rejouer ni interpreter hors d'un laboratoire autorise.
 # Source normative des octets : rules/WT-R-0001/rule.json, tests[id=FP-005].request
 # raw_b64 = R0VUIC8gSFRUUC8xLjANCkhvc3Q6IHdlYi1pbnRyYW5ldC0wMQ0KVXNlci1BZ2VudDogTW96aWxsYS81LjANCg0K

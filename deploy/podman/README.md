@@ -156,10 +156,13 @@ pour inspection.
 - **Images** : la construction télécharge les images de base et les crates
   depuis Internet. Les images de base sont épinglées par digest de manifeste
   multi-arch, résolus depuis Docker Hub le 2026-12-31 :
-  - `rust:1.101.0-slim-bookworm@sha256:caa025454039d15b7ee1b7b546feda744fd691614fb9a9299c92b33459e0d7de`
-  - `debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c`
+  - `docker.io/library/rust:1.101.0-slim-bookworm@sha256:caa025454039d15b7ee1b7b546feda744fd691614fb9a9299c92b33459e0d7de`
+  - `docker.io/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c`
   - client de démonstration :
-    `curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c`
+    `docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c`
+
+  Les noms sont complets : un Podman Linux sans registre de recherche
+  configuré peut donc construire les images sans réglage.
   Une fois les images construites, la démonstration elle-même n'a pas besoin
   d'Internet : le leurre est en `--network none` et le client de démonstration
   partage ce namespace.
@@ -256,6 +259,34 @@ podman volume rm -f wt-spool-<run_id> wt-socket-<run_id> wt-sink-data-<run_id>
 En cas d'échec, les journaux disponibles sont capturés, `RESULTAT=echec` est
 ajouté au rapport et les ressources sont supprimées (sauf conservation
 demandée).
+
+## Adresse source et quota par source
+
+Le leurre limite les connexions simultanées par adresse source (16 par défaut).
+Si le réseau du conteneur masque cette adresse, tous les clients partagent un
+seul quota : un attaquant peut alors de nouveau bloquer les autres, et les
+événements portent une adresse inutilisable pour un blocage.
+
+Constat du 2026-12-31 avec Podman 4.9.3 sous Linux : un serveur TCP minimal dans
+un conteneur, port publié, trois clients sur l'hôte, dont un sur son adresse
+non locale (`192.0.2.2` ici).
+
+| Mode réseau | Adresse vue pour un client sur l'adresse non locale de l'hôte | Adresse réelle conservée |
+| --- | --- | --- |
+| Rootful, bridge (netavark) | `192.0.2.2` | Oui |
+| Rootless, défaut de cette version (slirp4netns, `rootlessport`) | `10.0.2.100` | **Non**, tous les clients confondus |
+| Rootless, réseau bridge nommé | `10.89.0.2` | **Non**, tous les clients confondus |
+| Rootless, `slirp4netns:port_handler=slirp4netns` | `192.0.2.2` | Oui |
+| Rootless, `pasta` | `192.0.2.1` | Non concluant : client et conteneur sur le même hôte |
+
+Les clients passant par la boucle locale de l'hôte sont réécrits dans presque
+tous les modes ; ce n'est pas représentatif d'un attaquant distant.
+
+Avant toute exposition réelle, envoyer une requête depuis **deux machines
+distantes** et vérifier que `source.ip` diffère dans les événements. Ce constat
+n'a pas été refait avec Podman 5.8, ni avec la machine Podman sous Windows, ni
+depuis une machine distante. La démonstration M0 n'est pas concernée : le leurre
+y est en `--network none`, avec un seul client.
 
 ## Variables et options CLI
 
@@ -403,14 +434,16 @@ sont couverts par la CI et le gate, rappelés ici pour situer le périmètre.
   spool et la socket sont les seuls montages inscriptibles (le volume socket
   est monté en lecture seule côté leurre). Le conteneur ne monte ni socket
   Podman, ni répertoire de l'hôte, ni périphérique.
-- **Démonstration exécutée sous Windows seulement.** Le 2026-12-31, `demo.ps1`
+- **Environnements où la démonstration a réussi.** Le 2026-12-31, `demo.ps1`
   a réussi avec Podman 5.8.10 (machine rootless, images reconstruites) :
   `RESULTAT=succes`, requête HTTP 200, événement `wt.http.path_traversal`
   valide dans le NDJSON, socket en 0700, capacités effectives et bornées
   nulles, aucune route sortante. L'archive `out/20261231T022445Z` reste
-  locale et ignorée par git. La démonstration `demo.sh` reste à exécuter dans
-  un environnement Linux avec Podman rootless (WSL2 local bloqué par l'absence
-  de Podman et un mot de passe `sudo`).
+  locale et ignorée par git. Le même jour, `demo.sh`, construction
+  comprise, a réussi sous Ubuntu 24.04 avec Podman 4.9.3 et aucun registre de
+  recherche configuré. Limites de cet essai : Podman lancé en root, crates
+  fournies hors ligne au conteneur de construction (proxy de l'environnement).
+  Restent à vérifier : `demo.sh` sous WSL2 et avec Podman 5.8.
 - **Images et dérives.** Les digests des images de base ont été résolus le
   2026-12-31 ; toute mise à jour de digest ou de version de client de
   démonstration doit passer par une PR relue. Aucune mise à jour automatique

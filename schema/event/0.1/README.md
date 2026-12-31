@@ -13,6 +13,7 @@ Schéma normatif de l'enveloppe NDJSON de télémétrie (ADR-0005 D9-D14), compl
 ## Conventions et interprétations
 
 - `capture` est facultatif pour `rule_event` et `input_error`, interdit pour `engine_error`. `capture.raw.encoding` vaut toujours `base64url` sans remplissage ; `capture.captures[].encoding` vaut `utf8_lossy` ou `base64url`. `stored_bytes <= 2048`, table `captures` de 32 éléments au plus.
+- `capture.raw` contient les octets bruts de la requête, tronqués à 2048 : ligne de requête, en-têtes (cookies et `Authorization` compris) et corps. Il peut donc porter des données personnelles ou des identifiants, même si la règle ne capture pas le corps. `captures[]` ne contient que les captures déclarées par la règle.
 - `input.error` porte `category: error`, `severity: low` et l'un des sept codes : `malformed_request`, `unsupported_version`, `unsupported_transfer_coding`, `unsupported_method` (méthode HTTP inconnue ou non implémentée, ex. `FOO` -> 501 Not Implemented), `ambiguous_framing`, `limit_exceeded`, `encoding_invalid`.
 - `engine.error` porte `category: error`, `severity: medium` et l'un des cinq codes : `internal_error`, `sink_failure`, `spool_failure`, `invariant_violation`, `schema_violation`.
 - `rule` vaut `null` hors contexte de règle et un objet `{id, version}` obligatoire pour `rule_event`.

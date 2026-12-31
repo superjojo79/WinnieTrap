@@ -1,0 +1,17 @@
+# =====================================================================
+# INERTE - fixture de test WT-R-0001 - cas BD-020 (boundaries)
+# POST sans alias en hexadécimal majuscule, une seule remontée : événement d'attaque, page 403.
+# Ne jamais executer, rejouer ni interpreter hors d'un laboratoire autorise.
+# Source normative des octets : rules/WT-R-0001/rule.json, tests[id=BD-020].request
+# raw_b64 = UE9TVCAvLiUyRS9ldGMvcGFzc3dkIEhUVFAvMS4xDQpIb3N0OiB3ZWItaW50cmFuZXQtMDENClVzZXItQWdlbnQ6IGN1cmwvOC41LjANCkNvbnRlbnQtTGVuZ3RoOiAwDQoNCg==
+# La requete en clair ci-dessous est encadree par les marqueurs DEBUT et FIN ;
+# elle est strictement inerte : aucune charge active, aucun code executable.
+# =====================================================================
+----- DEBUT OCTETS DE LA REQUETE -----
+POST /.%2E/etc/passwd HTTP/1.1
+Host: web-intranet-01
+User-Agent: curl/8.5.0
+Content-Length: 0
+
+
+----- FIN OCTETS DE LA REQUETE -----

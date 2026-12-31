@@ -80,14 +80,14 @@ fn full_rule_package_passes_all_checks() {
     assert!(report.semantic_valid);
     assert!(report.layout_valid);
     assert_eq!(report.rule_id.as_deref(), Some("WT-R-0001"));
-    assert_eq!(report.fixtures_declared, 34);
-    assert_eq!(report.fixtures_verified, 34);
+    assert_eq!(report.fixtures_declared, 49);
+    assert_eq!(report.fixtures_verified, 49);
     assert_eq!(report.profiles.len(), 1);
     assert!(report.profiles[0].ok);
     assert!(report.diagnostics.is_empty());
     let execution = report.execution.as_ref().unwrap();
-    assert_eq!(execution.executed, 34);
-    assert_eq!(execution.passed, 34);
+    assert_eq!(execution.executed, 49);
+    assert_eq!(execution.passed, 49);
     assert_eq!(execution.failed, 0);
     assert!(execution.coverage.complete);
     assert!(execution.coverage.missing.is_empty());
@@ -180,8 +180,8 @@ fn missing_fixture_fails_fixture_verification() {
     fs::remove_file(target.join("fixtures/HP-001.txt")).unwrap();
     let report = run_validate(&target, None, None, &root);
     assert!(!report.ok);
-    assert_eq!(report.fixtures_declared, 34);
-    assert_eq!(report.fixtures_verified, 33);
+    assert_eq!(report.fixtures_declared, 49);
+    assert_eq!(report.fixtures_verified, 48);
     assert!(
         report
             .diagnostics
@@ -203,11 +203,11 @@ fn execution_status_mismatch_fails_test_without_semantic_error() {
     assert!(report.schema_valid);
     assert!(report.semantic_valid);
     assert!(report.layout_valid);
-    assert_eq!(report.fixtures_verified, 34);
+    assert_eq!(report.fixtures_verified, 49);
     assert!(report.diagnostics.iter().any(|d| d.code == "E_TEST_STATUS"));
     let execution = report.execution.as_ref().unwrap();
     assert_eq!(execution.failed, 1);
-    assert_eq!(execution.passed, 33);
+    assert_eq!(execution.passed, 48);
 }
 
 #[test]

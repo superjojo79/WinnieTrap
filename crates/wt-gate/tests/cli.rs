@@ -118,16 +118,16 @@ fn validate_full_rule_directory_and_file_are_deterministic_json() {
     assert_eq!(report["ok"], true);
     assert_eq!(report["full_package"], true);
     assert_eq!(report["rule_id"], "WT-R-0001");
-    assert_eq!(report["rule_version"], "0.1.0");
+    assert_eq!(report["rule_version"], "0.3.2");
     assert_eq!(report["schema_valid"], true);
     assert_eq!(report["semantic_valid"], true);
     assert_eq!(report["layout_valid"], true);
-    assert_eq!(report["fixtures_declared"], 34);
-    assert_eq!(report["fixtures_verified"], 34);
+    assert_eq!(report["fixtures_declared"], 49);
+    assert_eq!(report["fixtures_verified"], 49);
     assert_eq!(report["profiles"].as_array().unwrap().len(), 1);
     assert_eq!(report["profiles"][0]["ok"], true);
-    assert_eq!(report["execution"]["executed"], 34);
-    assert_eq!(report["execution"]["passed"], 34);
+    assert_eq!(report["execution"]["executed"], 49);
+    assert_eq!(report["execution"]["passed"], 49);
     assert_eq!(report["execution"]["failed"], 0);
     assert_eq!(report["execution"]["coverage"]["complete"], true);
     assert_eq!(report["diagnostics"].as_array().unwrap().len(), 0);
@@ -141,7 +141,7 @@ fn validate_full_rule_directory_and_file_are_deterministic_json() {
     let file_report = parse_json(&from_file);
     assert_eq!(file_report["ok"], true);
     assert_eq!(file_report["full_package"], true);
-    assert_eq!(file_report["execution"]["passed"], 34);
+    assert_eq!(file_report["execution"]["passed"], 49);
 }
 
 #[test]
@@ -173,7 +173,7 @@ fn validate_schema_only_fixtures_and_override_follow_adr_form() {
         assert_eq!(report["diagnostics"].as_array().unwrap().len(), 0);
         checked += 1;
     }
-    assert_eq!(checked, 5);
+    assert_eq!(checked, 6);
 
     let minimal = "schema/rule/0.1/fixtures/valid/WT-R-9001-minimal.json";
     let adr_form = run_wt(
@@ -356,8 +356,8 @@ fn validate_temp_package_reports_semantic_and_fixture_failures() {
     assert_eq!(output.status.code(), Some(1));
     let report = parse_json(&output);
     assert_eq!(report["ok"], false);
-    assert_eq!(report["fixtures_declared"], 34);
-    assert_eq!(report["fixtures_verified"], 33);
+    assert_eq!(report["fixtures_declared"], 49);
+    assert_eq!(report["fixtures_verified"], 48);
     assert!(
         report["diagnostics"]
             .as_array()

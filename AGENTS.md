@@ -137,13 +137,13 @@ Interdits :
 - Inventer un comportement non étayé par une source : toute approximation est signalée dans les notes de fidélité de la règle.
 - Exposer une empreinte sans source ou copier l'identité réelle d'une organisation (domaine, certificat, marque) : l'empreinte émule un produit et une version, jamais une organisation existante.
 - Faire déclencher une action défensive par une règle : le lien événement -> action appartient aux playbooks, jamais aux règles.
-- Publier une règle sans revue humaine.
+- Publier une règle sans l'accord du propriétaire, nominatif ou par instruction générale (ADR-0011 D3).
 
 ## 5. Contrat d'une règle (structurel ; normatif dans `schema/rule/0.1/rule.schema.json` et ADR-0001)
 
 Un paquet de règle contient au minimum :
 
-- **Manifeste** — identifiant stable (par exemple `WT-R-0001`), version (semver), CVE(s), produit et versions vulnérables/corrigées, sévérité, références, provenance (auteur humain ou agent, skill et version du skill), licence.
+- **Manifeste** — identifiant stable (par exemple `WT-R-0001`), version (semver), CVE(s), produit et versions vulnérables/corrigées, sévérité, références, provenance (auteur humain ou agent ; modèle, obligatoire pour un agent ; skill et version du skill s'il y en a un, ADR-0014), licence.
 - **Surface** — protocole, points d'entrée, conditions de correspondance.
 - **Comportement** — machine à états et réponses émulées.
 - **Empreinte** — marqueurs du produit et de la version émulés : bannière, en-têtes, pages d'erreur, ressources par défaut, dialecte TLS, chaînes de version ; complétés par le profil d'empreinte du leurre (pile réseau, timing, voisins).
@@ -175,7 +175,7 @@ Règles de forme :
 
 - Conventional Commits (`feat`, `fix`, `test`, `docs`, `chore`, `refactor`, `sec`), description en français, scope = composant (`engine`, `rule`, `schema`, `skill`, `response`, `connector`, `docs`...). Exemple : `feat(rule): WT-R-0001 émule la traversée de chemin CVE-XXXX-YYYY`.
 - Une PR = un sujet. Toute règle, tout playbook et tout connecteur font l'objet d'une PR dédiée.
-- Un agent propose, relit et vérifie ; il n'accepte jamais. Il ne fusionne que sur instruction du propriétaire. Une instruction générale de fusion ne vaut pas acceptation d'un ADR, d'un invariant, d'une règle, d'un schéma, d'un playbook, d'un connecteur, d'un garde-fou ou d'un ajout à la baseline : il faut un accord qui le nomme ([ADR-0011](docs/adr/0011-roles-des-agents.md)).
+- Un agent propose, relit et vérifie ; il n'accepte jamais. Il ne fusionne que sur instruction du propriétaire. Une instruction générale de fusion couvre le code, les règles, les schémas et la baseline ; elle ne vaut pas acceptation d'un ADR ni d'une modification des invariants, qui demandent un accord qui les nomme ([ADR-0011](docs/adr/0011-roles-des-agents.md)).
 - Ne jamais committer de secrets, de données réelles ou de payloads actifs.
 
 ### Sécurité du dépôt
@@ -226,6 +226,7 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 ├── schema/
 │   ├── rule/0.1/          # rule.schema.json + exemples et fixtures de conformité
 │   ├── event/0.1/         # wt.event-0.1.schema.json (enveloppe NDJSON) + registre + fixtures
+│   ├── event/0.2/         # brouillon non implémenté (T-019), même disposition
 │   ├── decoy/0.1/         # profile.schema.json (profil de leurre), registre de capacités, fixtures
 │   └── backend/0.1/       # descriptor.schema.json (descripteur de backend), fixtures
 ├── crates/

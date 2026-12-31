@@ -109,7 +109,7 @@ fn assert_product_markers_match(rule: &RulePackage, marker: &ProductMarkers) {
 fn boundaries_rules() -> Vec<RulePackage> {
     (1..=8)
         .map(|index| {
-            let mut rule = apache_rule();
+            let mut rule = fixture_rule_0001();
             rule.manifest.id = format!("WT-R-{index:04}");
             rule
         })
@@ -264,7 +264,7 @@ fn minimal_profile_resolution_and_absent_description() {
 #[test]
 fn features_profile_multi_rule_alignment_and_extra_rules() {
     let profile = parse_profile(FEATURES_PROFILE_JSON);
-    let rule_0001 = apache_rule();
+    let rule_0001 = fixture_rule_0001();
     let rule_9003 = parse_rule(RULE_9003_JSON);
     let rule_9004 = parse_rule(RULE_9004_JSON);
     let rule_9005 = parse_rule(RULE_9005_JSON);
@@ -427,7 +427,7 @@ fn rule_selection_errors_are_typed() {
     let features = parse_profile(FEATURES_PROFILE_JSON);
     let rule_0001 = apache_rule();
     assert_eq!(
-        resolve_profile(&features, &[&rule_0001]),
+        resolve_profile(&features, &[&fixture_rule_0001()]),
         Err(ProfileError::RuleNotFound {
             rule_id: "WT-R-9003".to_owned(),
         })
@@ -474,14 +474,14 @@ fn rule_selection_errors_are_typed() {
     );
 
     let mut profile_version = apache_profile();
-    profile_version.rules[0].version = "0.2.0".to_owned();
+    profile_version.rules[0].version = "9.0.0".to_owned();
     let mismatch = resolve_profile(&profile_version, &[&rule_0001]);
     assert_eq!(
         mismatch,
         Err(ProfileError::RuleVersionMismatch {
             rule_id: "WT-R-0001".to_owned(),
-            expected: "0.2.0".to_owned(),
-            actual: "0.1.0".to_owned(),
+            expected: "9.0.0".to_owned(),
+            actual: "0.3.2".to_owned(),
         })
     );
 
@@ -492,7 +492,7 @@ fn rule_selection_errors_are_typed() {
         mismatch,
         Err(ProfileError::RuleVersionMismatch {
             rule_id: "WT-R-0001".to_owned(),
-            expected: "0.1.0".to_owned(),
+            expected: "0.3.2".to_owned(),
             actual: "0.1.1".to_owned(),
         })
     );
@@ -504,7 +504,7 @@ fn rule_selection_errors_are_typed() {
         resolve_profile(&apache_profile(), &[&both_bad]),
         Err(ProfileError::RuleVersionMismatch {
             rule_id: "WT-R-0001".to_owned(),
-            expected: "0.1.0".to_owned(),
+            expected: "0.3.2".to_owned(),
             actual: "2.0.0".to_owned(),
         })
     );
@@ -523,7 +523,7 @@ fn rule_selection_errors_are_typed() {
     let mut rule_9003_wrong = rule_9003.clone();
     rule_9003_wrong.manifest.version = "0.2.1".to_owned();
     assert_eq!(
-        resolve_profile(&features, &[&rule_0001, &rule_9003_wrong]),
+        resolve_profile(&features, &[&fixture_rule_0001(), &rule_9003_wrong]),
         Err(ProfileError::RuleVersionMismatch {
             rule_id: "WT-R-9003".to_owned(),
             expected: "0.2.0".to_owned(),
@@ -594,7 +594,7 @@ fn invalid_default_resource_bodies_are_rejected() {
         .expect("ressources")[0]
         .body = StaticBody::Base64("!!!!".to_owned());
     let error =
-        resolve_profile(&features, &[&apache_rule(), &bad_9003]).expect_err("9003 invalide");
+        resolve_profile(&features, &[&fixture_rule_0001(), &bad_9003]).expect_err("9003 invalide");
     match error {
         ProfileError::ResourceBodyInvalid {
             rule_id,
@@ -1090,7 +1090,7 @@ fn all_profile_fields_participate_in_digest() {
 
     let mut swapped = parse_profile(FEATURES_PROFILE_JSON);
     swapped.rules.reverse();
-    let rule_0001 = apache_rule();
+    let rule_0001 = fixture_rule_0001();
     let rule_9003 = parse_rule(RULE_9003_JSON);
     let resolved = resolve_profile(&swapped, &[&rule_0001, &rule_9003]).expect("ordre des regles");
     assert_eq!(resolved.rules[0].id, "WT-R-9003");
@@ -1263,7 +1263,7 @@ fn canonical_value_and_digest_are_consistent_across_profiles() {
         resolve_profile(&parse_profile(MINIMAL_PROFILE_JSON), &[&rule_9001]).expect("minimal"),
         resolve_profile(
             &parse_profile(FEATURES_PROFILE_JSON),
-            &[&rule_0001, &rule_9003],
+            &[&fixture_rule_0001(), &rule_9003],
         )
         .expect("features"),
         resolve_profile(&parse_profile(BOUNDARIES_PROFILE_JSON), &refs_boundaries).expect("bornes"),

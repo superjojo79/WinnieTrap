@@ -29,6 +29,11 @@
       "reason": "Regle valide avec fixture_sha256 sur les quatre tests (HP, EP, BD, FP), propriete optionnelle generalisee."
     },
     {
+      "path": "valid/WT-R-9007-agent-without-skill.json",
+      "expected": "valid",
+      "reason": "Provenance agent avec model et sans skill (ADR-0014)."
+    },
+    {
       "path": "invalid/invalid_root_unknown_key.json",
       "expected": "invalid",
       "reason": "cle racine inconnue interdite par additionalProperties"
@@ -129,14 +134,19 @@
       "reason": "au moins une source requise"
     },
     {
+      "path": "invalid/invalid_manifest_agent_missing_model.json",
+      "expected": "invalid",
+      "reason": "provenance agent sans model"
+    },
+    {
       "path": "invalid/invalid_manifest_agent_missing_skill.json",
       "expected": "invalid",
-      "reason": "provenance agent sans skill"
+      "reason": "skill_version sans skill"
     },
     {
       "path": "invalid/invalid_manifest_agent_missing_skill_version.json",
       "expected": "invalid",
-      "reason": "provenance agent sans skill_version"
+      "reason": "skill sans skill_version"
     },
     {
       "path": "invalid/invalid_manifest_provenance_unknown_key.json",
