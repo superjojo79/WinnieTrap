@@ -156,10 +156,13 @@ pour inspection.
 - **Images** : la construction télécharge les images de base et les crates
   depuis Internet. Les images de base sont épinglées par digest de manifeste
   multi-arch, résolus depuis Docker Hub le 2026-12-31 :
-  - `rust:1.101.0-slim-bookworm@sha256:caa025454039d15b7ee1b7b546feda744fd691614fb9a9299c92b33459e0d7de`
-  - `debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c`
+  - `docker.io/library/rust:1.101.0-slim-bookworm@sha256:caa025454039d15b7ee1b7b546feda744fd691614fb9a9299c92b33459e0d7de`
+  - `docker.io/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c`
   - client de démonstration :
-    `curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c`
+    `docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c`
+
+  Les noms sont complets : un Podman Linux sans registre de recherche
+  configuré peut donc construire les images sans réglage.
   Une fois les images construites, la démonstration elle-même n'a pas besoin
   d'Internet : le leurre est en `--network none` et le client de démonstration
   partage ce namespace.
@@ -403,14 +406,16 @@ sont couverts par la CI et le gate, rappelés ici pour situer le périmètre.
   spool et la socket sont les seuls montages inscriptibles (le volume socket
   est monté en lecture seule côté leurre). Le conteneur ne monte ni socket
   Podman, ni répertoire de l'hôte, ni périphérique.
-- **Démonstration exécutée sous Windows seulement.** Le 2026-12-31, `demo.ps1`
+- **Environnements où la démonstration a réussi.** Le 2026-12-31, `demo.ps1`
   a réussi avec Podman 5.8.10 (machine rootless, images reconstruites) :
   `RESULTAT=succes`, requête HTTP 200, événement `wt.http.path_traversal`
   valide dans le NDJSON, socket en 0700, capacités effectives et bornées
   nulles, aucune route sortante. L'archive `out/20261231T022445Z` reste
-  locale et ignorée par git. La démonstration `demo.sh` reste à exécuter dans
-  un environnement Linux avec Podman rootless (WSL2 local bloqué par l'absence
-  de Podman et un mot de passe `sudo`).
+  locale et ignorée par git. Le même jour, `demo.sh`, construction
+  comprise, a réussi sous Ubuntu 24.04 avec Podman 4.9.3 et aucun registre de
+  recherche configuré. Limites de cet essai : Podman lancé en root, crates
+  fournies hors ligne au conteneur de construction (proxy de l'environnement).
+  Restent à vérifier : `demo.sh` sous WSL2 et avec Podman 5.8.
 - **Images et dérives.** Les digests des images de base ont été résolus le
   2026-12-31 ; toute mise à jour de digest ou de version de client de
   démonstration doit passer par une PR relue. Aucune mise à jour automatique
