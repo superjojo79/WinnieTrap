@@ -190,3 +190,9 @@ D21. L'invariant 13 de AGENTS.md est remplacé, dans la même PR que l'acceptati
 - [Arbitrage du 2026-12-30](arbitrage-2026-12-30.md) : entrées A-03, A-04, A-06, A-09, A-12 à A-18, A-33, A-37, A-43, A-45, A-50, A-51, A-52 à A-54 (consulté le 2026-12-30).
 - [Gabarit ADR 0000](0000-gabarit.md) et [règles du dossier ADR](README.md) (consultés le 2026-12-30).
 - Aucune source externe consultée.
+
+## Amendement du 2026-12-31 (ADR-0009)
+
+Amendement introduit par l'[ADR-0009](0009-jalons-intermediaires.md), dont l'acceptation résulte de la fusion par l'utilisateur de la PR qui l'ajoute. Le texte d'origine n'est pas réécrit.
+
+- **D9 (mécanisme de blocage de M1).** Le livrable n'est plus le connecteur local `linux.netfilter.ip_block`, mais une alerte de blocage et une liste à expiration destinées aux équipements de l'institution (ADR-0009 D13 à D16). T-011 porte sur ce mécanisme. Les autres exigences de D9 sont inchangées, notamment l'adresse unique et la non-éligibilité d'un consommateur qui ne sait pas expirer seul.
