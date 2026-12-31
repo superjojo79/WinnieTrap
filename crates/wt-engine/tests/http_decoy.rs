@@ -87,6 +87,70 @@ fn happy_path_traversal_response_and_chained_event() {
 }
 
 #[test]
+fn traversal_variants_are_classified_as_attacks() {
+    let temp = TempDir::new("http-variants");
+    let port = free_port();
+    let mut child = spawn_decoy(&temp, port, &[]);
+    let attack = "wt.http.path_traversal";
+    let probe = "wt.http.unmatched";
+    let cases: [(&str, u16, &str); 8] = [
+        ("EP-002", 404, attack),
+        ("HP-006", 200, attack),
+        ("HP-007", 403, attack),
+        ("HP-008", 200, attack),
+        ("BD-019", 404, attack),
+        ("BD-017", 404, probe),
+        ("BD-018", 404, probe),
+        ("BD-014", 405, probe),
+    ];
+    for (index, (case, status, kind)) in cases.into_iter().enumerate() {
+        let response = send_raw(port, &fixture_raw(case));
+        assert_eq!(status_of(&response), status, "cas {case}");
+        let lines = wait_lines(&temp, index + 1, Duration::from_secs(10));
+        assert_eq!(lines.len(), index + 1, "un seul evenement pour {case}");
+        let event = json_lines(&lines).pop().expect("evenement");
+        assert_eq!(event["rule_event"]["type"], kind, "cas {case}");
+        let severity = if kind == attack { "high" } else { "low" };
+        assert_eq!(event["rule_event"]["severity"], severity, "cas {case}");
+    }
+    kill_child(&mut child);
+}
+
+#[test]
+fn attacks_are_detected_on_every_request_of_a_connection() {
+    let temp = TempDir::new("http-reuse");
+    let port = free_port();
+    let mut child = spawn_decoy(&temp, port, &[]);
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connexion");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .expect("delai de lecture");
+    for case in ["HP-004", "HP-001", "HP-001", "HP-007"] {
+        stream.write_all(&fixture_raw(case)).expect("ecriture");
+    }
+    stream
+        .shutdown(std::net::Shutdown::Write)
+        .expect("fin d'ecriture");
+    let text = String::from_utf8_lossy(&read_until_eof(&mut stream)).into_owned();
+    let statuses = text
+        .match_indices("HTTP/1.1 ")
+        .filter_map(|(index, prefix)| text.get(index + prefix.len()..index + prefix.len() + 3))
+        .collect::<Vec<_>>();
+    assert_eq!(statuses, ["403", "200", "200", "403"]);
+    let lines = wait_lines(&temp, 4, Duration::from_secs(10));
+    assert_eq!(
+        event_types(&lines),
+        [
+            "wt.http.unmatched",
+            "wt.http.path_traversal",
+            "wt.http.path_traversal",
+            "wt.http.path_traversal"
+        ]
+    );
+    kill_child(&mut child);
+}
+
+#[test]
 fn error_paths_are_classified_by_core() {
     let temp = TempDir::new("http-errors");
     let port = free_port();

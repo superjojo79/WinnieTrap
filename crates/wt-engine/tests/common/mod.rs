@@ -11,10 +11,10 @@
 
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const SEED: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -88,9 +88,26 @@ pub fn fixture_raw(case: &str) -> Vec<u8> {
     panic!("fixture {case} sans octets exploitables");
 }
 
+/// Port libre, choisi sans jamais ouvrir de socket d'ecoute. Un `bind` d'essai
+/// peut etre herite, entre `fork` et `exec`, par le processus qu'un autre test
+/// lance : il accepte alors une connexion a la place du leurre, qui semble pret
+/// trop tot. Chaque processus de test a sa tranche, sous la plage ephemere
+/// (32768 et plus sous Linux, 49152 et plus sous Windows).
 pub fn free_port() -> u16 {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("port ephemere");
-    listener.local_addr().expect("adresse locale").port()
+    const FIRST: u32 = 20_000;
+    const SLICES: u32 = 375;
+    const SLICE_PORTS: u32 = 32;
+    static ISSUED: AtomicU32 = AtomicU32::new(0);
+    let slice = FIRST + (std::process::id() % SLICES) * SLICE_PORTS;
+    loop {
+        let offset = ISSUED.fetch_add(1, Ordering::SeqCst);
+        assert!(offset < SLICE_PORTS, "tranche de ports epuisee");
+        let port = u16::try_from(slice + offset).expect("port valide");
+        let address = SocketAddr::from(([127, 0, 0, 1], port));
+        if TcpStream::connect_timeout(&address, Duration::from_millis(200)).is_err() {
+            return port;
+        }
+    }
 }
 
 pub fn port_is_free(port: u16) -> bool {

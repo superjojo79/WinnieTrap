@@ -507,6 +507,19 @@ pub(crate) fn test_meta() -> wt_core::events::EnvelopeMeta {
     }
 }
 
+/// Version de WT-R-0001 livree dans le depot, pour que les tests du sink suivent
+/// son evolution.
+#[cfg(test)]
+pub(crate) fn shipped_rule_version() -> String {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../rules/WT-R-0001/rule.json");
+    let value = crate::schema::read_bounded_json(&path, "regle").expect("regle lisible");
+    value["manifest"]["version"]
+        .as_str()
+        .expect("version de regle")
+        .to_owned()
+}
+
 /// Scelle des evenements de test dans une chaine (`wt.http.unmatched` ou
 /// `input.error`) pour alimenter le sink.
 #[cfg(test)]
@@ -538,7 +551,7 @@ pub(crate) fn seal_test_events(count: usize, stream_id: &str) -> Vec<String> {
             PendingEvent::rule_event(
                 RuleRef {
                     id: "WT-R-0001".to_owned(),
-                    version: "0.1.0".to_owned(),
+                    version: shipped_rule_version(),
                 },
                 &emission,
                 None,
@@ -547,7 +560,7 @@ pub(crate) fn seal_test_events(count: usize, stream_id: &str) -> Vec<String> {
             PendingEvent::input_error(
                 Some(RuleRef {
                     id: "WT-R-0001".to_owned(),
-                    version: "0.1.0".to_owned(),
+                    version: shipped_rule_version(),
                 }),
                 InputErrorCode::UnsupportedMethod,
                 None,
@@ -848,7 +861,7 @@ mod tests {
         let unknown_rule = tamper(&lines[0], |env| {
             env.rule = Some(RuleRef {
                 id: "WT-R-9999".to_owned(),
-                version: "0.1.0".to_owned(),
+                version: shipped_rule_version(),
             });
         });
         assert_eq!(

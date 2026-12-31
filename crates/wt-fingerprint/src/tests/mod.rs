@@ -81,6 +81,14 @@ pub(crate) fn apache_rule() -> RulePackage {
     parse_rule(RULE_0001_JSON)
 }
 
+/// WT-R-0001 a la version que citent les profils de fixture du schema : ces
+/// fixtures ne suivent pas les versions livrees de la regle.
+pub(crate) fn fixture_rule_0001() -> RulePackage {
+    let mut rule = apache_rule();
+    rule.manifest.version = "0.1.0".to_owned();
+    rule
+}
+
 pub(crate) fn golden_digest() -> &'static str {
     GOLDEN_APACHE_DIGEST.trim_end()
 }
