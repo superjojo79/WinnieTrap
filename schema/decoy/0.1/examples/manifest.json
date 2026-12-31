@@ -1,0 +1,17 @@
+{
+  "schema": "wt.decoy-profile/0.1",
+  "schema_id": "urn:winnietrap:schema:decoy-profile:0.1",
+  "schema_file": "../profile.schema.json",
+  "registry_file": "../registry.json",
+  "examples": [
+    {
+      "file": "profile_apache-2.4.49.json",
+      "profile_id": "http-cleartext-apache-2-4-49-lab",
+      "decoy_id": "apache-2.4.49",
+      "expected": "valid",
+      "source": "decoys/apache-2.4.49/profile.json",
+      "note": "Profil normatif du leurre Apache 2.4.49, M0 non expose, fidelity.target not_claimed."
+    }
+  ],
+  "example_count": 1
+}

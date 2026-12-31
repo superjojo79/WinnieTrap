@@ -1,0 +1,773 @@
+{
+  "rule_schema": "wt.rule/0.1",
+  "manifest": {
+    "id": "WT-R-9003",
+    "version": "0.2.0",
+    "title": "Fixture de schema : regle fictive aux fonctionnalites completes",
+    "cves": [
+      "CVE-2099-0001"
+    ],
+    "requirements": [
+      "Fixture de conformite du schema wt.rule/0.1, sans valeur operationnelle."
+    ],
+    "product": {
+      "vendor": "Fictive Systems",
+      "name": "FictiveWeb",
+      "component": "routeur de demonstration",
+      "emulated_version": "1.0",
+      "versions_vulnerable": [
+        "1.0"
+      ],
+      "versions_fixed": [
+        "1.1"
+      ]
+    },
+    "severity": "high",
+    "cvss": {
+      "version": "3.1",
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "score": 7.5
+    },
+    "provenance": {
+      "author_kind": "agent",
+      "author": "fixture-generator",
+      "skill": "cve-to-rule",
+      "skill_version": "0.1.0",
+      "model": "fixture-model",
+      "generated_at": "2026-12-30"
+    },
+    "license": "MIT OR Apache-2.0",
+    "sources": [
+      {
+        "url": "https://example.invalid/advisories/fictive-2099-0001",
+        "retrieved_at": "2026-12-30",
+        "kind": "advisory"
+      }
+    ],
+    "fidelity": {
+      "target": "not_claimed",
+      "known_gaps": [
+        "Fixture de schema : aucune fidelite a un produit reel."
+      ]
+    }
+  },
+  "surface": {
+    "protocol": "http",
+    "transport": "cleartext",
+    "matchers": {
+      "m_get": {
+        "method": {
+          "in": [
+            "GET"
+          ]
+        }
+      },
+      "m_all": {
+        "all": [
+          {
+            "target": {
+              "view": "raw",
+              "op": "prefix",
+              "value": "/"
+            }
+          },
+          {
+            "target": {
+              "view": "pct_decoded_normalized",
+              "op": "contains",
+              "value": "/demo"
+            }
+          },
+          {
+            "header": {
+              "name": "user-agent",
+              "op": "contains",
+              "value": "probe"
+            }
+          },
+          {
+            "any": [
+              {
+                "query": {
+                  "view": "raw",
+                  "op": "contains",
+                  "value": "a"
+                }
+              },
+              {
+                "query": {
+                  "view": "pct_decoded_once",
+                  "op": "contains",
+                  "value": "b"
+                }
+              }
+            ]
+          },
+          {
+            "not": {
+              "target_len": {
+                "op": "lte",
+                "value": 0
+              }
+            }
+          }
+        ]
+      },
+      "m_ops": {
+        "any": [
+          {
+            "target": {
+              "view": "raw",
+              "op": "equals",
+              "value": "/demo"
+            }
+          },
+          {
+            "target": {
+              "view": "raw",
+              "op": "suffix",
+              "value": ".txt"
+            }
+          },
+          {
+            "query": {
+              "view": "pct_decoded_once",
+              "op": "not_contains",
+              "value": ".."
+            }
+          },
+          {
+            "header": {
+              "name": "user-agent",
+              "op": "icontains",
+              "value": "PROBE"
+            }
+          }
+        ]
+      },
+      "m_num": {
+        "all": [
+          {
+            "target_len": {
+              "op": "lte",
+              "value": 100
+            }
+          },
+          {
+            "headers_count": {
+              "op": "gte",
+              "value": 1
+            }
+          },
+          {
+            "headers_count": {
+              "op": "lte",
+              "value": 64
+            }
+          },
+          {
+            "body_len": {
+              "op": "equals",
+              "value": 0
+            }
+          }
+        ]
+      },
+      "m_body": {
+        "body": {
+          "view": "raw",
+          "op": "contains",
+          "value": "x"
+        }
+      }
+    }
+  },
+  "behavior": {
+    "states": [
+      "start",
+      "done"
+    ],
+    "initial_state": "start",
+    "responses": {
+      "R-OK": {
+        "type": "static",
+        "status": 200,
+        "headers": [
+          {
+            "name": "Content-Type",
+            "value": "text/plain"
+          }
+        ],
+        "body": {
+          "inline": "ok\n"
+        },
+        "delay_ms": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "R-B64": {
+        "type": "static",
+        "status": 200,
+        "headers": [
+          {
+            "name": "Content-Type",
+            "value": "application/octet-stream"
+          }
+        ],
+        "body": {
+          "base64": "b2s="
+        }
+      },
+      "R-EMPTY": {
+        "type": "static",
+        "status": 204,
+        "headers": [],
+        "body": {
+          "empty": true
+        }
+      },
+      "R-TPL": {
+        "type": "template",
+        "status": 200,
+        "headers": [
+          {
+            "name": "Content-Type",
+            "value": "text/plain"
+          }
+        ],
+        "body_template": "v1={{p_raw}} v2={{p_html}} v3={{p_json}} v4={{p_pct}}\n",
+        "bindings": {
+          "p_raw": {
+            "capture": "target_raw",
+            "encode": "url"
+          },
+          "p_html": {
+            "capture": "user_agent",
+            "encode": "html"
+          },
+          "p_json": {
+            "capture": "method_raw",
+            "encode": "json_string"
+          },
+          "p_pct": {
+            "capture": "query_decoded",
+            "encode": "percent"
+          }
+        },
+        "delay_ms": {
+          "min": 1,
+          "max": 10
+        }
+      },
+      "R-TABLE": {
+        "type": "table",
+        "key_capture": "target_raw",
+        "match": "exact",
+        "entries": [
+          {
+            "key": "/a",
+            "response": {
+              "type": "static",
+              "status": 200,
+              "headers": [],
+              "body": {
+                "inline": "a\n"
+              }
+            }
+          },
+          {
+            "key": "/b",
+            "response": {
+              "type": "template",
+              "status": 200,
+              "headers": [],
+              "body_template": "b={{x}}\n",
+              "bindings": {
+                "x": {
+                  "capture": "target_raw",
+                  "encode": "text"
+                }
+              }
+            }
+          }
+        ],
+        "default": {
+          "type": "error_page",
+          "status": 404
+        },
+        "delay_ms": {
+          "min": 5,
+          "max": 5
+        }
+      },
+      "R-404": {
+        "type": "error_page",
+        "status": 404
+      },
+      "R-400": {
+        "type": "error_page",
+        "status": 400
+      },
+      "R-405": {
+        "type": "error_page",
+        "status": 405
+      },
+      "R-501": {
+        "type": "error_page",
+        "status": 501
+      }
+    },
+    "transitions": [
+      {
+        "id": "T-001",
+        "from": "start",
+        "when": "m_get",
+        "emit": [
+          "EV-001"
+        ],
+        "respond": "R-OK",
+        "next": "done"
+      },
+      {
+        "id": "T-002",
+        "from": "start",
+        "when": "m_body",
+        "emit": [
+          "EV-001"
+        ],
+        "respond": "R-TABLE",
+        "next": "done"
+      }
+    ],
+    "fallback": {
+      "emit": [
+        "EV-002"
+      ],
+      "respond": "R-404"
+    }
+  },
+  "fingerprint": {
+    "server_header": "FictiveWeb/1.0",
+    "default_headers": [
+      {
+        "name": "Server",
+        "value": "FictiveWeb/1.0"
+      },
+      {
+        "name": "X-Fictive",
+        "value": "demo"
+      }
+    ],
+    "allowed_methods": [
+      "GET",
+      "HEAD",
+      "POST",
+      "OPTIONS"
+    ],
+    "error_pages": {
+      "400": {
+        "content_type": "text/plain",
+        "body_template": "400 Bad Request {{env.hostname}}:{{env.port}}\n"
+      },
+      "403": {
+        "content_type": "text/plain",
+        "body_template": "403 Forbidden {{env.hostname}}\n"
+      },
+      "404": {
+        "content_type": "text/plain",
+        "body_template": "404 Not Found {{env.hostname}}\n"
+      },
+      "405": {
+        "content_type": "text/plain",
+        "body_template": "405 Method Not Allowed\n"
+      },
+      "431": {
+        "content_type": "text/plain",
+        "body_template": "431 Request Header Fields Too Large\n"
+      },
+      "500": {
+        "content_type": "text/plain",
+        "body_template": "500 Internal Server Error\n"
+      },
+      "501": {
+        "content_type": "text/plain",
+        "body_template": "501 Not Implemented\n"
+      },
+      "505": {
+        "content_type": "text/plain",
+        "body_template": "505 HTTP Version Not Supported\n"
+      }
+    },
+    "default_resources": [
+      {
+        "path": "/robots.txt",
+        "content_type": "text/plain",
+        "body": {
+          "inline": "User-agent: *\nDisallow:\n"
+        }
+      },
+      {
+        "path": "/favicon.ico",
+        "content_type": "image/x-icon",
+        "body": {
+          "base64": "AAABAAEAEBAAAAAAAABoBQAAFgAAACgAAAAQAAAAIAAAAAEACAAAAAAAAAAAAAAA"
+        }
+      }
+    ],
+    "version_strings": [
+      "FictiveWeb/1.0"
+    ]
+  },
+  "capture": [
+    {
+      "id": "target_raw",
+      "from": "target",
+      "view": "raw",
+      "encoding": "utf8_lossy",
+      "max_bytes": 2048
+    },
+    {
+      "id": "query_decoded",
+      "from": "query",
+      "view": "pct_decoded_once",
+      "encoding": "base64",
+      "max_bytes": 512
+    },
+    {
+      "id": "body_raw",
+      "from": "body",
+      "view": "raw",
+      "encoding": "base64",
+      "max_bytes": 1024
+    },
+    {
+      "id": "user_agent",
+      "from": "header",
+      "name": "user-agent",
+      "encoding": "utf8_lossy",
+      "max_bytes": 256
+    },
+    {
+      "id": "method_raw",
+      "from": "method",
+      "encoding": "utf8_lossy",
+      "max_bytes": 16
+    }
+  ],
+  "telemetry": {
+    "events": [
+      {
+        "id": "EV-001",
+        "type": "wt.http.path_traversal",
+        "category": "attack",
+        "severity": "high",
+        "attack": [
+          {
+            "framework": "mitre_attack",
+            "technique": "T1190"
+          }
+        ],
+        "fields": [
+          "target_raw",
+          "query_decoded",
+          "body_raw",
+          "user_agent",
+          "method_raw"
+        ]
+      },
+      {
+        "id": "EV-002",
+        "type": "wt.http.unmatched",
+        "category": "probe",
+        "severity": "low",
+        "attack": [],
+        "fields": [
+          "target_raw",
+          "user_agent"
+        ]
+      }
+    ]
+  },
+  "engagement": {
+    "tarpit": {
+      "per_request_budget_ms": 250,
+      "per_session_budget_ms": 2000
+    },
+    "canaries": [
+      {
+        "canary_ref": "WT-C-0001"
+      }
+    ]
+  },
+  "safety": {
+    "limits": {
+      "max_request_bytes": 16384,
+      "max_match_bytes": 4096,
+      "max_header_count": 64,
+      "max_header_value_bytes": 1024,
+      "max_body_bytes": 8192,
+      "max_capture_bytes": 2048,
+      "max_capture_budget_bytes": 8192,
+      "max_event_bytes": 16384,
+      "max_response_bytes": 16384,
+      "max_delay_ms": 1000,
+      "max_requests_per_session": 32,
+      "max_session_duration_ms": 30000
+    },
+    "ignored_headers": [
+      "x-forwarded-for",
+      "forwarded",
+      "x-real-ip"
+    ]
+  },
+  "tests": [
+    {
+      "id": "HP-001",
+      "kind": "happy_path",
+      "description": "Requete GET avec corps : reponse statique et evenement d'attaque.",
+      "request": {
+        "method": "GET",
+        "target": "/demo?x=a",
+        "http_version": "HTTP/1.1",
+        "headers": [
+          [
+            "Host",
+            "decoy.example.invalid"
+          ],
+          [
+            "User-Agent",
+            "probe/1.0"
+          ]
+        ],
+        "body_b64": "YQ=="
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "headers_contain": [
+            [
+              "Server",
+              "Fictive/1.0"
+            ]
+          ],
+          "body_contains": [
+            "ok"
+          ]
+        },
+        "events": [
+          {
+            "type": "wt.http.path_traversal",
+            "count": 1,
+            "fields": {
+              "target_raw": "/demo?x=a",
+              "user_agent": "probe/1.0"
+            }
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [
+          "m_get",
+          "m_ops"
+        ],
+        "transitions": [
+          "T-001"
+        ],
+        "responses": [
+          "R-OK"
+        ]
+      }
+    },
+    {
+      "id": "HP-002",
+      "kind": "happy_path",
+      "description": "Corps matche : table et reponse gabarit.",
+      "request": {
+        "method": "GET",
+        "target": "/demo",
+        "http_version": "HTTP/1.1",
+        "headers": [
+          [
+            "Host",
+            "decoy.example.invalid"
+          ]
+        ],
+        "body_b64": "eA=="
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "body_contains": [
+            "v="
+          ]
+        },
+        "events": [
+          {
+            "type": "wt.http.path_traversal",
+            "count": 1
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [
+          "m_body"
+        ],
+        "transitions": [
+          "T-002"
+        ],
+        "responses": [
+          "R-TABLE"
+        ]
+      }
+    },
+    {
+      "id": "EP-001",
+      "kind": "error_path",
+      "description": "Version HTTP non supportee : page 505 de l'empreinte, aucun evenement de regle.",
+      "request": {
+        "raw_b64": "R0VUIC9kZW1vIEhUVFAvOS45DQoNCg=="
+      },
+      "expect": {
+        "response": {
+          "status": 505,
+          "body_contains": [
+            "505 HTTP Version Not Supported"
+          ]
+        },
+        "events": []
+      },
+      "covers": {
+        "matchers": [],
+        "transitions": [],
+        "responses": []
+      }
+    },
+    {
+      "id": "BD-001",
+      "kind": "boundaries",
+      "description": "En-tetes exacts et corps egal.",
+      "request": {
+        "method": "HEAD",
+        "target": "/demo",
+        "http_version": "HTTP/1.0",
+        "headers": [
+          [
+            "Host",
+            "decoy.example.invalid"
+          ]
+        ]
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "headers_exact": [
+            [
+              "Server",
+              "Fictive/1.0"
+            ],
+            [
+              "Content-Type",
+              "text/plain"
+            ]
+          ],
+          "body_equals": "ok\n"
+        },
+        "events": [
+          {
+            "type": "wt.http.unmatched",
+            "count": 1,
+            "fields": {
+              "target_raw": "/demo"
+            }
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [
+          "m_num"
+        ],
+        "transitions": [
+          "T-001"
+        ],
+        "responses": [
+          "R-B64"
+        ]
+      }
+    },
+    {
+      "id": "BD-002",
+      "kind": "boundaries",
+      "description": "Verification du corps par SHA-256.",
+      "request": {
+        "raw_b64": "R0VUIC8gSFRUUC8xLjENCkhvc3Q6IGRlY295LmV4YW1wbGUuaW52YWxpZA0KDQo="
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "body_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "events": [
+          {
+            "type": "wt.http.unmatched",
+            "count": 1
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [],
+        "transitions": [],
+        "responses": [
+          "R-404"
+        ]
+      }
+    },
+    {
+      "id": "FP-001",
+      "kind": "fingerprint",
+      "description": "Sonde de reconnaissance : en-tete Server et page 404.",
+      "request": {
+        "method": "GET",
+        "target": "/",
+        "http_version": "HTTP/1.1",
+        "headers": [
+          [
+            "Host",
+            "decoy.example.invalid"
+          ],
+          [
+            "User-Agent",
+            "Mozilla/5.0"
+          ]
+        ]
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "headers_contain": [
+            [
+              "Server",
+              "Fictive/1.0"
+            ]
+          ],
+          "body_contains": [
+            "404 Not Found"
+          ]
+        },
+        "events": [
+          {
+            "type": "wt.http.unmatched",
+            "count": 1
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [],
+        "transitions": [],
+        "responses": [
+          "R-404"
+        ]
+      }
+    }
+  ]
+}

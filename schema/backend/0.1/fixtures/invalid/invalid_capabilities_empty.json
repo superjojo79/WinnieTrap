@@ -1,0 +1,29 @@
+{
+  "descriptor_format": "wt.backend-descriptor/0.1",
+  "backend_id": "podman-wsl2-lab-01",
+  "backend_type": "podman_container",
+  "backend_version": "5.8.0",
+  "architecture": "x86_64",
+  "kernel": {
+    "version": "6.6.87.2-microsoft-standard-WSL2",
+    "config_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "network_driver": {
+    "name": "netavark",
+    "version": "1.14.1"
+  },
+  "isolation": {
+    "network_namespace": "dedicated",
+    "dedicated_network": true,
+    "privileged": false,
+    "host_network": false,
+    "podman_socket_mount": false,
+    "cap_net_admin": false,
+    "rootfs_read_only": true,
+    "user": "non_root",
+    "ipv6_enabled": false,
+    "default_route": false,
+    "internet_route": false
+  },
+  "capabilities": []
+}

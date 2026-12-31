@@ -1,0 +1,176 @@
+{
+  "profile_format": "wt.decoy-profile/0.1",
+  "profile_id": "http-cleartext-apache-2-4-49-lab",
+  "profile_version": "0.1.0",
+  "decoy_id": "apache-2.4.49",
+  "description": "Leurre HTTP en clair pour WT-R-0001 (CVE-2021-41773, Apache HTTP Server 2.4.49 Unix), jalon M0 non exposé, cible de fidélité not_claimed.",
+  "rules": [
+    {
+      "id": "WT-R-0001",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-0001/rule.json"
+    }
+  ],
+  "fidelity": {
+    "target": "not_claimed"
+  },
+  "backend": {
+    "type": "podman_container"
+  },
+  "environment_markers": {
+    "hostname": "web-intranet-01",
+    "aliases": [
+      "web-intranet-01.intranet.invalid"
+    ],
+    "address": "192.0.2.80",
+    "port": 80,
+    "certificate": null,
+    "theme": null,
+    "compatible_modules": [],
+    "latency": {
+      "mode": "documented_not_measured",
+      "target_ms": null,
+      "tolerance_ms": null
+    },
+    "neighbours": []
+  },
+  "capabilities": [
+    {
+      "capability": "net.ipv4.ttl",
+      "mode": "range",
+      "required": true,
+      "target": {
+        "min": 1,
+        "max": 255,
+        "value": 64
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.ipv6.hop_limit",
+      "mode": "unsupported",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.timestamps",
+      "mode": "enum",
+      "required": true,
+      "target": {
+        "value": 1,
+        "allowed": [
+          0,
+          1,
+          2
+        ]
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.sack",
+      "mode": "enum",
+      "required": true,
+      "target": {
+        "value": true,
+        "allowed": [
+          false,
+          true
+        ]
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.window_scaling",
+      "mode": "enum",
+      "required": true,
+      "target": {
+        "value": true,
+        "allowed": [
+          false,
+          true
+        ]
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.interface.mtu",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.mss",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.initial_window",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.window_scale_value",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.option_order",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.ipv4.ip_id",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.isn",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.quirks",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.icmp.responses",
+      "mode": "unsupported",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.rst",
+      "mode": "unsupported",
+      "required": false,
+      "target": null,
+      "proof": null
+    }
+  ],
+  "accepted_gaps": [
+    "Ressources par défaut synthétiques (favicon et robots.txt) : aucune ressource Apache réelle copiée, contenu porté par WT-R-0001 (D22).",
+    "Pages d'erreur et en-têtes produits par la règle à calibrer contre une instance de référence isolée lors de T-012 (D19, D20).",
+    "Configuration /cgi-bin/ supposée (Alias et Require all granted, sans index) non confrontée à une référence isolée.",
+    "Aucune capacité TLS : contrôles TLS non applicables avec motif, aucun ADR TLS accepté (D14, T-014).",
+    "Valeurs non mesurées (D24) : latence, MTU, MSS, fenêtres, TTL de bout en bout, IP ID, ISN, quirks, réponses ICMP/RST ; aucune concordance mesurée.",
+    "Jalon M0 non exposé : aucune sonde externe exécutée, aucun rapport de calibration ; cible not_claimed, aucun niveau vérifié attesté par le profil."
+  ]
+}

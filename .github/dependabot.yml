@@ -1,0 +1,65 @@
+# Dependabot WinnieTrap — jalon M0.
+#
+# Références : AGENTS.md §3.5, §3.6 (revue humaine obligatoire, pas
+# d'auto-fusion) et ADR-0002 D29 (Dependabot pour Cargo et GitHub Actions).
+#
+# Politique : mises à jour hebdomadaires, PR groupées pour les correctifs et
+# mineures, limites de PR ouvertes, aucune auto-fusion. Chaque PR Dependabot
+# reste soumise à la CI complète (SCA, tests, mutation ≥ 95 %, règles) et à
+# une revue humaine. Les SHA des actions GitHub restent épinglés : Dependabot
+# met à jour le SHA et son commentaire de version dans la même PR.
+
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Brussels"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "sca"
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+    groups:
+      cargo-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      cargo-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:30"
+      timezone: "Europe/Brussels"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "ci"
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      github-actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"

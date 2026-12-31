@@ -1,222 +1,253 @@
 # WinnieTrap
 
-**Honeypot à émulation de vulnérabilités : tromper, observer, retenir, couper.**
+**Honeypot à règles interprétables, télémétrie vérifiable et réponse défensive sous garde-fous.**
 
-> Statut : Phase 1 — réflexion. Aucune technologie n'est encore arrêtée. Ce dépôt contient les documents fondateurs et les premières notes de vision ; les décisions d'architecture viendront dans `docs/adr/`.
+> **Statut au 2026-12-31.** Les ADR 0001 à 0007 sont acceptés, dont l’ADR-0007 TLS qui amende partiellement les ADR-0002 et 0004. La pile Rust et les grands contrats sont arrêtés. Le jalon M0 est **livré localement, en attente de la CI GitHub Actions et de la revue humaine ; il n’est pas accepté**.
+>
+> Les schémas 0.1, les paquets `wt-core`, `wt-fingerprint`, `wt-engine` et `wt-gate`, les binaires `winnietrap-decoy` et `wt-test-sink`, la règle `WT-R-0001`, le profil Apache 2.4.49, la CI et les fichiers de déploiement Podman sont présents. Les vérifications locales sont consignées dans le [journal du plan](docs/plan.md) : fmt, clippy, build, SCA, SBOM et validation de règle verts ; 495 tests unitaires et 25 tests d’intégration Windows, 527 tests WSL2 ; mutation workspace 99,48 % (14 équivalents en baseline, 9 timeouts comptés non tués, aucun survivant inattendu). Elles ne valent pas acceptation du jalon tant que la CI et la revue humaine ne sont pas passées.
+>
+> M0 reste un banc d’essai **non exposé, en observation seule**, limité au HTTP en clair, aux tests d’empreinte internes et au niveau de fidélité `not_claimed`. La démonstration Podman Windows `demo.ps1` a réussi le 2026-12-31 avec Podman 5.8.10 (`RESULTAT=succes`, archive locale ignorée par git `deploy/podman/out/20261231T022445Z`) ; la démonstration WSL2 `demo.sh` n’a pas pu être exécutée localement faute de Podman rootless et de mot de passe `sudo`. Un hôte Linux avec Podman rootless reste requis.
 
 ## Vision
 
-WinnieTrap (clin d'œil au pot de miel de Winnie) est un pot de miel (honeypot) conçu pour tromper un attaquant en émulant le comportement défaillant de vulnérabilités connues (CVE).
+WinnieTrap émule le comportement observable de vulnérabilités sans exposer le composant vulnérable réel. Une règle décrit des échanges et des réponses fictives ; le moteur les interprète sans exécuter de code fourni par un attaquant.
 
-Là où un honeypot classique expose un service réel ou un leurre statique, WinnieTrap interprète des règles pour reproduire le comportement fautif d'un composant vulnérable — empreinte comprise (bannière, en-têtes, pages d'erreur, TLS, ressources par défaut) — y compris dans sa dimension interactive, assez fidèlement et assez longtemps pour que l'attaquant révèle ses outils, ses techniques, ses intentions et sa chaîne d'exploitation.
+Trois piliers :
 
-WinnieTrap va plus loin : à partir de ce qu'il observe, il peut **déclencher des mesures défensives ciblées** pour couper les voies d'attaque dans les environnements Windows, Entra ID et Azure, sur Linux via Wazuh et, optionnellement, sur Fortinet. Et chaque attaque contre WinnieTrap doit **coûter cher à l'attaquant** : maximum d'informations recueillies sur lui, maximum de temps perdu, de manière crédible.
+1. **Émuler** : présenter une surface crédible, cohérente avec le produit et la version visés, sans vulnérabilité, secret ni donnée réelle.
+2. **Observer et détecter** : produire une télémétrie corrélée, bornée et exploitable, y compris à partir de canaris déposés sur nos propres systèmes.
+3. **Agir en défense** : faire perdre du temps de manière crédible et appliquer des réponses réversibles sur nos actifs et identités, jamais sur les systèmes de l’attaquant.
 
-La détection ne s'arrête pas aux leurres : des canaris (honeytokens) peuvent être déposés dans les systèmes réels (partages, documents, identifiants, secrets). Leur déclenchement est un signal d'intrusion à haute fidélité : un attaquant pris la main dans le pot de miel.
+La crédibilité d’un leurre ne se limite pas à son comportement fautif : bannières, en-têtes, pages d’erreur, ressources par défaut, dialecte protocolaire et profil d’empreinte doivent rester cohérents. Une réponse imparfaite peut être acceptable ; une preuve perdue ou falsifiable est un défaut bloquant.
 
-Objectifs, par ordre de priorité :
-
-1. **Tromper** — donner à l'attaquant une cible crédible et exploitable en apparence : comportement fautif et empreinte cohérente du produit émulé.
-2. **Observer** — journaliser chaque interaction et collecter un maximum d'informations sur l'attaquant (infrastructure, outils, payloads, techniques, intentions) sans jamais exécuter son code.
-3. **Retenir** — lui faire perdre un maximum de temps de manière crédible (tarpit borné, fausses pistes cohérentes, canaris), sans épuiser nos ressources.
-4. **Restituer** — fournir des événements normalisés exploitables par un SIEM, et des captures brutes inertes pour l'analyse.
-5. **Défendre** — déclencher, sous garde-fous, des actions défensives réversibles et auditées qui coupent les voies d'attaque.
-6. **Durer** — rester simple, sûr et maintenable : un socle solide, couvert par des tests, sans vulnérabilité connue dans ses dépendances d'exécution.
-
-## Le processus : de la CVE au leurre, puis à la riposte défensive
+## De la CVE à la réponse défensive
 
 ```text
-  Sources CVE             Agent + Skill              Règle interprétable
-  (NVD, CNA, avis)  ───▶  génération, tests  ───▶  (comportement + capture + tests)
-                                                         │
-                                                         ▼
-                                           Gate qualité (schéma, tests unitaires,
-                                           intégration, mutation ≥ 95 %, SCA)
-                                                         │
-                                                         ▼
-  Attaquant  ◀────────▶  WinnieTrap : moteur d'interprétation + leurres
-                              │                     │
-                              ▼                     ▼
-                    Événements normalisés     Capture brute (preuves inertes)
-                              │
-              ┌───────────────┼───────────────────────┐
-              ▼               ▼                       ▼
-        SIEM, analystes   Profilage attaquant   Moteur de réponse
-                                                      │
-                                              Garde-fous : catalogue, anti-lockout,
-                                              impact, approbation, TTL, quotas, audit
-                                                      │
-                                                      ▼
-                                        Connecteurs : Microsoft (Entra, Azure,
-                                        Windows), Wazuh, Fortinet (optionnel)
-                                                      │
-                                                      ▼
-                                          Voies d'attaque coupées, rollback,
-                                          journal d'audit
+CVE -> agent générateur + skill -> règle interprétable -> moteur -> leurre
+    -> événement -> SIEM ou playbook -> action défensive autorisée
 ```
 
-1. **Intake** — une CVE (ou un faisceau d'avis : NVD, CNA, éditeur, avis GitHub) est ingérée et normalisée.
-2. **Analyse** — un agent générateur de règles, outillé par un skill dédié, établit la surface vulnérable, le comportement fautif observable et ce qu'il faut capturer.
-3. **Production** — l'agent produit une règle interprétable et son paquet de tests (HappyPath, ErrorPath, Boundaries).
-4. **Gate qualité** — schéma, lint, tests unitaires, tests d'intégration, tests de mutation (≥ 95 % de mutants tués), analyse des dépendances. Rien n'entre sans passer le gate.
-5. **Revue** — relecture humaine obligatoire pour toute nouvelle règle et tout changement du moteur.
-6. **Exécution** — le moteur charge la règle, instancie le leurre et interprète les interactions de l'attaquant.
-7. **Télémétrie** — chaque interaction produit des événements structurés et une capture brute inerte ; les deux alimentent le SIEM et les outils d'analyse.
-8. **Profilage** — corrélation des événements pour caractériser l'attaquant : infrastructure, outils, payloads, TTP (MITRE ATT&CK), intentions.
-9. **Répondre** — selon la politique et les garde-fous, un playbook déclenche une action défensive : observation, suggestion soumise à approbation, ou action automatique réversible à TTL. Chaque décision et chaque action sont auditées.
-10. **Vérifier** — l'effet de l'action est contrôlé ; à expiration, le rollback est exécuté ou l'action est renouvelée explicitement.
+1. **Collecter** les sources publiques d’une CVE et vérifier leur provenance.
+2. **Qualifier** l’émulation : si elle n’est pas crédible ou sûre, produire un refus motivé plutôt qu’une règle.
+3. **Modéliser** la surface, le comportement fautif, l’empreinte, les captures, les événements et les limites.
+4. **Produire** un paquet de données avec fixtures inertes et tests HappyPath, ErrorPath, Boundaries et empreinte.
+5. **Vérifier** le schéma, les tests, le gate, la mutation et la chaîne de dépendances.
+6. **Soumettre** une PR dédiée, accompagnée du rapport de gate et d’une revue humaine.
+7. **Exploiter** les événements selon des playbooks distincts : une règle ne déclenche jamais directement une action défensive.
+
+Le skill cible `cve-to-rule` reste à créer. Son absence ne doit pas être masquée par un lien vers un répertoire inexistant.
 
 ## Concepts clés
 
-| Concept | Définition |
+| Concept | Rôle |
 | --- | --- |
-| Règle | Artefact de données versionné décrivant comment émuler un comportement vulnérable et quoi capturer. Interprété par le moteur, jamais compilé en code exécutable arbitraire. |
-| Paquet de règle | La règle, ses fixtures, ses tests et sa documentation. C'est l'unité de publication et de versionnement. |
-| Leurre (decoy) | Instance exposée d'une règle : un service en apparence vulnérable, déployé sur un réseau et un port. |
-| Profil d'empreinte (fingerprint) | Description déclarative de l'apparence d'un leurre couche par couche : pile réseau, TLS, protocole, bannière, en-têtes, pages d'erreur, ressources par défaut, timing. Cohérente avec le produit et la version émulés ; jamais une vraie version vulnérable, jamais un marqueur de honeypot. |
-| Moteur | Interprète les règles, sert les leurres, applique les limites de sûreté et émet la télémétrie. |
-| Skill | Savoir-faire empaqueté (procédure, schéma, exemples, checklists) mis à disposition de l'agent générateur de règles. |
-| Agent générateur de règles | Agent qui transforme une CVE en règle candidate, avec ses tests, via le skill et le gate qualité. |
-| Session d'interaction | Suite corrélée d'échanges entre un attaquant et un leurre. |
-| Événement | Enregistrement structuré, normalisé et horodaté d'une interaction ou d'un fait interne. |
-| Capture | Enregistrement brut, inerte et borné de ce que l'attaquant a envoyé (requêtes, payloads, fichiers téléversés), destiné à l'analyse. |
-| Profil d'attaquant | Ensemble corrélé d'indices sur l'attaquant : infrastructure, outils, techniques, intentions. |
-| Engagement | Moyens de retenir l'attaquant (tarpit crédible) et de recueillir des indices sur lui (profilage profond, canaris). |
-| Canari (honeytoken) | Ressource fictive unique et traçable (identifiant, document, clé, URL) placée dans un leurre ou dans un système réel ; toute utilisation hors de son emplacement prévu est un signal. |
-| Canari de détection | Canari déposé dans un système réel (partage, document, identifiant, secret, dépôt) où aucune utilisation légitime n'est attendue ; son déclenchement est un signal d'intrusion à haute fidélité. |
-| Collecteur d'interactions entrantes | Service dédié (DNS, HTTP, LDAP, RMI, SMB...) qui reçoit et journalise les interactions que l'attaquant ou ses outils dirigent vers notre infrastructure, sans jamais initier de connexion vers lui. |
-| Playbook de réponse | Artefact déclaratif versionné associant des événements à une action défensive, avec conditions, approbation, TTL et rollback. |
-| Connecteur (actionneur) | Adaptateur vers un environnement (Microsoft Entra/Azure/Windows, Wazuh, Fortinet) qui exécute une action du catalogue et en rend compte. |
-| Garde-fous | Politique qui encadre chaque action : catalogue fermé, anti-lockout, seuils d'impact, approbation, TTL, quotas, audit. |
+| Règle | Données versionnées décrivant une surface, un comportement émulé, ses captures, sa télémétrie et ses tests. |
+| Paquet de règle | Répertoire autonome contenant manifeste, règle, fixtures inertes, tests et documentation des sources. |
+| Profil de leurre | Données décrivant l’empreinte, le backend et le déploiement d’un leurre, sans héritage implicite. |
+| Moteur | Interpréteur des règles et adaptateurs réseau ; il ne charge ni code ni script fourni par une règle. |
+| Leurres | Services synthétiques exposés dans un environnement autorisé et isolé. |
+| Événement | Enveloppe canonisée `wt.event/0.1`, transportée en NDJSON, avec identité, horodatage, corrélation et intégrité. |
+| Canari de détection | Artefact synthétique déposé sur un actif réel ; son utilisation produit un signal à haute fidélité. |
+| Collecteur entrant | Capteur passif sur infrastructure dédiée, qui reçoit et journalise sans relayer ni désérialiser les données reçues. |
+| Playbook | Politique reliant des événements à des décisions de réponse, avec approbation lorsque nécessaire. |
+| Connecteur | Adaptateur vers un catalogue fermé d’actions défensives sur Windows, Entra, Azure, Wazuh ou Fortinet. |
+| Garde-fous | Anti-lockout, quotas, TTL, idempotence, réversibilité, audit et refus par défaut. |
+| Engagement | Tarpit ou leurres de données bornés, cohérents avec le produit émulé et sans dégrader la télémétrie. |
+| Fidélité | Niveau vérifié pour un quadruplet règle, profil résolu, backend et manifeste de sondes ; jamais une propriété de la règle seule. |
 
-## Ce que décrit une règle
+Le vocabulaire détaillé figure dans le [glossaire](docs/vision/glossaire.md).
 
-- **Identité et provenance** — identifiant stable, CVE(s), produit et versions vulnérables/corrigées, sources, auteur (humain ou agent), version, licence.
-- **Surface émulée** — protocole, points d'entrée, méthode/route/commande, conditions de déclenchement.
-- **Comportement fautif** — réponses et machine à états qui donnent à l'attaquant l'illusion que l'exploitation réussit (contenu de fichier fictif, session forgée, résultat de requête factice...).
-- **Empreinte** — marqueurs de reconnaissance du produit et de la version émulés : bannière, en-têtes, pages d'erreur, ressources par défaut, TLS ; complétés par le profil d'empreinte du leurre.
-- **Capture** — ce qu'il faut observer et conserver : en-têtes, identifiants tentés, payloads décodés, commandes, empreintes d'outils...
-- **Télémétrie** — événements émis, champs, sévérité, mapping ATT&CK.
-- **Engagement (optionnel)** — profil de ralentissement crédible, profondeur de la comédie, budgets, canaris embarqués.
-- **Sûreté** — limites, interdictions (aucune exécution, aucun accès réseau sortant réel), signaux à ne jamais utiliser.
-- **Tests** — les cas HappyPath, ErrorPath et Boundaries qui prouvent la conformité de la règle.
+## Ce que contient une règle
 
-Le contrat détaillé et normatif vit dans [AGENTS.md](AGENTS.md).
+Un paquet de règle réunit :
+
+- un manifeste stable : identifiant, version, CVE, produits concernés, références, provenance et licence ;
+- une surface protocolaire et des conditions de correspondance ;
+- une machine à états et des réponses synthétiques ;
+- une empreinte produit et les limites connues de sa fidélité ;
+- des champs de capture, des bornes et un traitement inerte des données ;
+- des événements typés, leur sévérité et leur mapping ATT&CK ;
+- un profil d’engagement optionnel et borné ;
+- des tests couvrant les transitions, matchers, tables, pages d’erreur et événements ;
+- les sources, les approximations et les écarts de comportement.
+
+Une règle ne contient ni accès arbitraire au réseau ou aux fichiers, ni payload actif, ni action défensive. Le contrat normatif est le schéma JSON 2020-12 et les contrôles sémantiques de `wt validate`, décrits dans le [guide des schémas](schema/README.md).
 
 ## Capacités défensives et engagement
 
-WinnieTrap détecte et coupe les voies d'attaque à partir de ce qu'il observe sur ses leurres et ses canaris :
+La cible fonctionnelle couvre :
 
-- **Environnements couverts** — Windows, Entra ID et Azure (Microsoft Graph, Intune, Defender for Endpoint, Azure Resource Manager) ; Linux via l'API et les réponses actives de Wazuh ; Fortinet en option (flux de blocage FortiGate, FortiManager, FortiEDR).
-- **Détection par canaris** — au-delà des leurres, des canaris sont déposés dans les systèmes réels (identifiants, documents, secrets, partages, dépôts) ; leur déclenchement, corrélé aux journaux d'identité et d'hôtes, est un signal d'intrusion à haute fidélité qui alimente la même chaîne SIEM et réponse.
-- **Collecte par interactions entrantes** — des collecteurs dédiés (DNS, HTTP, LDAP, RMI, SMB...) reçoivent et corrèlent les rappels et interactions que l'attaquant dirige vers nous : canaris déclenchés, endpoints fictifs, services appâts. Sans sortie réseau, sans relais, sans désérialisation.
-- **Posture par défaut** — observation ou suggestion avec approbation humaine. L'automatique est réservé aux actions réversibles à faible rayon d'impact, avec TTL, quotas et rollback.
-- **Garde-fous** — catalogue fermé et refus par défaut, anti-lockout, corroboration des signaux, audit intégral, moindre privilège, interrupteur d'arrêt global.
-- **Ligne rouge** — uniquement des mesures défensives sur nos actifs : aucune contre-attaque, aucun accès aux systèmes de l'attaquant, même pour collecter du renseignement.
-- **Engagement** — profilage profond (réseau, TLS, outillage, payloads, comportement, canaris) et tarpit crédible borné par des budgets de temps et de ressources.
-- **Fidélité d'empreinte** — chaque leurre présente une empreinte cohérente du produit émulé, couche par couche (pile réseau, TLS, protocole, bannière, pages d'erreur, ressources par défaut, timing), sans marqueur de honeypot ni clone de flotte : sans elle, l'attaquant ne mord pas.
+- le ralentissement crédible d’un attaquant dans des budgets de temps et de ressources ;
+- le blocage automatique strictement borné d’une adresse IP unique après un événement d’attaque applicatif sur échange établi ;
+- l’isolation, la restriction, la révocation ou la rotation d’identifiants sous approbation et garde-fous ;
+- les connecteurs Microsoft, Entra/Azure, Wazuh et, en option, Fortinet, livrés d’abord désactivés ;
+- les canaris de détection sur nos systèmes, avec canal de rappel contrôlé et neutralisation documentée des faux positifs ;
+- les collecteurs DNS, HTTP, LDAP, RMI et SMB sur infrastructure dédiée, sans sortie vers l’attaquant ;
+- la corrélation multi-protocoles et la supervision en lecture seule.
 
-La réflexion détaillée, le catalogue d'actions par environnement, les garde-fous, la fidélité d'empreinte et les questions ouvertes sont dans [docs/vision/capacites-defensives-et-engagement.md](docs/vision/capacites-defensives-et-engagement.md).
+Les capacités et leurs limites sont développées dans [Capacités défensives et engagement](docs/vision/capacites-defensives-et-engagement.md). Leur présence dans la vision ne signifie pas qu’elles sont livrées.
 
 ## Exigences non négociables
 
-### Qualité et sûreté de comportement
+### Sûreté et preuve
 
-- Chaque règle, chaque playbook de réponse et chaque connecteur sont livrés avec leurs tests : HappyPath, ErrorPath, Boundaries.
-- Tests d'intégration : leurre réel sur socket réel, protocole réel, télémétrie de bout en bout jusqu'au sink ; connecteurs testés par contrat contre des simulateurs d'API, jamais contre un tenant réel en intégration continue.
-- Tests de mutation : ≥ 95 % de mutants tués, sur le moteur, la logique des règles, la politique de garde-fous, le tarpit et les connecteurs. Aucun contournement silencieux du seuil.
-- Comportement fail-closed : une entrée inattendue ou une erreur interne donne une réponse neutre et un événement d'erreur, jamais un crash ni une fuite.
-- Tests des canaris : un déclenchement produit le rappel et l'événement attendus ; le canal de rappel n'accepte que l'infrastructure contrôlée ; les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés et testés ; rotation et retrait vérifiés.
-- Tests des collecteurs entrants : protocoles réels, capture complète et corrélée, entrées malformées ou surdimensionnées refusées, aucune sortie réseau, aucun relais, aucune désérialisation, quotas respectés.
-- Tests d'empreinte : chaque leurre oppose aux sondes de reconnaissance (nmap -sV, whatweb, httpx, nuclei, openssl s_client, curl ; versions figées, en laboratoire) les marques attendues de son profil ; cohérence croisée des couches (bannière, en-têtes, page d'erreur, TLS, favicon) ; aucun marqueur de honeypot ; pas deux leurres clones ; mutation ≥ 95 % sur le moteur d'empreinte.
+- Les règles restent des données ; aucun code arbitraire n’est évalué.
+- Aucun payload, fichier ou commande reçu n’est exécuté, résolu, désérialisé ou interprété.
+- Aucun secret réel, aucune donnée réelle et aucune vraie version vulnérable ne sont exposés.
+- Aucun contenu contrôlé par un attaquant ne peut provoquer une sortie réseau.
+- Toute entrée inconnue, malformée ou surdimensionnée échoue en mode fermé, avec réponse neutre et événement.
+- Les limites de taille, durée, échanges, mémoire et cadence sont explicites.
+- Les réponses, décisions et événements sont déterministes à environnement et graine déclarés, hors horodatage et identifiants de corrélation.
+- Les données d’attaquant ne peuvent ni injecter, ni tronquer, ni falsifier un journal ou un identifiant.
 
-### Chaîne d'approvisionnement
+### Actions défensives
 
-- Aucune vulnérabilité connue dans les bibliothèques et dépendances de runtime, SDK cloud compris.
-- Versions verrouillées, SBOM publié, scan continu (SCA) bloquant.
-- Dépendances de développement suivies et corrigées.
+- Le catalogue d’actions est fermé et le refus est la valeur par défaut.
+- Les cibles protégées ne peuvent jamais être atteintes : l’anti-lockout est testé.
+- Le démarrage se fait en observation ; l’activation réelle exige un rodage et une décision explicite.
+- Les actions automatiques sont réversibles, éligibles, bornées par TTL et quotas, idempotentes et auditables.
+- Les actions destructrices, à fort rayon d’impact ou non réversibles exigent une approbation humaine traçable.
+- En cas de doute ou d’indisponibilité d’un composant de garde, l’action n’est pas exécutée.
 
-### Sécurité du honeypot lui-même
+### Audit et données
 
-- Aucun code ni payload d'attaquant exécuté, désérialisé ou interprété comme du code.
-- Aucune vulnérabilité réelle exposée, aucun secret réel, aucune donnée réelle.
-- Aucune sortie réseau réelle déclenchée par un payload (pas de SSRF, pas de résolution DNS, pas de callback vers l'attaquant hors infrastructure contrôlée).
-- Isolation des leurres, limites de ressources, protection contre le déni de service et l'empoisonnement des journaux.
-- Intégrité des preuves : les captures et événements doivent être fiables, bornés et vérifiables.
+- Chaque décision et action doit être canonisée, chaînée, authentifiée et ancrée hors de l’hôte du leurre.
+- La chaîne SHA-256 et le sink local de M0 sont un banc d’essai : ils ne satisfont pas cet invariant de production.
+- Chaque magasin déclare finalité, contenu, accès, conservation et effacement. L’ADR de rétention et d’effacement T-013 reste requis avant toute exposition réelle.
+- Les essais et la CI utilisent uniquement des fixtures synthétiques.
 
-### Sûreté des actions défensives
+### Qualité
 
-- Catalogue fermé d'actions, refus par défaut ; toute action hors catalogue est refusée.
-- Anti-lockout : les cibles protégées (comptes de secours, administrateurs, IP d'administration, services essentiels, infrastructure WinnieTrap et SIEM) ne peuvent jamais être ciblées. Le refus est testé.
-- Toute action automatique est réversible, à TTL, soumise à quotas, et annulée automatiquement à expiration. Le mode observation est le mode de rodage obligatoire.
-- Chaque décision et chaque action sont auditées (acteur, cible, motif, événement source, résultat, expiration, rollback) et corrélées.
-- Aucune action offensive ni contre-attaque : uniquement des mesures défensives sur nos actifs et nos identités.
-- Secrets des connecteurs dans un coffre, comptes de service dédiés, permissions minimales.
+- Chaque règle embarque HappyPath, ErrorPath, Boundaries et contrôles d’empreinte.
+- Les tests d’intégration couvrent le chemin socket réel vers sink, y compris les modes dégradés.
+- Le seuil de mutation est de 95 % de mutants tués, globalement et par paquet concerné.
+- Les dépendances de runtime ne doivent avoir aucune vulnérabilité connue ; lockfile, SBOM et analyse SCA font partie du gate.
+- Les connecteurs sont validés contre des simulateurs, jamais contre un tenant réel en CI.
 
-### Données et cadre légal
+## Architecture arrêtée
 
-- Les captures peuvent contenir des données personnelles (adresses IP, identifiants tentés) : minimisation, chiffrement au repos, contrôle d'accès, durée de conservation et effacement définis dans un document dédié (à venir).
-- Déploiement uniquement sur des réseaux et périphériques autorisés. Cadre juridique belge et européen (RGPD, NIS2 le cas échéant) à documenter.
+La pile est Rust, avec la toolchain `1.101.0` épinglée par `rust-toolchain.toml`. Les crates et composants ont les responsabilités suivantes :
 
-## Architecture cible (esquisse à valider)
-
-| Composant | Rôle |
-| --- | --- |
-| Ingestion et registre de règles | Intake des CVE, normalisation des sources, cycle de vie et provenance des règles. |
-| Moteur d'interprétation | Charge les règles, exécute les machines à états, applique les limites de sûreté, émet les événements. |
-| Adaptateurs de protocole / runtime de leurres | Exposent les leurres (HTTP en premier candidat) et traduisent le trafic en interactions interprétables. |
-| Moteur et profils d'empreinte | Servent l'apparence des leurres (bannière, en-têtes, pages d'erreur, TLS, ressources par défaut, timing) à partir de profils déclaratifs hérités des règles. |
-| Magasin de captures | Conserve les preuves brutes inertes, chiffrées, bornées et à durée de vie contrôlée. |
-| Télémétrie et connecteurs SIEM | Normalise les événements et les pousse vers les SIEM (ECS, OTel, CEF/LEEF, syslog, webhook... à arbitrer). |
-| Analyse et profilage | Corrèle les événements, mappe ATT&CK, caractérise outils et infrastructure de l'attaquant. |
-| Gestion des canaris | Inventaire, pose, rotation et collecteur de rappels des canaris déployés dans les leurres et dans les systèmes réels. |
-| Collecteurs d'interactions entrantes | Services dédiés (DNS, HTTP, LDAP, RMI, SMB...) qui reçoivent et journalisent les interactions dirigées vers notre infrastructure ; en segment isolé, sans sortie réseau. |
-| Moteur de réponse | Évalue les playbooks, applique la politique et les garde-fous, gère approbations, exécution, vérification et rollback. |
-| Connecteurs d'action | Adaptateurs vers Microsoft (Entra, Azure, Windows), Wazuh et Fortinet ; catalogue fermé d'actions. |
-| Journal d'audit des actions | Trace infalsifiable des décisions et actions, corrélée aux événements sources. |
-| Console d'approbation | Validation humaine traçable des actions suggérées ; supervision et interrupteur d'arrêt global. |
-| Outillage qualité | Schéma, gate (tests, mutation, SCA), SBOM, publication des paquets de règles et de playbooks. |
-
-Les choix technologiques, le format de règle et le modèle de déploiement feront l'objet d'ADR dans `docs/adr/`.
-
-## Hors périmètre
-
-- Scanner de vulnérabilités ou outil d'exploitation.
-- Réexposition de vrais composants vulnérables : l'empreinte est émulée, jamais un produit réel exposé.
-- Attribution formelle d'un attaquant.
-- Exécution ou sandbox d'exécution de code attaquant.
-- Contre-attaque, hacking back, action offensive ou accès aux systèmes de l'attaquant.
-- EDR, NDR, SIEM ou SOAR généralistes : pas d'analyse comportementale des postes, pas de détection signature du trafic réseau, pas de collecte exhaustive de télémétrie hôte. La détection par leurres reste dans le périmètre : canaris déposés dans les leurres et dans les systèmes réels, dont le déclenchement est un signal d'intrusion à haute fidélité.
-- Honeypot réseau basse interaction générique (à réévaluer plus tard).
-
-## État du projet et feuille de route
-
-| Phase | Contenu | Statut |
+| Composant | État réel | Responsabilité |
 | --- | --- | --- |
-| 0 | Documents fondateurs (README, AGENTS, AGENT, CLAUDE) | Terminé |
-| 1 | Réflexion et ADR (format de règle, stack, isolation, télémétrie, défense active, engagement, empreinte), glossaire | En cours |
-| 2 | Socle : schéma de règle, moteur minimal, profil d'empreinte, un leurre HTTP de bout en bout | À venir |
-| 3 | Skill et agent cve-to-rule, gate qualité complet (mutation, SCA) | À venir |
-| 4 | Connecteurs SIEM, capture, profilage, engagement (tarpit), canaris de leurre et de détection, collecteurs d'interactions entrantes | À venir |
-| 5 | Défense active : moteur de playbooks, garde-fous, connecteurs Microsoft, Wazuh, Fortinet | À venir |
+| `wt-core` | Présent | Noyau pur synchrone : modèle de règle, interpréteur, politique, événements et canonisation. |
+| `wt-fingerprint` | Présent | Rendu octet-exact HTTP/1.x et rendu des profils d’empreinte, sans dépendance asynchrone. |
+| `wt-engine` | Présent | Adaptateurs asynchrones : écoute HTTP, spool avec `fsync`, client sink HTTP/1.1 sur socket Unix, backend Podman minimal et sink de test. |
+| `wt-gate` | Présent | Binaire `wt` : validation, contrôle de mutation et contrôle des dépendances ; ne dépend jamais de `wt-engine`. |
+| `wt-console` | M1, non créé | Processus séparé d’approbation et de supervision, rendu serveur sans JavaScript. |
+| `winnietrap-decoy` | Présent | Point d’entrée du leurre M0. |
+| `wt-test-sink` | Présent | Banc de réception des événements pour les tests, pas un sink de production. |
+
+Les règles et profils sont des données JSON fermées. `WT-R-0001` cible uniquement la traversée de chemin CVE-2021-41773 sur Apache httpd 2.4.49 en HTTP clair : lectures de fichiers synthétiques, sans CGI, sans SSRF et sans Apache réel.
+
+La topologie M0 isole le leurre et le sidecar sink dans des espaces réseau distincts. Le leurre n’a ni port publié ni route par défaut ; un socket Unix partagé sert à la livraison des événements. La [démonstration Podman](deploy/podman/README.md) décrit ce banc d’essai.
+
+TLS est hors M0. Toute ouverture ultérieure est bornée par l’[ADR-0007](docs/adr/0007-tls.md) à `rustls` et `tokio-rustls`, avec TLS 1.2/1.3 et le fournisseur `aws-lc-rs`, sans OpenSSL ni second moteur TLS. Aucun jalon TLS des leurres ou collecteurs n’est promis.
+
+## Jalons
+
+| Jalon | Contenu | État |
+| --- | --- | --- |
+| M0 | Squelette vertical en observation : schémas, règle, profil, leurre HTTP, spool, sink de test, gate et banc Podman. | Livré localement ; CI et revue humaine en attente |
+| M1 | Blocage automatique d’IP et console d’approbation, toujours sous garde-fous. | Planifié |
+| M2 | Tarpit et profils d’engagement. | Planifié |
+| M3 | Connecteurs d’action et supervision en lecture seule ; connecteurs livrés désactivés. | Planifié |
+| M4 | Canaris de détection et collecteur cœur DNS/HTTP de callbacks. | Planifié |
+| M5 | Collecteurs LDAP/RMI/SMB étendus et campagne multi-protocoles. | Planifié |
+
+M0 ne comprend ni action défensive, ni playbook, ni connecteur, ni console, ni canari, ni collecteur, ni envoi vers un SIEM de production, ni exposition réelle. L’exception datée A-07 permet les seuls tests d’empreinte internes à M0 ; T-012 reste requis avant toute revendication `automated_surface` ou exposition réelle.
+
+### Preuves locales et limites
+
+Les vérifications locales suivantes sont consignées dans le [journal du plan](docs/plan.md) :
+
+- tous les crates et binaires M0 sont livrés ; les tests HappyPath, ErrorPath, Boundaries et empreinte de `WT-R-0001` sont verts ;
+- les tests d’intégration sur sockets réels couvrent le leurre, le sink, le spool, la dégradation du sink et l’absence de perte silencieuse ;
+- le gate de mutation est vert : 1999 mutants, 1724 tués, 14 équivalents en baseline, 9 timeouts comptés non tués, aucun survivant inattendu ; score global 99,48 % et par crate au-dessus de 95 % ;
+- SCA, SBOM CycloneDX 1.5, lint, build et validation de règle sont verts ;
+- la démonstration Podman Windows a réussi le 2026-12-31 avec Podman 5.8.10 ; la démonstration WSL2 n’a pas pu être exécutée localement faute de Podman rootless et de mot de passe `sudo`.
+
+Restent à établir avant acceptation : la CI GitHub Actions verte sur le commit poussé (lint, tests Ubuntu/Windows, SCA, validation de règle, mutation et SBOM), l’archivage de ses artefacts et la revue humaine. La calibration externe T-012 et l’ADR de conservation/effacement T-013 restent en outre requis avant toute exposition réelle ; ils ne sont pas confondus avec l’acceptation du banc d’essai M0 non exposé.
+
+## Démarrer et vérifier M0
+
+Prérequis : Rust `1.101.0` via `rust-toolchain.toml`. Sous Windows PowerShell, préfixer le `PATH` par `%USERPROFILE%\.cargo\bin`. Exécuter les commandes depuis la racine du dépôt.
+
+Ces commandes sont les références de vérification. La livraison locale M0 est complète ; la CI GitHub Actions et la revue humaine restent à obtenir avant acceptation.
+
+| Action | Commande |
+| --- | --- |
+| Build | `cargo build --workspace --locked` |
+| Tests unitaires | `cargo test --workspace --lib --locked` |
+| Tests d’intégration | `cargo test --workspace --test '*' --locked` |
+| Tests de mutation | `cargo mutants --workspace --cargo-arg=--locked` puis `cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json` |
+| SCA | `cargo deny check` et `cargo audit` |
+| Lint | `cargo fmt --all -- --check` et `cargo clippy --workspace --all-targets --locked -- -D warnings` |
+| SBOM | `cargo cyclonedx --format json --spec-version 1.5 --license-strict --override-filename bom.cdx` |
+| Validation d’une règle | `cargo run -p wt-gate --locked --bin wt -- validate rules/WT-R-xxxx` |
+| Dépendances du workspace | `cargo run -p wt-gate --locked --bin wt -- gate deps` |
+
+Pour valider la règle livrée, remplacer `rules/WT-R-xxxx` par `rules/WT-R-0001`. La CI d’acceptation utilise `ubuntu-24.04` et `windows-latest` ; voir [le workflow CI](.github/workflows/ci.yml).
+
+### Contrats CLI des binaires M0
+
+D-033 fige les formes suivantes, portées par les binaires livrés et vérifiées par les tests d’intégration et la démonstration Podman :
+
+```text
+winnietrap-decoy --rule <répertoire> --decoy <répertoire> --schema <racine> --listen <ip:port> --spool-dir <répertoire> --sink-socket <chemin> --seed <64 hex minuscules>
+wt-test-sink --socket <chemin> --ndjson <fichier> --test-listen <ip:port> --schema <racine> --rules <répertoire>
+```
+
+Pour la démonstration conteneurisée, utiliser les scripts et les prérequis du [guide Podman](deploy/podman/README.md) :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\podman\demo.ps1
+```
+
+```sh
+bash deploy/podman/demo.sh
+```
+
+La démonstration Windows `demo.ps1` a réussi le 2026-12-31 avec Podman 5.8.10 (`RESULTAT=succes`, archive locale ignorée par git `deploy/podman/out/20261231T022445Z`). La démonstration WSL2 `demo.sh` n’a pas pu être exécutée localement faute de Podman rootless et de mot de passe `sudo` ; un hôte Linux avec Podman rootless reste requis. Le détail des contrôles et des limites figure dans le [guide Podman](deploy/podman/README.md).
+
+## Hors périmètre et ligne rouge
+
+- Pas de TLS, HTTP/2, HTTP/3 ou décodage chunké en M0.
+- Pas de tarpit d’exécution, d’action défensive, de console, de canari ou de collecteur en M0.
+- Pas de sink SIEM de production, de données réelles ou d’exposition Internet en M0.
+- Pas de marquage `automated_surface` avant la campagne externe T-012.
+- Jamais de contre-attaque, d’accès aux systèmes de l’attaquant ou d’action offensive, même pour collecter du renseignement.
+- Jamais de sondes tierces déclenchées par un événement attaquant ou dirigées contre une cible publique.
+- La collecte reste limitée à nos actifs, à des canaux contrôlés ou publics et au strict nécessaire documenté.
 
 ## Carte documentaire
 
-| Fichier | Rôle |
+| Document | Contenu |
 | --- | --- |
-| [README.md](README.md) | Vue d'ensemble du projet (ce fichier). |
-| [AGENTS.md](AGENTS.md) | Source de vérité des règles de travail pour tous les agents, et pour les humains. |
-| [AGENT.md](AGENT.md) | Alias de compatibilité qui pointe vers `AGENTS.md`. |
-| [CLAUDE.md](CLAUDE.md) | Point d'entrée Claude Code, qui importe `AGENTS.md`. |
-| [docs/vision/capacites-defensives-et-engagement.md](docs/vision/capacites-defensives-et-engagement.md) | Réflexion sur la défense active, les garde-fous, la fidélité d'empreinte et l'engagement de l'attaquant. |
-| [docs/plan.md](docs/plan.md) | Plan, tâches et statut du projet, tenus par l'orchestrateur. |
-| [docs/adr/](docs/adr/README.md) | Décisions d'architecture (ADR). |
-| [docs/vision/glossaire.md](docs/vision/glossaire.md) | Glossaire du projet (en cours de rédaction). |
+| [AGENTS.md](AGENTS.md) | Source de vérité pour les agents et les contributeurs : invariants, qualité et commandes. |
+| [AGENT.md](AGENT.md) | Point d’entrée secondaire renvoyant vers `AGENTS.md`. |
+| [CLAUDE.md](CLAUDE.md) | Point d’entrée secondaire renvoyant vers `AGENTS.md`. |
+| [docs/plan.md](docs/plan.md) | Tâches, décisions D-xxx, journal et preuves d’avancement. |
+| [docs/adr/README.md](docs/adr/README.md) | Index et statut des décisions d’architecture. |
+| [docs/vision/glossaire.md](docs/vision/glossaire.md) | Vocabulaire du projet. |
+| [Capacités défensives et engagement](docs/vision/capacites-defensives-et-engagement.md) | Vision fonctionnelle des capacités défensives, canaris et collecteurs. |
+| [schema/README.md](schema/README.md) | Schémas règle, événement, profil de leurre et descripteur de backend. |
+| [rules/WT-R-0001/README.md](rules/WT-R-0001/README.md) | Sources, comportement et limites de la première règle. |
+| [decoys/apache-2.4.49/README.md](decoys/apache-2.4.49/README.md) | Profil et écarts de fidélité du leurre Apache. |
+| [deploy/podman/README.md](deploy/podman/README.md) | Prérequis et démonstration conteneurisée M0. |
+| [SECURITY.md](SECURITY.md) | Signalement des vulnérabilités et des fuites de données. |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) | Contrôles d’intégration continue et plateformes d’acceptation. |
+| [.github/workflows/scheduled.yml](.github/workflows/scheduled.yml) | Contrôles planifiés de la chaîne de dépendances. |
+| [.github/dependabot.yml](.github/dependabot.yml) | Suivi automatisé des dépendances. |
 
 ## Contribuer
 
-Humains comme agents : lire [AGENTS.md](AGENTS.md) avant toute contribution. Toute règle, tout playbook ou tout changement du moteur passe par le gate qualité et une revue humaine.
+- Lire et appliquer [AGENTS.md](AGENTS.md) avant toute modification.
+- Relier chaque changement à une exigence ou une CVE, avec tests et documentation à jour.
+- Fournir le rapport du quality gate ; aucune vulnérabilité runtime connue, aucun secret et aucun payload actif ne sont acceptés.
+- Obtenir une revue humaine. Pas d’auto-fusion, en particulier pour les règles, playbooks et connecteurs.
+- Signaler toute vulnérabilité réelle ou fuite selon [SECURITY.md](SECURITY.md).
 
 ## Licence
 
-Double licence, au choix du licencié : MIT (`LICENSE-MIT`) ou Apache-2.0 (`LICENSE-APACHE`). Les paquets de règles, playbooks, profils de leurres et canaris publiés par le projet relèvent de la même double licence.
+WinnieTrap est distribué au choix sous licence [MIT](LICENSE-MIT) **ou** [Apache-2.0](LICENSE-APACHE).

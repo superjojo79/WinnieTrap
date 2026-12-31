@@ -1,0 +1,56 @@
+{
+  "profile_format": "wt.decoy-profile/0.1",
+  "profile_id": "http-cleartext-fixture-lab",
+  "profile_version": "0.2.0",
+  "decoy_id": "apache-fixture",
+  "description": "Profil de leurre fictif de conformite du schema wt.decoy-profile/0.1.",
+  "rules": [
+    {
+      "id": "WT-R-0001",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-0001/rule.json"
+    },
+    {
+      "id": "WT-R-9003",
+      "version": "0.2.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-9003/rule.json"
+    }
+  ],
+  "fidelity": {
+    "target": "automated_surface"
+  },
+  "backend": {
+    "type": "podman_container"
+  },
+  "environment_markers": {
+    "hostname": "web-intranet-01",
+    "aliases": [
+      "web-intranet-01.intranet.invalid"
+    ],
+    "address": "192.0.2.80",
+    "port": 80,
+    "certificate": null,
+    "theme": "corporate-neutral",
+    "compatible_modules": [
+      "mod_rewrite",
+      "mod_headers"
+    ],
+    "latency": {
+      "mode": "calibrated",
+      "target_ms": 5,
+      "tolerance_ms": 2
+    },
+    "neighbours": [
+      {
+        "hostname": "web-intranet-02.intranet.invalid",
+        "address": "192.0.2.81"
+      }
+    ]
+  },
+  "accepted_gaps": [
+    "Ecart de fixture 1.",
+    "Ecart de fixture 2."
+  ]
+}

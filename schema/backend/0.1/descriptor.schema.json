@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:winnietrap:schema:backend-descriptor:0.1",
+  "title": "WinnieTrap — descripteur de backend wt.backend-descriptor/0.1",
+  "description": "Schéma normatif JSON Schema 2020-12 du BackendDescriptor canonique de l'ADR-0004 D5, D8-D13, D17-D18 : backend_id, backend_type, version du backend, architecture, noyau et configuration pertinente, pilote réseau, isolation obtenue et table des capacités avec bornes vérifiables. Monde fermé. Le descripteur est un artefact factuel produit par le backend ; son empreinte est calculée hors fichier. Le vocabulaire des capacités et les modes maximaux par capacité sont sourcés par schema/decoy/0.1/registry.json.",
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$",
+      "maxLength": 128
+    },
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "kebab_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "capability_value": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        { "type": "boolean" },
+        { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$" }
+      ]
+    },
+    "capability_name": {
+      "type": "string",
+      "enum": [
+        "net.ipv4.ttl",
+        "net.ipv6.hop_limit",
+        "net.tcp.timestamps",
+        "net.tcp.sack",
+        "net.tcp.window_scaling",
+        "net.interface.mtu",
+        "net.tcp.mss",
+        "net.tcp.initial_window",
+        "net.tcp.window_scale_value",
+        "net.tcp.option_order",
+        "net.ipv4.ip_id",
+        "net.tcp.quirks",
+        "net.tcp.isn",
+        "net.icmp.responses",
+        "net.tcp.rst"
+      ]
+    },
+    "capability_mode": {
+      "type": "string",
+      "enum": ["exact", "enum", "range", "derived", "calibrated", "observed", "unsupported"]
+    },
+    "bounds_exact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value"],
+      "properties": {
+        "value": { "$ref": "#/$defs/capability_value" }
+      }
+    },
+    "bounds_enum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed"],
+      "properties": {
+        "allowed": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/capability_value" }
+        }
+      }
+    },
+    "bounds_range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "max": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+      }
+    },
+    "bounds_derived": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formula"],
+      "properties": {
+        "formula": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" }
+      }
+    },
+    "bounds_calibrated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "max": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+      }
+    },
+    "capability_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "mode", "bounds"],
+      "properties": {
+        "capability": { "$ref": "#/$defs/capability_name" },
+        "mode": { "$ref": "#/$defs/capability_mode" },
+        "bounds": {}
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "exact" } }, "required": ["mode"] },
+          "then": { "properties": { "bounds": { "$ref": "#/$defs/bounds_exact" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "enum" } }, "required": ["mode"] },
+          "then": { "properties": { "bounds": { "$ref": "#/$defs/bounds_enum" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "range" } }, "required": ["mode"] },
+          "then": { "properties": { "bounds": { "$ref": "#/$defs/bounds_range" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "derived" } }, "required": ["mode"] },
+          "then": { "properties": { "bounds": { "$ref": "#/$defs/bounds_derived" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "calibrated" } }, "required": ["mode"] },
+          "then": { "properties": { "bounds": { "$ref": "#/$defs/bounds_calibrated" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "enum": ["observed", "unsupported"] } }, "required": ["mode"] },
+          "then": { "properties": { "bounds": { "type": "null" } } }
+        },
+        {
+          "if": {
+            "properties": {
+              "capability": { "const": "net.tcp.timestamps" },
+              "mode": { "const": "enum" }
+            },
+            "required": ["capability", "mode"]
+          },
+          "then": {
+            "properties": {
+              "bounds": {
+                "properties": {
+                  "allowed": { "items": { "enum": [0, 1, 2] } }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "capability": { "enum": ["net.tcp.sack", "net.tcp.window_scaling"] },
+              "mode": { "const": "enum" }
+            },
+            "required": ["capability", "mode"]
+          },
+          "then": {
+            "properties": {
+              "bounds": {
+                "properties": {
+                  "allowed": { "items": { "type": "boolean" } }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.ipv4.ttl" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["range", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.ipv6.hop_limit" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "const": "unsupported" } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.timestamps" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["enum", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.sack" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["enum", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.window_scaling" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["enum", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.interface.mtu" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["exact", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.mss" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["derived", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.initial_window" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["calibrated", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.window_scale_value" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["calibrated", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.option_order" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.ipv4.ip_id" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.isn" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.quirks" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.icmp.responses" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.rst" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        }
+      ]
+    },
+    "kernel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "config_digest"],
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9][A-Za-z0-9._+-]{0,127}$"
+        },
+        "config_digest": { "$ref": "#/$defs/sha256_hex" }
+      }
+    },
+    "network_driver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "enum": ["netavark", "cni"] },
+        "version": { "$ref": "#/$defs/semver" }
+      }
+    },
+    "isolation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network_namespace",
+        "dedicated_network",
+        "privileged",
+        "host_network",
+        "podman_socket_mount",
+        "cap_net_admin",
+        "rootfs_read_only",
+        "user",
+        "ipv6_enabled",
+        "default_route",
+        "internet_route"
+      ],
+      "properties": {
+        "network_namespace": { "const": "dedicated" },
+        "dedicated_network": { "const": true },
+        "privileged": { "const": false },
+        "host_network": { "const": false },
+        "podman_socket_mount": { "const": false },
+        "cap_net_admin": { "const": false },
+        "rootfs_read_only": { "const": true },
+        "user": { "const": "non_root" },
+        "ipv6_enabled": { "type": "boolean" },
+        "default_route": { "type": "boolean" },
+        "internet_route": { "type": "boolean" }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "descriptor_format",
+    "backend_id",
+    "backend_type",
+    "backend_version",
+    "architecture",
+    "kernel",
+    "network_driver",
+    "isolation",
+    "capabilities"
+  ],
+  "properties": {
+    "descriptor_format": { "const": "wt.backend-descriptor/0.1" },
+    "backend_id": { "$ref": "#/$defs/kebab_id" },
+    "backend_type": {
+      "type": "string",
+      "enum": ["podman_container", "native_process", "vm"]
+    },
+    "backend_version": { "$ref": "#/$defs/semver" },
+    "architecture": {
+      "type": "string",
+      "enum": ["x86_64", "aarch64", "armv7l", "ppc64le", "s390x", "riscv64"]
+    },
+    "kernel": { "$ref": "#/$defs/kernel" },
+    "network_driver": { "$ref": "#/$defs/network_driver" },
+    "isolation": { "$ref": "#/$defs/isolation" },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 15,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/capability_item" }
+    }
+  }
+}

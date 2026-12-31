@@ -1,0 +1,35 @@
+{
+  "descriptor_format": "wt.backend-descriptor/0.1",
+  "backend_id": "fixture-minimal",
+  "backend_type": "podman_container",
+  "backend_version": "0.1.0",
+  "architecture": "aarch64",
+  "kernel": {
+    "version": "6.1.0",
+    "config_digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "network_driver": {
+    "name": "netavark",
+    "version": "1.0.0"
+  },
+  "isolation": {
+    "network_namespace": "dedicated",
+    "dedicated_network": true,
+    "privileged": false,
+    "host_network": false,
+    "podman_socket_mount": false,
+    "cap_net_admin": false,
+    "rootfs_read_only": true,
+    "user": "non_root",
+    "ipv6_enabled": false,
+    "default_route": false,
+    "internet_route": false
+  },
+  "capabilities": [
+    {
+      "capability": "net.ipv6.hop_limit",
+      "mode": "unsupported",
+      "bounds": null
+    }
+  ]
+}

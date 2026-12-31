@@ -1,0 +1,418 @@
+{
+  "schema": "wt.backend-descriptor/0.1",
+  "schema_id": "urn:winnietrap:schema:backend-descriptor:0.1",
+  "schema_file": "../descriptor.schema.json",
+  "registry_file": "../../decoy/0.1/registry.json",
+  "fixtures": [
+    {
+      "path": "valid/backend_minimal.json",
+      "expected": "valid",
+      "reason": "Descripteur minimal valide (une capacite non supportee)."
+    },
+    {
+      "path": "valid/backend_podman-container-unverified.json",
+      "expected": "valid",
+      "reason": "Descripteur podman_container realiste non verifie : toutes les capacites a verifier sont en observed ou unsupported, bornes null, aucune revendication exact/calibrated."
+    },
+    {
+      "path": "valid/backend_podman-container-features.json",
+      "expected": "valid",
+      "reason": "Fixture de couverture des formes de bornes (exact, enum, range, derived, calibrated, observed, unsupported) ; valeurs illustratives non mesurees."
+    },
+    {
+      "path": "invalid/invalid_root_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle racine inconnue interdite"
+    },
+    {
+      "path": "invalid/invalid_missing_descriptor_format.json",
+      "expected": "invalid",
+      "reason": "descriptor_format obligatoire"
+    },
+    {
+      "path": "invalid/invalid_wrong_descriptor_format.json",
+      "expected": "invalid",
+      "reason": "descriptor_format doit valoir wt.backend-descriptor/0.1"
+    },
+    {
+      "path": "invalid/invalid_missing_backend_id.json",
+      "expected": "invalid",
+      "reason": "backend_id obligatoire"
+    },
+    {
+      "path": "invalid/invalid_backend_id_uppercase.json",
+      "expected": "invalid",
+      "reason": "backend_id hors kebab-case"
+    },
+    {
+      "path": "invalid/invalid_backend_id_too_long.json",
+      "expected": "invalid",
+      "reason": "backend_id > 128 caracteres"
+    },
+    {
+      "path": "invalid/invalid_missing_backend_type.json",
+      "expected": "invalid",
+      "reason": "backend_type obligatoire"
+    },
+    {
+      "path": "invalid/invalid_backend_type_unknown.json",
+      "expected": "invalid",
+      "reason": "backend_type hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_backend_version_not_semver.json",
+      "expected": "invalid",
+      "reason": "backend_version hors semver"
+    },
+    {
+      "path": "invalid/invalid_architecture_unknown.json",
+      "expected": "invalid",
+      "reason": "architecture hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_missing_kernel.json",
+      "expected": "invalid",
+      "reason": "kernel obligatoire"
+    },
+    {
+      "path": "invalid/invalid_kernel_version_bad_prefix.json",
+      "expected": "invalid",
+      "reason": "version de noyau hors motif"
+    },
+    {
+      "path": "invalid/invalid_kernel_config_digest_short.json",
+      "expected": "invalid",
+      "reason": "config_digest hors 64 hex"
+    },
+    {
+      "path": "invalid/invalid_kernel_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans kernel"
+    },
+    {
+      "path": "invalid/invalid_network_driver_missing.json",
+      "expected": "invalid",
+      "reason": "network_driver obligatoire"
+    },
+    {
+      "path": "invalid/invalid_network_driver_name_host.json",
+      "expected": "invalid",
+      "reason": "pilote reseau hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_network_driver_version_not_semver.json",
+      "expected": "invalid",
+      "reason": "version du pilote hors semver"
+    },
+    {
+      "path": "invalid/invalid_network_driver_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans network_driver"
+    },
+    {
+      "path": "invalid/invalid_isolation_missing.json",
+      "expected": "invalid",
+      "reason": "isolation obligatoire"
+    },
+    {
+      "path": "invalid/invalid_isolation_privileged_true.json",
+      "expected": "invalid",
+      "reason": "privileged doit valoir false (D8)"
+    },
+    {
+      "path": "invalid/invalid_isolation_host_network_true.json",
+      "expected": "invalid",
+      "reason": "host_network doit valoir false (D8)"
+    },
+    {
+      "path": "invalid/invalid_isolation_podman_socket_mount_true.json",
+      "expected": "invalid",
+      "reason": "podman_socket_mount doit valoir false (D8)"
+    },
+    {
+      "path": "invalid/invalid_isolation_cap_net_admin_true.json",
+      "expected": "invalid",
+      "reason": "cap_net_admin doit valoir false (D8)"
+    },
+    {
+      "path": "invalid/invalid_isolation_rootfs_read_only_false.json",
+      "expected": "invalid",
+      "reason": "rootfs_read_only doit valoir true (D8)"
+    },
+    {
+      "path": "invalid/invalid_isolation_user_root.json",
+      "expected": "invalid",
+      "reason": "user doit valoir non_root (D8)"
+    },
+    {
+      "path": "invalid/invalid_isolation_dedicated_network_false.json",
+      "expected": "invalid",
+      "reason": "dedicated_network doit valoir true (D9)"
+    },
+    {
+      "path": "invalid/invalid_isolation_network_namespace_host.json",
+      "expected": "invalid",
+      "reason": "network_namespace doit valoir dedicated (D9)"
+    },
+    {
+      "path": "invalid/invalid_isolation_ipv6_enabled_string.json",
+      "expected": "invalid",
+      "reason": "ipv6_enabled doit etre booleen"
+    },
+    {
+      "path": "invalid/invalid_isolation_default_route_string.json",
+      "expected": "invalid",
+      "reason": "default_route doit etre booleen"
+    },
+    {
+      "path": "invalid/invalid_isolation_internet_route_string.json",
+      "expected": "invalid",
+      "reason": "internet_route doit etre booleen"
+    },
+    {
+      "path": "invalid/invalid_isolation_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans isolation"
+    },
+    {
+      "path": "invalid/invalid_isolation_missing_field.json",
+      "expected": "invalid",
+      "reason": "internet_route obligatoire dans isolation"
+    },
+    {
+      "path": "invalid/invalid_capabilities_missing.json",
+      "expected": "invalid",
+      "reason": "capabilities obligatoire"
+    },
+    {
+      "path": "invalid/invalid_capabilities_empty.json",
+      "expected": "invalid",
+      "reason": "capabilities vide"
+    },
+    {
+      "path": "invalid/invalid_capabilities_too_many.json",
+      "expected": "invalid",
+      "reason": "plus de 15 capacites / doublon"
+    },
+    {
+      "path": "invalid/invalid_capability_unknown.json",
+      "expected": "invalid",
+      "reason": "capacite hors registre ferme"
+    },
+    {
+      "path": "invalid/invalid_mode_unknown.json",
+      "expected": "invalid",
+      "reason": "mode hors vocabulaire D11"
+    },
+    {
+      "path": "invalid/invalid_capability_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans une entree de capacite"
+    },
+    {
+      "path": "invalid/invalid_capability_missing_bounds.json",
+      "expected": "invalid",
+      "reason": "bounds obligatoire meme a null"
+    },
+    {
+      "path": "invalid/invalid_capability_missing_mode.json",
+      "expected": "invalid",
+      "reason": "mode obligatoire"
+    },
+    {
+      "path": "invalid/invalid_capability_missing_capability.json",
+      "expected": "invalid",
+      "reason": "capability obligatoire"
+    },
+    {
+      "path": "invalid/invalid_capability_duplicate_exact.json",
+      "expected": "invalid",
+      "reason": "capacite dupliquee a l'identique (uniqueItems)"
+    },
+    {
+      "path": "invalid/invalid_mode_exact_missing_value.json",
+      "expected": "invalid",
+      "reason": "mode exact sans valeur"
+    },
+    {
+      "path": "invalid/invalid_mode_exact_value_null.json",
+      "expected": "invalid",
+      "reason": "mode exact avec valeur null"
+    },
+    {
+      "path": "invalid/invalid_mode_exact_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans bornes exact"
+    },
+    {
+      "path": "invalid/invalid_mode_enum_missing_allowed.json",
+      "expected": "invalid",
+      "reason": "mode enum sans allowed"
+    },
+    {
+      "path": "invalid/invalid_mode_enum_allowed_empty.json",
+      "expected": "invalid",
+      "reason": "allowed vide"
+    },
+    {
+      "path": "invalid/invalid_mode_enum_allowed_duplicate.json",
+      "expected": "invalid",
+      "reason": "allowed avec doublon"
+    },
+    {
+      "path": "invalid/invalid_mode_enum_allowed_too_many.json",
+      "expected": "invalid",
+      "reason": "allowed > 32 elements"
+    },
+    {
+      "path": "invalid/invalid_mode_enum_timestamps_domain.json",
+      "expected": "invalid",
+      "reason": "net.tcp.timestamps : allowed hors domaine D12 0/1/2"
+    },
+    {
+      "path": "invalid/invalid_mode_enum_sack_domain.json",
+      "expected": "invalid",
+      "reason": "net.tcp.sack : allowed hors domaine booleen D12"
+    },
+    {
+      "path": "invalid/invalid_mode_enum_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans bornes enum"
+    },
+    {
+      "path": "invalid/invalid_mode_range_missing_min.json",
+      "expected": "invalid",
+      "reason": "bornes range sans min"
+    },
+    {
+      "path": "invalid/invalid_mode_range_missing_max.json",
+      "expected": "invalid",
+      "reason": "bornes range sans max"
+    },
+    {
+      "path": "invalid/invalid_mode_range_min_negative.json",
+      "expected": "invalid",
+      "reason": "borne min negative"
+    },
+    {
+      "path": "invalid/invalid_mode_range_max_string.json",
+      "expected": "invalid",
+      "reason": "borne max non entiere"
+    },
+    {
+      "path": "invalid/invalid_mode_range_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans bornes range"
+    },
+    {
+      "path": "invalid/invalid_mode_derived_missing_formula.json",
+      "expected": "invalid",
+      "reason": "bornes derivees sans formula"
+    },
+    {
+      "path": "invalid/invalid_mode_derived_formula_uppercase.json",
+      "expected": "invalid",
+      "reason": "formula hors motif"
+    },
+    {
+      "path": "invalid/invalid_mode_derived_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans bornes derivees"
+    },
+    {
+      "path": "invalid/invalid_mode_calibrated_missing_min.json",
+      "expected": "invalid",
+      "reason": "bornes calibrees sans min"
+    },
+    {
+      "path": "invalid/invalid_mode_calibrated_missing_max.json",
+      "expected": "invalid",
+      "reason": "bornes calibrees sans max"
+    },
+    {
+      "path": "invalid/invalid_mode_calibrated_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans bornes calibrees"
+    },
+    {
+      "path": "invalid/invalid_mode_observed_bounds_object.json",
+      "expected": "invalid",
+      "reason": "bornes observees doivent valoir null"
+    },
+    {
+      "path": "invalid/invalid_mode_observed_bounds_string.json",
+      "expected": "invalid",
+      "reason": "bornes observees non nulles"
+    },
+    {
+      "path": "invalid/invalid_mode_unsupported_bounds_array.json",
+      "expected": "invalid",
+      "reason": "bornes non supportees non nulles"
+    },
+    {
+      "path": "invalid/invalid_maxmode_ttl_exact.json",
+      "expected": "invalid",
+      "reason": "net.ipv4.ttl : mode exact refuse, range au plus"
+    },
+    {
+      "path": "invalid/invalid_maxmode_hop_limit_observed.json",
+      "expected": "invalid",
+      "reason": "net.ipv6.hop_limit : seul unsupported admis en M0"
+    },
+    {
+      "path": "invalid/invalid_maxmode_timestamps_range.json",
+      "expected": "invalid",
+      "reason": "net.tcp.timestamps : mode range refuse, enum au plus"
+    },
+    {
+      "path": "invalid/invalid_maxmode_sack_exact.json",
+      "expected": "invalid",
+      "reason": "net.tcp.sack : mode exact refuse, enum au plus"
+    },
+    {
+      "path": "invalid/invalid_maxmode_mtu_calibrated.json",
+      "expected": "invalid",
+      "reason": "net.interface.mtu : mode calibrated refuse, exact au plus"
+    },
+    {
+      "path": "invalid/invalid_maxmode_mss_exact.json",
+      "expected": "invalid",
+      "reason": "net.tcp.mss : mode exact refuse, derived au plus"
+    },
+    {
+      "path": "invalid/invalid_maxmode_initial_window_exact.json",
+      "expected": "invalid",
+      "reason": "net.tcp.initial_window : mode exact refuse, calibrated au plus"
+    },
+    {
+      "path": "invalid/invalid_maxmode_option_order_enum.json",
+      "expected": "invalid",
+      "reason": "net.tcp.option_order : mode enum refuse, observed au plus"
+    },
+    {
+      "path": "invalid/invalid_maxmode_ip_id_range.json",
+      "expected": "invalid",
+      "reason": "net.ipv4.ip_id : mode range refuse, observed au plus"
+    },
+    {
+      "path": "invalid/invalid_maxmode_isn_enum.json",
+      "expected": "invalid",
+      "reason": "net.tcp.isn : mode enum refuse, observed au plus"
+    },
+    {
+      "path": "invalid/invalid_maxmode_icmp_exact.json",
+      "expected": "invalid",
+      "reason": "net.icmp.responses : mode exact refuse, observed au plus"
+    },
+    {
+      "path": "invalid/invalid_maxmode_rst_exact.json",
+      "expected": "invalid",
+      "reason": "net.tcp.rst : mode exact refuse, observed au plus"
+    },
+    {
+      "path": "invalid/invalid_capability_item_not_object.json",
+      "expected": "invalid",
+      "reason": "entree de capacite non objet"
+    }
+  ]
+}

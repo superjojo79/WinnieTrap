@@ -1,0 +1,104 @@
+{
+  "registry_schema": "wt.decoy.registry/0.1",
+  "registry_version": "0.1",
+  "description": "Registre du vocabulaire fermé des profils de leurre et descripteurs de backend WinnieTrap 0.1 (ADR-0004 D1, D4, D5, D11-D13, D15, D32) : types de backend, niveaux de fidélité machine, modes de capacité, capacités autorisées et modes maximaux par capacité pour podman_container. Les schémas profile.schema.json et descriptor.schema.json dupliquent ces listes pour la validation locale autonome ; ce registre reste la source. Toute capacité hors liste est refusée par défaut (D15).",
+  "profile_schema_version": "wt.decoy-profile/0.1",
+  "profile_schema_id": "urn:winnietrap:schema:decoy-profile:0.1",
+  "backend_descriptor_schema_version": "wt.backend-descriptor/0.1",
+  "backend_descriptor_schema_id": "urn:winnietrap:schema:backend-descriptor:0.1",
+  "backend_types": ["podman_container", "native_process", "vm"],
+  "fidelity_targets": ["not_claimed", "automated_surface", "manual_interaction", "complete_exploit"],
+  "capability_modes": ["exact", "enum", "range", "derived", "calibrated", "observed", "unsupported"],
+  "capabilities": [
+    {
+      "capability": "net.ipv4.ttl",
+      "allowed_modes": ["range", "observed", "unsupported"],
+      "mode_max": "range",
+      "description": "ip_default_ttl de l'espace réseau ; valeur exacte choisie dans 1-255 ; la valeur observée dépend du nombre de sauts."
+    },
+    {
+      "capability": "net.ipv6.hop_limit",
+      "allowed_modes": ["unsupported"],
+      "mode_max": "unsupported",
+      "description": "Non supporté en M0 : réglage IPv6 et effet Netavark à vérifier, aucune parité IPv4 présumée."
+    },
+    {
+      "capability": "net.tcp.timestamps",
+      "allowed_modes": ["enum", "observed", "unsupported"],
+      "mode_max": "enum",
+      "description": "Enum 0, 1, 2 ; la fréquence et la valeur TSval ne sont pas contrôlables."
+    },
+    {
+      "capability": "net.tcp.sack",
+      "allowed_modes": ["enum", "observed", "unsupported"],
+      "mode_max": "enum",
+      "description": "Enum booléen de présence négociable, sans contrôle de la place des options."
+    },
+    {
+      "capability": "net.tcp.window_scaling",
+      "allowed_modes": ["enum", "observed", "unsupported"],
+      "mode_max": "enum",
+      "description": "Enum booléen de présence négociable, sans contrôle de la place des options."
+    },
+    {
+      "capability": "net.interface.mtu",
+      "allowed_modes": ["exact", "observed", "unsupported"],
+      "mode_max": "exact",
+      "description": "Exact dans les bornes découvertes ; MTU du réseau Podman, valeur de bout en bout à mesurer."
+    },
+    {
+      "capability": "net.tcp.mss",
+      "allowed_modes": ["derived", "observed", "unsupported"],
+      "mode_max": "derived",
+      "description": "MSS dérivée par le noyau à partir du MTU du premier saut et de la route ; aucun réglage arbitraire."
+    },
+    {
+      "capability": "net.tcp.initial_window",
+      "allowed_modes": ["calibrated", "observed", "unsupported"],
+      "mode_max": "calibrated",
+      "description": "Calibrée seulement : valeur cible observée pour ce profil et ce noyau, avec tolérance explicite."
+    },
+    {
+      "capability": "net.tcp.window_scale_value",
+      "allowed_modes": ["calibrated", "observed", "unsupported"],
+      "mode_max": "calibrated",
+      "description": "Calibrée seulement : échelle choisie par le noyau, annoncée après mesure avec tolérance explicite."
+    },
+    {
+      "capability": "net.tcp.option_order",
+      "allowed_modes": ["observed", "unsupported"],
+      "mode_max": "observed",
+      "description": "Ordre d'écriture des options TCP relevant du noyau, non réglable ; consigné sans être exigé."
+    },
+    {
+      "capability": "net.ipv4.ip_id",
+      "allowed_modes": ["observed", "unsupported"],
+      "mode_max": "observed",
+      "description": "Comportement IP ID non choisissable par sysctl ; consigné, y compris sa dépendance au bit DF."
+    },
+    {
+      "capability": "net.tcp.quirks",
+      "allowed_modes": ["observed", "unsupported"],
+      "mode_max": "observed",
+      "description": "Quirks TCP révélés par les sondes, non réécrivables de façon générale."
+    },
+    {
+      "capability": "net.tcp.isn",
+      "allowed_modes": ["observed", "unsupported"],
+      "mode_max": "observed",
+      "description": "ISN non réécrivable de façon générale ; exclu des comparaisons de déterminisme."
+    },
+    {
+      "capability": "net.icmp.responses",
+      "allowed_modes": ["observed", "unsupported"],
+      "mode_max": "observed",
+      "description": "Réponses ICMP non listées : observées ou non supportées."
+    },
+    {
+      "capability": "net.tcp.rst",
+      "allowed_modes": ["observed", "unsupported"],
+      "mode_max": "observed",
+      "description": "Réponses RST non listées : observées ou non supportées."
+    }
+  ]
+}

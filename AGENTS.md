@@ -2,7 +2,7 @@
 
 > Source de vérité pour tous les agents (et les humains) qui travaillent dans ce dépôt. Tout autre fichier d'instructions (`AGENT.md`, `CLAUDE.md`, règles d'outils) doit renvoyer ici sans dupliquer le contenu.
 >
-> Version 0.6 — 2026-12-30. Stack et contrats arrêtés par les ADR 0001 à 0006 (`docs/adr/`) et la revue croisée T-008 arbitrée dans `docs/adr/arbitrage-2026-12-30.md`. Les sections autrefois marquées « à compléter » sont renseignées ; les valeurs marquées « hypothèse » ou « à vérifier » dans les ADR restent à démontrer.
+> Version 0.7 — 2026-12-31. Stack et contrats arrêtés par les ADR 0001 à 0006 (`docs/adr/`), la revue croisée T-008 arbitrée dans `docs/adr/arbitrage-2026-12-30.md` et l'ADR-0007 TLS accepté le 2026-12-31 (qui amende partiellement 0002 et 0004). Les sections autrefois marquées « à compléter » sont renseignées ; les valeurs marquées « hypothèse » ou « à vérifier » dans les ADR restent à démontrer.
 
 ## 1. Mission et rôles
 
@@ -40,7 +40,7 @@ Deux rôles d'agent, à ne pas confondre :
 15. **Crédibilité de l'engagement.** Le ralentissement (tarpit) et les leurres de données (canaris) respectent des budgets de temps et de ressources, restent cohérents avec le produit émulé, et ne dégradent jamais la disponibilité, la télémétrie ou l'isolation.
 16. **Fidélité des canaris.** Un canari ne contient jamais de donnée ni de secret réel. Son canal de rappel passe exclusivement par une infrastructure contrôlée et dédiée. Toute utilisation est journalisée, corrélée et ne peut être ni perdue ni noyée. Les faux positifs connus (sauvegardes, indexeurs, inventaires) sont neutralisés par conception ou par liste d'exclusion documentée, jamais par suppression du signal. Un canari n'est jamais requis au fonctionnement d'un service.
 17. **Collecteurs entrants.** Un collecteur d'interactions entrantes reçoit, journalise et répond de façon inerte : il n'initie jamais de connexion vers l'attaquant, ne relaie pas, n'exécute ni ne désérialise ce qu'il reçoit. Il vit sur une infrastructure dédiée, en segment isolé, sans sortie Internet, avec des bornes de taille, de durée et de débit.
-18. **Fidélité d'empreinte.** Un leurre se présente avec une empreinte cohérente de bout en bout (pile réseau, TLS, protocole, bannières, pages d'erreur, réponses par défaut, ressources par défaut, timing) correspondant au produit, à la version et au rôle émulés. L'empreinte est déclarée en données (règle et profil du leurre) et rendue par le moteur ou par la configuration de l'hôte : jamais une vraie version vulnérable ni un composant réel exposé, jamais de marqueur de honeypot, jamais l'identité réelle d'une organisation. Les marqueurs du produit restent identiques d'un leurre à l'autre ; les marqueurs d'environnement (nom d'hôte, certificat, thème, latence) varient. Les écarts de fidélité sont documentés et testés ; le gate refuse un profil incohérent entre ses couches ou non conforme aux sondes de référence. Le niveau de fidélité vérifié (`not_claimed`, `automated_surface`, `manual_interaction`, `complete_exploit`) appartient au rapport de calibration du quadruplet règle, profil résolu, backend et manifeste de sondes, jamais à la règle seule ; la règle ne déclare qu'une cible `fidelity.target` (ADR-0004, arbitrage A-06).
+18. **Fidélité d'empreinte.** Un leurre se présente avec une empreinte cohérente de bout en bout (pile réseau, TLS, protocole, bannières, pages d'erreur, réponses par défaut, ressources par défaut, timing) correspondant au produit, à la version et au rôle émulés. L'empreinte est déclarée en données (règle et profil du leurre) et rendue par le moteur ou par la configuration de l'hôte : jamais une vraie version vulnérable ni un composant réel exposé, jamais de marqueur de honeypot, jamais l'identité réelle d'une organisation. Les marqueurs du produit restent identiques d'un leurre à l'autre ; les marqueurs d'environnement (nom d'hôte, certificat, thème, latence) varient. Les écarts de fidélité sont documentés et testés ; le gate refuse un profil incohérent entre ses couches ou non conforme aux sondes de référence. Le niveau de fidélité vérifié (`not_claimed`, `automated_surface`, `manual_interaction`, `complete_exploit`) appartient au rapport de calibration du quadruplet règle, profil résolu, backend et manifeste de sondes, jamais à la règle seule ; la règle ne déclare qu'une cible `fidelity.target` (ADR-0004, arbitrage A-06). Les limites de fidélité TLS de `rustls` et les conditions d'ouverture d'une capacité TLS sont fixées par l'[ADR-0007](docs/adr/0007-tls.md) (accepté le 2026-12-31) ; TLS reste hors M0.
 
 ## 3. Qualité : exigences bloquantes
 
@@ -191,7 +191,7 @@ Règles de forme :
 | Tests de mutation | `cargo mutants --workspace --cargo-arg=--locked` puis `cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json` (rapport d'acceptation complet à chaque PR ; tout repli exige un amendement écrit de la DoD) |
 | SCA | `cargo deny check` et `cargo audit` |
 | Lint | `cargo fmt --all -- --check` et `cargo clippy --workspace --all-targets --locked -- -D warnings` |
-| SBOM | `cargo cyclonedx --format json --spec-version 1.5 --license-strict --override-filename bom.cdx.json` |
+| SBOM | `cargo cyclonedx --format json --spec-version 1.5 --license-strict --override-filename bom.cdx` |
 | Validation d'une règle | `cargo run -p wt-gate --locked --bin wt -- validate rules/WT-R-xxxx` |
 
 Sur Windows, préfixer le `PATH` par `%USERPROFILE%\.cargo\bin` (rustup). WSL2 Ubuntu sert de second environnement de test ; la CI GitHub Actions est la référence d'acceptation (ubuntu-latest épinglée et matrice Windows).
@@ -215,11 +215,13 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 ├── deny.toml              # cargo-deny (advisories, bans, licences, sources)
 ├── docs/
 │   ├── plan.md            # plan, tâches, décisions D-xxx, journal
-│   ├── adr/               # ADR 0001..0006, revue-croisee.md, arbitrage-*.md, README.md
+│   ├── adr/               # ADR 0001..0007, revue-croisee.md, arbitrage-*.md, revue-0007-tls.md, README.md
 │   └── vision/            # vision, capacités défensives, glossaire
 ├── schema/
 │   ├── rule/0.1/          # rule.schema.json + exemples et fixtures de conformité
-│   └── event/0.1/         # wt.event-0.1.schema.json (enveloppe NDJSON)
+│   ├── event/0.1/         # wt.event-0.1.schema.json (enveloppe NDJSON) + registre + fixtures
+│   ├── decoy/0.1/         # profile.schema.json (profil de leurre), registre de capacités, fixtures
+│   └── backend/0.1/       # descriptor.schema.json (descripteur de backend), fixtures
 ├── crates/
 │   ├── wt-core/           # noyau pur synchrone : modèle de règle, interpréteur, politique, événements, canonisation
 │   ├── wt-fingerprint/    # rendu octet-exact des réponses et profils (HTTP/1.x ordonné)
@@ -238,7 +240,10 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 ├── collectors/            # collecteurs d'interactions entrantes (M4+)
 ├── tools/
 │   └── fingerprint-lab/   # profils et manifestes de sondes de calibration (T-012)
-└── tests/                 # intégration à l'échelle du dépôt, si hors crates
+├── deploy/
+│   └── podman/            # Containerfile, scripts et README de la démonstration M0 (deux espaces réseau)
+├── tests/                 # intégration à l'échelle du dépôt, si hors crates
+└── .github/               # workflows CI (actions épinglées par SHA) et Dependabot
 ```
 
 `mutants.out*` et `bom.cdx.json` sont ignorés par git. Toute règle, tout playbook, tout connecteur et tout profil de leurre vit dans son propre répertoire ; aucun nom de dossier de code hors de `crates/`.

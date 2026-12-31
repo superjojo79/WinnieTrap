@@ -1,0 +1,722 @@
+{
+  "schema": "wt.rule/0.1",
+  "schema_id": "urn:winnietrap:schema:rule:0.1",
+  "schema_file": "../rule.schema.json",
+  "fixtures": [
+    {
+      "path": "valid/WT-R-9001-minimal.json",
+      "expected": "valid",
+      "reason": "Regle minimale valide (requirements seul, human, capture vide)."
+    },
+    {
+      "path": "valid/WT-R-9003-full-features.json",
+      "expected": "valid",
+      "reason": "Regle valide couvrant tous les predicats, operations, primitives, encodages, pages d'erreur 405/501, ressources par defaut, canaries."
+    },
+    {
+      "path": "valid/WT-R-9004-boundaries-max.json",
+      "expected": "valid",
+      "reason": "Regle valide aux bornes maximales (compteurs, table 64 entrees, cle 512, 16 liaisons, 32 captures, 16 evenements, 128 tests, 64 en-tetes, engagements et limites)."
+    },
+    {
+      "path": "valid/WT-R-9005-fixture-sha256-mixed.json",
+      "expected": "valid",
+      "reason": "Regle valide avec fixture_sha256 sur un test structure (HP-001) et un test brut (EP-001), absent des autres tests (propriete optionnelle)."
+    },
+    {
+      "path": "valid/WT-R-9006-fixture-sha256-all.json",
+      "expected": "valid",
+      "reason": "Regle valide avec fixture_sha256 sur les quatre tests (HP, EP, BD, FP), propriete optionnelle generalisee."
+    },
+    {
+      "path": "invalid/invalid_root_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle racine inconnue interdite par additionalProperties"
+    },
+    {
+      "path": "invalid/invalid_root_bad_rule_schema.json",
+      "expected": "invalid",
+      "reason": "rule_schema doit valoir wt.rule/0.1"
+    },
+    {
+      "path": "invalid/invalid_missing_manifest.json",
+      "expected": "invalid",
+      "reason": "bloc manifest obligatoire"
+    },
+    {
+      "path": "invalid/invalid_manifest_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans manifest"
+    },
+    {
+      "path": "invalid/invalid_manifest_id_bad_format.json",
+      "expected": "invalid",
+      "reason": "identifiant hors WT-R-[0-9]{4}"
+    },
+    {
+      "path": "invalid/invalid_manifest_id_reserved_case.json",
+      "expected": "invalid",
+      "reason": "identifiant non conforme (casse)"
+    },
+    {
+      "path": "invalid/invalid_manifest_version_not_semver.json",
+      "expected": "invalid",
+      "reason": "version hors semver"
+    },
+    {
+      "path": "invalid/invalid_manifest_no_cves_nor_requirements.json",
+      "expected": "invalid",
+      "reason": "cves et requirements absents"
+    },
+    {
+      "path": "invalid/invalid_manifest_empty_cves.json",
+      "expected": "invalid",
+      "reason": "cves vide interdit (minItems 1)"
+    },
+    {
+      "path": "invalid/invalid_manifest_unknown_severity.json",
+      "expected": "invalid",
+      "reason": "severite hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_manifest_license_wrong.json",
+      "expected": "invalid",
+      "reason": "licence hors MIT OR Apache-2.0"
+    },
+    {
+      "path": "invalid/invalid_manifest_cvss_bad_score.json",
+      "expected": "invalid",
+      "reason": "score CVSS > 10"
+    },
+    {
+      "path": "invalid/invalid_manifest_cvss_bad_vector.json",
+      "expected": "invalid",
+      "reason": "vecteur CVSS 3.1 invalide"
+    },
+    {
+      "path": "invalid/invalid_manifest_cvss_wrong_version.json",
+      "expected": "invalid",
+      "reason": "version CVSS differente de 3.1"
+    },
+    {
+      "path": "invalid/invalid_manifest_product_missing_field.json",
+      "expected": "invalid",
+      "reason": "champ product requis absent"
+    },
+    {
+      "path": "invalid/invalid_manifest_product_empty_vulnerable.json",
+      "expected": "invalid",
+      "reason": "versions_vulnerable vide"
+    },
+    {
+      "path": "invalid/invalid_manifest_source_not_https.json",
+      "expected": "invalid",
+      "reason": "URL de source non https"
+    },
+    {
+      "path": "invalid/invalid_manifest_source_bad_date.json",
+      "expected": "invalid",
+      "reason": "date retrieved_at non ISO"
+    },
+    {
+      "path": "invalid/invalid_manifest_source_unknown_kind.json",
+      "expected": "invalid",
+      "reason": "kind de source hors catalogue ferme"
+    },
+    {
+      "path": "invalid/invalid_manifest_sources_empty.json",
+      "expected": "invalid",
+      "reason": "au moins une source requise"
+    },
+    {
+      "path": "invalid/invalid_manifest_agent_missing_skill.json",
+      "expected": "invalid",
+      "reason": "provenance agent sans skill"
+    },
+    {
+      "path": "invalid/invalid_manifest_agent_missing_skill_version.json",
+      "expected": "invalid",
+      "reason": "provenance agent sans skill_version"
+    },
+    {
+      "path": "invalid/invalid_manifest_provenance_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans provenance"
+    },
+    {
+      "path": "invalid/invalid_manifest_generated_at_bad.json",
+      "expected": "invalid",
+      "reason": "generated_at hors format date"
+    },
+    {
+      "path": "invalid/invalid_manifest_fidelity_unknown_target.json",
+      "expected": "invalid",
+      "reason": "fidelity.target hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_manifest_fidelity_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans fidelity"
+    },
+    {
+      "path": "invalid/invalid_surface_protocol_https.json",
+      "expected": "invalid",
+      "reason": "protocole hors http (0.1)"
+    },
+    {
+      "path": "invalid/invalid_surface_transport_tls.json",
+      "expected": "invalid",
+      "reason": "transport hors cleartext (0.1)"
+    },
+    {
+      "path": "invalid/invalid_surface_matchers_empty.json",
+      "expected": "invalid",
+      "reason": "matchers vide (minProperties 1)"
+    },
+    {
+      "path": "invalid/invalid_surface_matcher_bad_name.json",
+      "expected": "invalid",
+      "reason": "nom de matcher hors snake_case"
+    },
+    {
+      "path": "invalid/invalid_matcher_regex_operator.json",
+      "expected": "invalid",
+      "reason": "operateur regex interdit (catalogue ferme)"
+    },
+    {
+      "path": "invalid/invalid_matcher_unknown_view.json",
+      "expected": "invalid",
+      "reason": "vue de requete inconnue"
+    },
+    {
+      "path": "invalid/invalid_matcher_unknown_method.json",
+      "expected": "invalid",
+      "reason": "methode hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_matcher_all_too_many_children.json",
+      "expected": "invalid",
+      "reason": "all depasse 16 enfants"
+    },
+    {
+      "path": "invalid/invalid_matcher_not_takes_array.json",
+      "expected": "invalid",
+      "reason": "not doit porter un unique predicat"
+    },
+    {
+      "path": "invalid/invalid_matcher_numeric_string_op.json",
+      "expected": "invalid",
+      "reason": "operation de chaine sur comparaison numerique"
+    },
+    {
+      "path": "invalid/invalid_matcher_negative_length.json",
+      "expected": "invalid",
+      "reason": "valeur numerique negative"
+    },
+    {
+      "path": "invalid/invalid_matcher_predicate_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans un predicat"
+    },
+    {
+      "path": "invalid/invalid_behavior_states_empty.json",
+      "expected": "invalid",
+      "reason": "states vide"
+    },
+    {
+      "path": "invalid/invalid_behavior_states_too_many.json",
+      "expected": "invalid",
+      "reason": "states depasse 16"
+    },
+    {
+      "path": "invalid/invalid_behavior_state_bad_name.json",
+      "expected": "invalid",
+      "reason": "etat hors snake_case"
+    },
+    {
+      "path": "invalid/invalid_behavior_initial_state_bad_name.json",
+      "expected": "invalid",
+      "reason": "initial_state hors snake_case"
+    },
+    {
+      "path": "invalid/invalid_behavior_responses_empty.json",
+      "expected": "invalid",
+      "reason": "responses vide"
+    },
+    {
+      "path": "invalid/invalid_behavior_response_id_bad_case.json",
+      "expected": "invalid",
+      "reason": "identifiant de reponse hors R-<MAJ>"
+    },
+    {
+      "path": "invalid/invalid_behavior_response_unknown_type.json",
+      "expected": "invalid",
+      "reason": "primitive de reponse hors liste fermee"
+    },
+    {
+      "path": "invalid/invalid_behavior_error_page_status_418.json",
+      "expected": "invalid",
+      "reason": "statut error_page hors matrice"
+    },
+    {
+      "path": "invalid/invalid_behavior_static_body_two_sources.json",
+      "expected": "invalid",
+      "reason": "corps statique avec inline et base64"
+    },
+    {
+      "path": "invalid/invalid_behavior_static_body_unknown_source.json",
+      "expected": "invalid",
+      "reason": "source de corps inconnue"
+    },
+    {
+      "path": "invalid/invalid_behavior_static_empty_false.json",
+      "expected": "invalid",
+      "reason": "empty doit valoir true"
+    },
+    {
+      "path": "invalid/invalid_behavior_static_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans reponse static"
+    },
+    {
+      "path": "invalid/invalid_behavior_static_headers_too_many.json",
+      "expected": "invalid",
+      "reason": "plus de 32 en-tetes de reponse"
+    },
+    {
+      "path": "invalid/invalid_behavior_static_header_crlf.json",
+      "expected": "invalid",
+      "reason": "valeur d'en-tete de reponse avec CRLF"
+    },
+    {
+      "path": "invalid/invalid_behavior_static_header_missing_value.json",
+      "expected": "invalid",
+      "reason": "en-tete de reponse sans valeur"
+    },
+    {
+      "path": "invalid/invalid_behavior_template_too_many_bindings.json",
+      "expected": "invalid",
+      "reason": "plus de 16 liaisons de gabarit"
+    },
+    {
+      "path": "invalid/invalid_behavior_template_unknown_encode.json",
+      "expected": "invalid",
+      "reason": "encodage de liaison inconnu"
+    },
+    {
+      "path": "invalid/invalid_behavior_template_binding_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans une liaison"
+    },
+    {
+      "path": "invalid/invalid_behavior_template_missing_bindings.json",
+      "expected": "invalid",
+      "reason": "bindings obligatoires"
+    },
+    {
+      "path": "invalid/invalid_behavior_table_nested_entry.json",
+      "expected": "invalid",
+      "reason": "table imbriquee dans une entree"
+    },
+    {
+      "path": "invalid/invalid_behavior_table_nested_default.json",
+      "expected": "invalid",
+      "reason": "table imbriquee dans default"
+    },
+    {
+      "path": "invalid/invalid_behavior_table_key_too_long.json",
+      "expected": "invalid",
+      "reason": "cle de table de 513 caracteres"
+    },
+    {
+      "path": "invalid/invalid_behavior_table_too_many_entries.json",
+      "expected": "invalid",
+      "reason": "plus de 64 entrees de table"
+    },
+    {
+      "path": "invalid/invalid_behavior_table_match_not_exact.json",
+      "expected": "invalid",
+      "reason": "match de table doit valoir exact"
+    },
+    {
+      "path": "invalid/invalid_behavior_delay_max_too_high.json",
+      "expected": "invalid",
+      "reason": "delay_ms.max > 10000"
+    },
+    {
+      "path": "invalid/invalid_behavior_delay_min_negative.json",
+      "expected": "invalid",
+      "reason": "delay_ms.min negatif"
+    },
+    {
+      "path": "invalid/invalid_behavior_delay_missing_max.json",
+      "expected": "invalid",
+      "reason": "delay_ms.max manquant"
+    },
+    {
+      "path": "invalid/invalid_behavior_transition_bad_id.json",
+      "expected": "invalid",
+      "reason": "identifiant de transition hors T-nnn"
+    },
+    {
+      "path": "invalid/invalid_behavior_transition_emit_empty.json",
+      "expected": "invalid",
+      "reason": "une transition doit emettre au moins un evenement"
+    },
+    {
+      "path": "invalid/invalid_behavior_transition_missing_next.json",
+      "expected": "invalid",
+      "reason": "transition sans etat suivant"
+    },
+    {
+      "path": "invalid/invalid_behavior_transition_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans une transition"
+    },
+    {
+      "path": "invalid/invalid_behavior_transitions_empty.json",
+      "expected": "invalid",
+      "reason": "transitions vide"
+    },
+    {
+      "path": "invalid/invalid_behavior_fallback_emit_empty.json",
+      "expected": "invalid",
+      "reason": "fallback doit emettre au moins un evenement"
+    },
+    {
+      "path": "invalid/invalid_behavior_fallback_bad_event_id.json",
+      "expected": "invalid",
+      "reason": "identifiant d'evenement hors EV-nnn"
+    },
+    {
+      "path": "invalid/invalid_behavior_missing_fallback.json",
+      "expected": "invalid",
+      "reason": "fallback obligatoire"
+    },
+    {
+      "path": "invalid/invalid_fingerprint_missing_error_page_505.json",
+      "expected": "invalid",
+      "reason": "page d'erreur 505 exigee en M0"
+    },
+    {
+      "path": "invalid/invalid_fingerprint_error_page_bad_status_key.json",
+      "expected": "invalid",
+      "reason": "statut de page d'erreur hors matrice"
+    },
+    {
+      "path": "invalid/invalid_fingerprint_error_page_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans une page d'erreur"
+    },
+    {
+      "path": "invalid/invalid_fingerprint_error_page_bad_content_type.json",
+      "expected": "invalid",
+      "reason": "content_type avec CRLF"
+    },
+    {
+      "path": "invalid/invalid_fingerprint_default_header_crlf.json",
+      "expected": "invalid",
+      "reason": "en-tete par defaut avec CRLF"
+    },
+    {
+      "path": "invalid/invalid_fingerprint_allowed_methods_empty.json",
+      "expected": "invalid",
+      "reason": "allowed_methods vide"
+    },
+    {
+      "path": "invalid/invalid_fingerprint_allowed_methods_unknown.json",
+      "expected": "invalid",
+      "reason": "methode autorisee inconnue"
+    },
+    {
+      "path": "invalid/invalid_fingerprint_version_strings_empty.json",
+      "expected": "invalid",
+      "reason": "version_strings vide"
+    },
+    {
+      "path": "invalid/invalid_fingerprint_default_resource_bad_path.json",
+      "expected": "invalid",
+      "reason": "chemin de ressource par defaut non absolu"
+    },
+    {
+      "path": "invalid/invalid_fingerprint_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans fingerprint"
+    },
+    {
+      "path": "invalid/invalid_capture_too_many.json",
+      "expected": "invalid",
+      "reason": "plus de 32 selecteurs de capture"
+    },
+    {
+      "path": "invalid/invalid_capture_header_with_view.json",
+      "expected": "invalid",
+      "reason": "capture d'en-tete avec vue interdite"
+    },
+    {
+      "path": "invalid/invalid_capture_header_missing_name.json",
+      "expected": "invalid",
+      "reason": "capture d'en-tete sans name"
+    },
+    {
+      "path": "invalid/invalid_capture_viewed_missing_view.json",
+      "expected": "invalid",
+      "reason": "capture de cible sans view"
+    },
+    {
+      "path": "invalid/invalid_capture_viewed_with_name.json",
+      "expected": "invalid",
+      "reason": "capture de cible avec name interdit"
+    },
+    {
+      "path": "invalid/invalid_capture_method_with_name.json",
+      "expected": "invalid",
+      "reason": "capture de methode avec name interdit"
+    },
+    {
+      "path": "invalid/invalid_capture_bad_encoding.json",
+      "expected": "invalid",
+      "reason": "encodage de capture inconnu"
+    },
+    {
+      "path": "invalid/invalid_capture_max_bytes_zero.json",
+      "expected": "invalid",
+      "reason": "max_bytes de capture nul"
+    },
+    {
+      "path": "invalid/invalid_capture_max_bytes_over_cap.json",
+      "expected": "invalid",
+      "reason": "max_bytes de capture > 2048"
+    },
+    {
+      "path": "invalid/invalid_capture_id_bad_case.json",
+      "expected": "invalid",
+      "reason": "identifiant de capture hors snake_case"
+    },
+    {
+      "path": "invalid/invalid_telemetry_events_empty.json",
+      "expected": "invalid",
+      "reason": "telemetry.events vide"
+    },
+    {
+      "path": "invalid/invalid_telemetry_too_many_events.json",
+      "expected": "invalid",
+      "reason": "plus de 16 evenements de telemetrie"
+    },
+    {
+      "path": "invalid/invalid_telemetry_event_bad_type_format.json",
+      "expected": "invalid",
+      "reason": "type d'evenement hors wt.<sous-systeme>.<nom>"
+    },
+    {
+      "path": "invalid/invalid_telemetry_event_bad_category.json",
+      "expected": "invalid",
+      "reason": "categorie hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_telemetry_event_bad_severity.json",
+      "expected": "invalid",
+      "reason": "severite hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_telemetry_event_bad_event_id.json",
+      "expected": "invalid",
+      "reason": "identifiant d'evenement hors EV-nnn"
+    },
+    {
+      "path": "invalid/invalid_telemetry_attack_bad_framework.json",
+      "expected": "invalid",
+      "reason": "framework ATT&CK different de mitre_attack"
+    },
+    {
+      "path": "invalid/invalid_telemetry_attack_bad_technique.json",
+      "expected": "invalid",
+      "reason": "technique ATT&CK hors Tnnnn(.nnn)"
+    },
+    {
+      "path": "invalid/invalid_telemetry_event_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans un evenement de telemetrie"
+    },
+    {
+      "path": "invalid/invalid_engagement_tarpit_request_over.json",
+      "expected": "invalid",
+      "reason": "per_request_budget_ms > 5000"
+    },
+    {
+      "path": "invalid/invalid_engagement_tarpit_session_over.json",
+      "expected": "invalid",
+      "reason": "per_session_budget_ms > 60000"
+    },
+    {
+      "path": "invalid/invalid_engagement_bad_canary_ref.json",
+      "expected": "invalid",
+      "reason": "reference de canari hors WT-C-nnnn"
+    },
+    {
+      "path": "invalid/invalid_engagement_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans engagement"
+    },
+    {
+      "path": "invalid/invalid_engagement_missing_tarpit.json",
+      "expected": "invalid",
+      "reason": "tarpit obligatoire si engagement present"
+    },
+    {
+      "path": "invalid/invalid_safety_missing_limit.json",
+      "expected": "invalid",
+      "reason": "borne max_event_bytes absente"
+    },
+    {
+      "path": "invalid/invalid_safety_max_match_bytes_over.json",
+      "expected": "invalid",
+      "reason": "max_match_bytes > 4096"
+    },
+    {
+      "path": "invalid/invalid_safety_max_capture_bytes_over.json",
+      "expected": "invalid",
+      "reason": "max_capture_bytes > 2048"
+    },
+    {
+      "path": "invalid/invalid_safety_max_capture_budget_over.json",
+      "expected": "invalid",
+      "reason": "max_capture_budget_bytes > 8192"
+    },
+    {
+      "path": "invalid/invalid_safety_max_event_bytes_over.json",
+      "expected": "invalid",
+      "reason": "max_event_bytes > 16384"
+    },
+    {
+      "path": "invalid/invalid_safety_max_delay_over.json",
+      "expected": "invalid",
+      "reason": "max_delay_ms > 10000"
+    },
+    {
+      "path": "invalid/invalid_safety_limit_float.json",
+      "expected": "invalid",
+      "reason": "borne non entiere"
+    },
+    {
+      "path": "invalid/invalid_safety_limit_zero_request.json",
+      "expected": "invalid",
+      "reason": "max_request_bytes nul"
+    },
+    {
+      "path": "invalid/invalid_safety_unknown_limit.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans limits"
+    },
+    {
+      "path": "invalid/invalid_safety_ignored_headers_uppercase.json",
+      "expected": "invalid",
+      "reason": "en-tete ignore en majuscules"
+    },
+    {
+      "path": "invalid/invalid_safety_ignored_headers_missing.json",
+      "expected": "invalid",
+      "reason": "ignored_headers obligatoire"
+    },
+    {
+      "path": "invalid/invalid_tests_too_few.json",
+      "expected": "invalid",
+      "reason": "moins de 4 cas de test"
+    },
+    {
+      "path": "invalid/invalid_tests_too_many.json",
+      "expected": "invalid",
+      "reason": "plus de 128 cas de test"
+    },
+    {
+      "path": "invalid/invalid_test_bad_kind.json",
+      "expected": "invalid",
+      "reason": "kind de test inconnu"
+    },
+    {
+      "path": "invalid/invalid_test_bad_id_prefix.json",
+      "expected": "invalid",
+      "reason": "identifiant de test hors (HP|EP|BD|FP)-nnn"
+    },
+    {
+      "path": "invalid/invalid_test_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans un cas de test"
+    },
+    {
+      "path": "invalid/invalid_test_request_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans request"
+    },
+    {
+      "path": "invalid/invalid_test_request_structured_and_raw.json",
+      "expected": "invalid",
+      "reason": "request combine structure et brut"
+    },
+    {
+      "path": "invalid/invalid_test_request_bad_base64.json",
+      "expected": "invalid",
+      "reason": "body_b64 n'est pas du base64"
+    },
+    {
+      "path": "invalid/invalid_test_expect_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans expect"
+    },
+    {
+      "path": "invalid/invalid_test_expect_bad_sha256.json",
+      "expected": "invalid",
+      "reason": "body_sha256 hors 64 hex"
+    },
+    {
+      "path": "invalid/invalid_test_expect_negative_count.json",
+      "expected": "invalid",
+      "reason": "count d'evenement attendu negatif"
+    },
+    {
+      "path": "invalid/invalid_test_covers_missing_responses.json",
+      "expected": "invalid",
+      "reason": "covers sans responses"
+    },
+    {
+      "path": "invalid/invalid_test_covers_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans covers"
+    },
+    {
+      "path": "invalid/invalid_test_missing_request.json",
+      "expected": "invalid",
+      "reason": "request obligatoire"
+    },
+    {
+      "path": "invalid/invalid_test_fixture_sha256_63.json",
+      "expected": "invalid",
+      "reason": "fixture_sha256 de longueur 63 au lieu de 64"
+    },
+    {
+      "path": "invalid/invalid_test_fixture_sha256_65.json",
+      "expected": "invalid",
+      "reason": "fixture_sha256 de longueur 65 au lieu de 64"
+    },
+    {
+      "path": "invalid/invalid_test_fixture_sha256_uppercase.json",
+      "expected": "invalid",
+      "reason": "fixture_sha256 en hexadecimal majuscule"
+    },
+    {
+      "path": "invalid/invalid_test_fixture_sha256_non_hex.json",
+      "expected": "invalid",
+      "reason": "fixture_sha256 avec caractere non hexadecimal"
+    },
+    {
+      "path": "invalid/invalid_test_fixture_sha256_not_string.json",
+      "expected": "invalid",
+      "reason": "fixture_sha256 doit etre une chaine"
+    },
+    {
+      "path": "invalid/invalid_test_fixture_sha256_unknown_neighbor_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue voisine de fixture_sha256 dans un test"
+    }
+  ]
+}

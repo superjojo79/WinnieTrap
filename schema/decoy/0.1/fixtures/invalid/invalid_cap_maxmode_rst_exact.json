@@ -1,0 +1,201 @@
+{
+  "profile_format": "wt.decoy-profile/0.1",
+  "profile_id": "http-cleartext-fixture-lab",
+  "profile_version": "0.2.0",
+  "decoy_id": "apache-fixture",
+  "description": "Profil de leurre fictif de conformite du schema wt.decoy-profile/0.1.",
+  "rules": [
+    {
+      "id": "WT-R-0001",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-0001/rule.json"
+    },
+    {
+      "id": "WT-R-9003",
+      "version": "0.2.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-9003/rule.json"
+    }
+  ],
+  "fidelity": {
+    "target": "automated_surface"
+  },
+  "backend": {
+    "type": "podman_container"
+  },
+  "environment_markers": {
+    "hostname": "web-intranet-01",
+    "aliases": [
+      "web-intranet-01.intranet.invalid"
+    ],
+    "address": "192.0.2.80",
+    "port": 80,
+    "certificate": null,
+    "theme": "corporate-neutral",
+    "compatible_modules": [
+      "mod_rewrite",
+      "mod_headers"
+    ],
+    "latency": {
+      "mode": "calibrated",
+      "target_ms": 5,
+      "tolerance_ms": 2
+    },
+    "neighbours": [
+      {
+        "hostname": "web-intranet-02.intranet.invalid",
+        "address": "192.0.2.81"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "capability": "net.ipv4.ttl",
+      "mode": "range",
+      "required": true,
+      "target": {
+        "min": 1,
+        "max": 255,
+        "value": 64
+      },
+      "proof": "fixture:proof:ttl"
+    },
+    {
+      "capability": "net.ipv6.hop_limit",
+      "mode": "unsupported",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.timestamps",
+      "mode": "enum",
+      "required": true,
+      "target": {
+        "value": 1,
+        "allowed": [
+          0,
+          1,
+          2
+        ]
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.sack",
+      "mode": "enum",
+      "required": true,
+      "target": {
+        "value": true,
+        "allowed": [
+          false,
+          true
+        ]
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.window_scaling",
+      "mode": "enum",
+      "required": true,
+      "target": {
+        "value": true,
+        "allowed": [
+          false,
+          true
+        ]
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.interface.mtu",
+      "mode": "exact",
+      "required": true,
+      "target": {
+        "value": 1500,
+        "tolerance": 0
+      },
+      "proof": "fixture:proof:mtu"
+    },
+    {
+      "capability": "net.tcp.mss",
+      "mode": "derived",
+      "required": false,
+      "target": {
+        "formula": "mtu_minus_40"
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.initial_window",
+      "mode": "calibrated",
+      "required": true,
+      "target": {
+        "value": 29200,
+        "tolerance": 512,
+        "calibration_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "proof": "fixture:calibration:initial-window"
+    },
+    {
+      "capability": "net.tcp.window_scale_value",
+      "mode": "calibrated",
+      "required": false,
+      "target": {
+        "value": 7,
+        "tolerance": 0,
+        "calibration_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "proof": "fixture:calibration:wscale"
+    },
+    {
+      "capability": "net.tcp.option_order",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.ipv4.ip_id",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.isn",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.quirks",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.icmp.responses",
+      "mode": "unsupported",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.rst",
+      "mode": "exact",
+      "required": false,
+      "target": {
+        "value": "closed_port_rst"
+      },
+      "proof": null
+    }
+  ],
+  "accepted_gaps": [
+    "Ecart de fixture 1.",
+    "Ecart de fixture 2."
+  ]
+}

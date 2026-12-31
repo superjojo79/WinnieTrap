@@ -1,0 +1,98 @@
+# Containerfile des conteneurs M0 de WinnieTrap.
+#
+# Références : ADR-0005 D7, D16, D19, D20.10 ; ADR-0004 D8 (durcissement
+# Podman : pas de mode privilégié, pas de --network=host, pas de socket
+# Podman monté, pas de CAP_NET_ADMIN, utilisateur non root, rootfs en lecture
+# seule au démarrage).
+#
+# Ce fichier définit trois étapes :
+#   - builder : compilation Rust verrouillée du binaire du leurre et du sink ;
+#   - decoy   : image du leurre HTTP (winnietrap-decoy) ;
+#   - sink    : image du sink sidecar de test (wt-test-sink).
+#
+# Les images de base sont épinglées par digest de manifeste multi-arch,
+# résolus depuis Docker Hub le 2026-12-31 :
+#   rust:1.101.0-slim-bookworm  -> sha256:caa025454039d15b7ee1b7b546feda744fd691614fb9a9299c92b33459e0d7de
+#   debian:bookworm-slim        -> sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+#
+# Le contexte de construction est la racine du dépôt :
+#   podman build --target decoy --tag localhost/winnietrap-decoy:m0 \
+#     --file deploy/podman/Containerfile .
+#   podman build --target sink --tag localhost/winnietrap-sink:m0 \
+#     --file deploy/podman/Containerfile .
+#
+# Note : rust-toolchain.toml n'est volontairement pas copié dans l'étape
+# builder ; l'image rust:1.101.0-slim-bookworm fournit déjà exactement la
+# toolchain 1.101.0 épinglée par le dépôt, sans téléchargement rustup pendant
+# la construction. Les autres fichiers du contexte ne sont pas copiés afin de
+# limiter la surface de l'image.
+
+# ---------------------------------------------------------------------------
+# Étape 1 : construction des binaires en mode release, --locked
+# ---------------------------------------------------------------------------
+FROM rust:1.101.0-slim-bookworm@sha256:caa025454039d15b7ee1b7b546feda744fd691614fb9a9299c92b33459e0d7de AS builder
+
+WORKDIR /src
+
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+COPY schema ./schema
+COPY rules ./rules
+COPY decoys ./decoys
+
+RUN cargo build --release --locked --workspace \
+        --bin winnietrap-decoy \
+        --bin wt-test-sink
+
+# ---------------------------------------------------------------------------
+# Étape 2 : leurre (sans route ni interface hors boucle locale, cf. scripts)
+# ---------------------------------------------------------------------------
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS decoy
+
+LABEL org.opencontainers.image.title="WinnieTrap leurre M0" \
+      org.opencontainers.image.description="Leurre HTTP/1.1 en clair, utilisateur non root, rootfs en lecture seule" \
+      org.opencontainers.image.vendor="WinnieTrap" \
+      org.opencontainers.image.licenses="MIT OR Apache-2.0"
+
+RUN install -d -m 0755 /usr/local/bin /opt/winnietrap/rules /opt/winnietrap/decoys /opt/winnietrap/schema
+
+COPY --from=builder /src/target/release/winnietrap-decoy /usr/local/bin/winnietrap-decoy
+COPY rules /opt/winnietrap/rules
+COPY decoys /opt/winnietrap/decoys
+COPY schema /opt/winnietrap/schema
+
+# Le rootfs est en lecture seule à l'exécution (--read-only) ; les données
+# copiées sont rendues non modifiables dans l'image par défense en profondeur.
+RUN chmod 0755 /usr/local/bin/winnietrap-decoy \
+    && chmod -R a-w /opt/winnietrap
+
+USER 10001:10001
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/local/bin/winnietrap-decoy"]
+
+# ---------------------------------------------------------------------------
+# Étape 3 : sink sidecar de test (socket Unix + interface de test loopback)
+# ---------------------------------------------------------------------------
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS sink
+
+LABEL org.opencontainers.image.title="WinnieTrap sink de test M0" \
+      org.opencontainers.image.description="Sink de test local, socket Unix durcie, interface de test publiée sur 127.0.0.1 de l'hôte" \
+      org.opencontainers.image.vendor="WinnieTrap" \
+      org.opencontainers.image.licenses="MIT OR Apache-2.0"
+
+RUN install -d -m 0755 /usr/local/bin /opt/winnietrap/schema /opt/winnietrap/rules
+
+COPY --from=builder /src/target/release/wt-test-sink /usr/local/bin/wt-test-sink
+COPY deploy/podman/entrypoint-sink.sh /usr/local/bin/entrypoint-sink.sh
+COPY schema /opt/winnietrap/schema
+COPY rules /opt/winnietrap/rules
+
+# sed supprime un éventuel CRLF (copie depuis un poste Windows) avant de
+# rendre le script exécutable ; les données copiées restent en lecture seule.
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint-sink.sh \
+    && chmod 0755 /usr/local/bin/wt-test-sink /usr/local/bin/entrypoint-sink.sh \
+    && chmod -R a-w /opt/winnietrap
+
+USER 10001:10001
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/local/bin/entrypoint-sink.sh"]

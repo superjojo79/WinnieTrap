@@ -1,0 +1,72 @@
+[
+  {
+    "id": "crates/wt-core/src/ids.rs:52:40: replace | with ^ in uuid_v7",
+    "justification": "Mutant équivalent : dans uuid_v7, les champs sont disjoints (0x7000 | (rand_a & 0x0FFF)) ; remplacer | par ^ produit exactement le même identifiant.",
+    "reviewer": "orchestrateur (D-030, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-core/src/ids.rs:54:22: replace | with ^ in uuid_v7",
+    "justification": "Mutant équivalent : dans uuid_v7, r0 est déjà masqué par 0x3F (rand_b & 0x3FFF_FFFF_FFFF_FFFF), donc ses bits 7 et 6 sont nuls ; 0x80 | (r0 & 0x3F) et 0x80 ^ (r0 & 0x3F) produisent le même octet de variante.",
+    "reviewer": "orchestrateur (D-035, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-core/src/views.rs:26:47: replace | with ^ in pct_decode_once",
+    "justification": "Mutant équivalent : high et low sont des demi-octets (0..=15) ; high.wrapping_shl(4) occupe les bits 4 à 7 et low les bits 0 à 3, sans bit commun ; le OU et le OU exclusif sont identiques.",
+    "reviewer": "orchestrateur (D-035, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-engine/src/config.rs:105:17: replace < with <= in parse_flags",
+    "justification": "Mutant équivalent : la boucle `while index < args.len()` lit `args.get(index)` et sort immédiatement par `let Some(arg) = ... else { break; }` ; avec `<=`, l'itération supplémentaire sur index == len lit None et sort sans aucun effet.",
+    "reviewer": "orchestrateur (D-045, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-engine/src/decoy.rs:310:5: replace wait_for_signal -> Result<()> with Ok(())",
+    "justification": "Mutant non atteignable sur l'hôte de mutation Linux : ce corps appartient à la branche `#[cfg(not(unix))]`, absente de la compilation Linux ; le remplacement par Ok(()) supprimerait l'attente Ctrl-C sous Windows mais la branche Windows est compilée et couverte par les tests CLI Windows. Aucun comportement Linux n'est modifié.",
+    "reviewer": "orchestrateur (D-045, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-engine/src/sink.rs:262:5: replace wait_shutdown_signal -> Result<()> with Ok(())",
+    "justification": "Mutant non atteignable sur l'hôte de mutation Linux : ce corps appartient à la branche `#[cfg(not(unix))]`, absente de la compilation Linux ; le remplacement par Ok(()) supprimerait l'attente Ctrl-C sous Windows mais la branche Windows est compilée et couverte par le test `shutdown_signal_pends_on_non_unix_until_interrupt` (timeout court, puis Err). Aucun comportement Linux n'est modifié.",
+    "reviewer": "orchestrateur (D-046, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-engine/src/spool.rs:1416:5: replace replace_path -> io::Result<()> with Ok(())",
+    "justification": "Mutant non atteignable sur l'hôte de mutation Linux : `replace_path` est défini sous `#[cfg(windows)]` et cette définition est absente de la compilation Linux ; la branche Windows est compilée et couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
+    "reviewer": "orchestrateur (D-047, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-engine/src/spool.rs:1419:23: replace match guard error.kind() == io::ErrorKind::NotFound with false in replace_path",
+    "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
+    "reviewer": "orchestrateur (D-047, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-engine/src/spool.rs:1419:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in replace_path",
+    "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
+    "reviewer": "orchestrateur (D-047, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-engine/src/spool.rs:1419:36: replace == with != in replace_path",
+    "justification": "Mutant non atteignable sur l'hôte de mutation Linux : comparaison de `replace_path` sous `#[cfg(windows)]`, absente de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
+    "reviewer": "orchestrateur (D-047, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-engine/src/spool.rs:1424:23: replace match guard error.kind() == io::ErrorKind::NotFound with false in replace_path",
+    "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
+    "reviewer": "orchestrateur (D-047, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-engine/src/spool.rs:1424:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in replace_path",
+    "justification": "Mutant non atteignable sur l'hôte de mutation Linux : garde de `replace_path` sous `#[cfg(windows)]`, absent de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
+    "reviewer": "orchestrateur (D-047, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-engine/src/spool.rs:1424:36: replace == with != in replace_path",
+    "justification": "Mutant non atteignable sur l'hôte de mutation Linux : comparaison de `replace_path` sous `#[cfg(windows)]`, absente de la compilation Linux ; la branche Windows est couverte par le test Windows `replace_path_windows_handles_missing_backup_and_backup_errors`. Aucun comportement Linux n'est modifié.",
+    "reviewer": "orchestrateur (D-047, 2026-12-31)"
+  },
+  {
+    "id": "crates/wt-engine/src/sink_client.rs:246:23: delete ! in SinkClient::spawn",
+    "justification": "Mutant non atteignable sur l'hôte de mutation Linux : la boucle appartient à la branche `#[cfg(not(unix))]` de `SinkClient::spawn`, absente de la compilation Linux ; la branche Windows est compilée et couverte par le test Windows `non_unix_spawn_waits_for_stop_until_shutdown`, qui vérifie que la tâche reste en attente jusqu'à l'arrêt demandé. Aucun comportement Linux n'est modifié.",
+    "reviewer": "orchestrateur (D-049, 2026-12-31)"
+  }
+]

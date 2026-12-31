@@ -1,0 +1,1050 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:winnietrap:schema:rule:0.1",
+  "title": "WinnieTrap — paquet de règle wt.rule/0.1",
+  "description": "Schéma normatif JSON Schema 2020-12 d'un document rules/WT-R-xxxx/rule.json (ADR-0001 D1-D27, ADR-0005). Monde fermé : additionalProperties vaut false à tous les niveaux. Les contrôles non exprimables en JSON Schema (références croisées, unicité des identifiants, min <= max, cohérence des bornes, pire cas structurel, ignored_headers, empreinte, registre, couverture des tests) relèvent du gate (ADR-0001 D29, D30).",
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$",
+      "maxLength": 128
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "snake_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "maxLength": 64
+    },
+    "transition_id": {
+      "type": "string",
+      "pattern": "^T-[0-9]{3}$"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^EV-[0-9]{3}$"
+    },
+    "response_id": {
+      "type": "string",
+      "pattern": "^R-[A-Z0-9]+(?:-[A-Z0-9]+)*$",
+      "maxLength": 64
+    },
+    "test_id": {
+      "type": "string",
+      "pattern": "^(HP|EP|BD|FP)-[0-9]{3}$"
+    },
+    "http_method": {
+      "type": "string",
+      "enum": ["GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH"]
+    },
+    "request_method_token": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9!#$%&'*+.^_`|~-]+$",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "batch_header_name_any": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9!#$%&'*+.^_`|~-]+$",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "header_name_lower": {
+      "type": "string",
+      "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]+$",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "header_value": {
+      "type": "string",
+      "pattern": "^[^\\r\\n\\u0000]*$",
+      "maxLength": 8192
+    },
+    "response_header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value"],
+      "properties": {
+        "name": { "$ref": "#/$defs/batch_header_name_any" },
+        "value": { "$ref": "#/$defs/header_value" }
+      }
+    },
+    "response_headers": {
+      "type": "array",
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/response_header" }
+    },
+    "request_view": {
+      "type": "string",
+      "enum": ["raw", "pct_decoded_once", "pct_decoded_normalized"]
+    },
+    "string_op": {
+      "type": "string",
+      "enum": ["equals", "prefix", "suffix", "contains", "not_contains", "icontains"]
+    },
+    "numeric_op": {
+      "type": "string",
+      "enum": ["lte", "gte", "equals"]
+    },
+    "string_operand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["view", "op", "value"],
+      "properties": {
+        "view": { "$ref": "#/$defs/request_view" },
+        "op": { "$ref": "#/$defs/string_op" },
+        "value": { "type": "string", "maxLength": 4096 }
+      }
+    },
+    "header_operand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "op", "value"],
+      "properties": {
+        "name": { "$ref": "#/$defs/header_name_lower" },
+        "op": { "$ref": "#/$defs/string_op" },
+        "value": { "type": "string", "maxLength": 4096 }
+      }
+    },
+    "numeric_operand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "value"],
+      "properties": {
+        "op": { "$ref": "#/$defs/numeric_op" },
+        "value": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+      }
+    },
+    "predicate_all": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["all"],
+      "properties": {
+        "all": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": { "$ref": "#/$defs/predicate" }
+        }
+      }
+    },
+    "predicate_any": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["any"],
+      "properties": {
+        "any": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": { "$ref": "#/$defs/predicate" }
+        }
+      }
+    },
+    "predicate_not": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["not"],
+      "properties": {
+        "not": { "$ref": "#/$defs/predicate" }
+      }
+    },
+    "predicate_method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method"],
+      "properties": {
+        "method": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["in"],
+          "properties": {
+            "in": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/http_method" }
+            }
+          }
+        }
+      }
+    },
+    "predicate_target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target"],
+      "properties": {
+        "target": { "$ref": "#/$defs/string_operand" }
+      }
+    },
+    "predicate_query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": { "$ref": "#/$defs/string_operand" }
+      }
+    },
+    "predicate_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["body"],
+      "properties": {
+        "body": { "$ref": "#/$defs/string_operand" }
+      }
+    },
+    "predicate_header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["header"],
+      "properties": {
+        "header": { "$ref": "#/$defs/header_operand" }
+      }
+    },
+    "predicate_target_len": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_len"],
+      "properties": {
+        "target_len": { "$ref": "#/$defs/numeric_operand" }
+      }
+    },
+    "predicate_body_len": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["body_len"],
+      "properties": {
+        "body_len": { "$ref": "#/$defs/numeric_operand" }
+      }
+    },
+    "predicate_headers_count": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["headers_count"],
+      "properties": {
+        "headers_count": { "$ref": "#/$defs/numeric_operand" }
+      }
+    },
+    "predicate": {
+      "oneOf": [
+        { "$ref": "#/$defs/predicate_all" },
+        { "$ref": "#/$defs/predicate_any" },
+        { "$ref": "#/$defs/predicate_not" },
+        { "$ref": "#/$defs/predicate_method" },
+        { "$ref": "#/$defs/predicate_target" },
+        { "$ref": "#/$defs/predicate_target_len" },
+        { "$ref": "#/$defs/predicate_query" },
+        { "$ref": "#/$defs/predicate_header" },
+        { "$ref": "#/$defs/predicate_headers_count" },
+        { "$ref": "#/$defs/predicate_body" },
+        { "$ref": "#/$defs/predicate_body_len" }
+      ]
+    },
+    "matchers": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 32,
+      "propertyNames": { "$ref": "#/$defs/snake_id" },
+      "additionalProperties": { "$ref": "#/$defs/predicate" }
+    },
+    "delay_ms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "max": { "type": "integer", "minimum": 0, "maximum": 10000 }
+      }
+    },
+    "http_status": {
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 599
+    },
+    "error_page_status": {
+      "type": "integer",
+      "enum": [400, 403, 404, 405, 431, 500, 501, 505]
+    },
+    "static_body": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["inline"],
+          "properties": {
+            "inline": { "type": "string", "maxLength": 16384 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["base64"],
+          "properties": {
+            "base64": {
+              "type": "string",
+              "maxLength": 21848,
+              "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["empty"],
+          "properties": {
+            "empty": { "const": true }
+          }
+        }
+      ]
+    },
+    "response_static": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "status", "headers", "body"],
+      "properties": {
+        "type": { "const": "static" },
+        "status": { "$ref": "#/$defs/http_status" },
+        "headers": { "$ref": "#/$defs/response_headers" },
+        "body": { "$ref": "#/$defs/static_body" },
+        "delay_ms": { "$ref": "#/$defs/delay_ms" }
+      }
+    },
+    "template_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capture", "encode"],
+      "properties": {
+        "capture": { "$ref": "#/$defs/snake_id" },
+        "encode": { "type": "string", "enum": ["html", "text", "json_string", "percent"] }
+      }
+    },
+    "response_template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "status", "headers", "body_template", "bindings"],
+      "properties": {
+        "type": { "const": "template" },
+        "status": { "$ref": "#/$defs/http_status" },
+        "headers": { "$ref": "#/$defs/response_headers" },
+        "body_template": { "type": "string", "maxLength": 16384 },
+        "bindings": {
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": { "$ref": "#/$defs/snake_id" },
+          "additionalProperties": { "$ref": "#/$defs/template_binding" }
+        },
+        "delay_ms": { "$ref": "#/$defs/delay_ms" }
+      }
+    },
+    "response_error_page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "status"],
+      "properties": {
+        "type": { "const": "error_page" },
+        "status": { "$ref": "#/$defs/error_page_status" },
+        "delay_ms": { "$ref": "#/$defs/delay_ms" }
+      }
+    },
+    "table_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "response"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "response": {
+          "oneOf": [
+            { "$ref": "#/$defs/response_static" },
+            { "$ref": "#/$defs/response_template" }
+          ]
+        }
+      }
+    },
+    "response_table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "key_capture", "match", "entries", "default"],
+      "properties": {
+        "type": { "const": "table" },
+        "key_capture": { "$ref": "#/$defs/snake_id" },
+        "match": { "const": "exact" },
+        "entries": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/table_entry" }
+        },
+        "default": {
+          "oneOf": [
+            { "$ref": "#/$defs/response_static" },
+            { "$ref": "#/$defs/response_template" },
+            { "$ref": "#/$defs/response_error_page" }
+          ]
+        },
+        "delay_ms": { "$ref": "#/$defs/delay_ms" }
+      }
+    },
+    "response": {
+      "oneOf": [
+        { "$ref": "#/$defs/response_static" },
+        { "$ref": "#/$defs/response_template" },
+        { "$ref": "#/$defs/response_table" },
+        { "$ref": "#/$defs/response_error_page" }
+      ]
+    },
+    "capture_encoding": {
+      "type": "string",
+      "enum": ["utf8_lossy", "base64"]
+    },
+    "capture_max_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2048
+    },
+    "capture_selector_header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "name", "encoding", "max_bytes"],
+      "properties": {
+        "id": { "$ref": "#/$defs/snake_id" },
+        "from": { "const": "header" },
+        "name": { "$ref": "#/$defs/header_name_lower" },
+        "encoding": { "$ref": "#/$defs/capture_encoding" },
+        "max_bytes": { "$ref": "#/$defs/capture_max_bytes" }
+      }
+    },
+    "capture_selector_method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "encoding", "max_bytes"],
+      "properties": {
+        "id": { "$ref": "#/$defs/snake_id" },
+        "from": { "const": "method" },
+        "encoding": { "$ref": "#/$defs/capture_encoding" },
+        "max_bytes": { "$ref": "#/$defs/capture_max_bytes" }
+      }
+    },
+    "capture_selector_viewed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "view", "encoding", "max_bytes"],
+      "properties": {
+        "id": { "$ref": "#/$defs/snake_id" },
+        "from": { "type": "string", "enum": ["target", "query", "body"] },
+        "view": { "$ref": "#/$defs/request_view" },
+        "encoding": { "$ref": "#/$defs/capture_encoding" },
+        "max_bytes": { "$ref": "#/$defs/capture_max_bytes" }
+      }
+    },
+    "capture_selector": {
+      "oneOf": [
+        { "$ref": "#/$defs/capture_selector_header" },
+        { "$ref": "#/$defs/capture_selector_method" },
+        { "$ref": "#/$defs/capture_selector_viewed" }
+      ]
+    },
+    "attack_technique": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["framework", "technique"],
+      "properties": {
+        "framework": { "const": "mitre_attack" },
+        "technique": {
+          "type": "string",
+          "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$"
+        }
+      }
+    },
+    "telemetry_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "category", "severity", "fields"],
+      "properties": {
+        "id": { "$ref": "#/$defs/event_id" },
+        "type": {
+          "type": "string",
+          "pattern": "^wt\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+          "maxLength": 128
+        },
+        "category": { "type": "string", "enum": ["attack", "probe", "error", "info"] },
+        "severity": { "type": "string", "enum": ["info", "low", "medium", "high", "critical"] },
+        "attack": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "$ref": "#/$defs/attack_technique" }
+        },
+        "fields": {
+          "type": "array",
+          "maxItems": 32,
+          "items": { "$ref": "#/$defs/snake_id" }
+        }
+      }
+    },
+    "error_page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content_type", "body_template"],
+      "properties": {
+        "content_type": {
+          "type": "string",
+          "pattern": "^[^\\r\\n\\u0000]+$",
+          "maxLength": 256
+        },
+        "body_template": { "type": "string", "maxLength": 16384 }
+      }
+    },
+    "default_resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "content_type", "body"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^/[^\\r\\n\\u0000]*$",
+          "maxLength": 1024
+        },
+        "content_type": {
+          "type": "string",
+          "pattern": "^[^\\r\\n\\u0000]+$",
+          "maxLength": 256
+        },
+        "body": { "$ref": "#/$defs/static_body" }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_request_bytes",
+        "max_match_bytes",
+        "max_header_count",
+        "max_header_value_bytes",
+        "max_body_bytes",
+        "max_capture_bytes",
+        "max_capture_budget_bytes",
+        "max_event_bytes",
+        "max_response_bytes",
+        "max_delay_ms",
+        "max_requests_per_session",
+        "max_session_duration_ms"
+      ],
+      "properties": {
+        "max_request_bytes": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "max_match_bytes": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "max_header_count": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "max_header_value_bytes": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "max_body_bytes": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+        "max_capture_bytes": { "type": "integer", "minimum": 1, "maximum": 2048 },
+        "max_capture_budget_bytes": { "type": "integer", "minimum": 0, "maximum": 8192 },
+        "max_event_bytes": { "type": "integer", "minimum": 1, "maximum": 16384 },
+        "max_response_bytes": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "max_delay_ms": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "max_requests_per_session": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "max_session_duration_ms": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+      }
+    },
+    "header_pair": {
+      "type": "array",
+      "prefixItems": [
+        { "$ref": "#/$defs/batch_header_name_any" },
+        { "$ref": "#/$defs/header_value" }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "base64": {
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+    },
+    "test_request_structured": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "target", "http_version", "headers"],
+      "properties": {
+        "method": { "$ref": "#/$defs/request_method_token" },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192,
+          "pattern": "^[^\\r\\n ]+$"
+        },
+        "http_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "pattern": "^[^\\r\\n ]+$"
+        },
+        "headers": {
+          "type": "array",
+          "maxItems": 128,
+          "items": { "$ref": "#/$defs/header_pair" }
+        },
+        "body_b64": { "$ref": "#/$defs/base64" }
+      }
+    },
+    "test_request_raw": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw_b64"],
+      "properties": {
+        "raw_b64": { "$ref": "#/$defs/base64" }
+      }
+    },
+    "test_request": {
+      "oneOf": [
+        { "$ref": "#/$defs/test_request_structured" },
+        { "$ref": "#/$defs/test_request_raw" }
+      ]
+    },
+    "expect_response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "type": "integer", "minimum": 100, "maximum": 599 },
+        "headers_contain": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/header_pair" }
+        },
+        "headers_exact": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/header_pair" }
+        },
+        "body_contains": {
+          "type": "array",
+          "maxItems": 32,
+          "items": { "type": "string", "minLength": 1, "maxLength": 8192 }
+        },
+        "body_equals": { "type": "string", "maxLength": 16384 },
+        "body_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "expect_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "count"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "pattern": "^wt\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+          "maxLength": 128
+        },
+        "count": { "type": "integer", "minimum": 0, "maximum": 128 },
+        "fields": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": { "$ref": "#/$defs/snake_id" },
+          "additionalProperties": { "type": "string", "maxLength": 4096 }
+        }
+      }
+    },
+    "test_covers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["matchers", "transitions", "responses"],
+      "properties": {
+        "matchers": {
+          "type": "array",
+          "maxItems": 128,
+          "items": { "$ref": "#/$defs/snake_id" }
+        },
+        "transitions": {
+          "type": "array",
+          "maxItems": 128,
+          "items": { "$ref": "#/$defs/transition_id" }
+        },
+        "responses": {
+          "type": "array",
+          "maxItems": 128,
+          "items": { "$ref": "#/$defs/response_id" }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rule_schema",
+    "manifest",
+    "surface",
+    "behavior",
+    "fingerprint",
+    "capture",
+    "telemetry",
+    "safety",
+    "tests"
+  ],
+  "properties": {
+    "rule_schema": { "const": "wt.rule/0.1" },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "title",
+        "product",
+        "severity",
+        "provenance",
+        "license",
+        "sources",
+        "fidelity"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^WT-R-[0-9]{4}$" },
+        "version": { "$ref": "#/$defs/semver" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "cves": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$" }
+        },
+        "requirements": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        },
+        "product": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["vendor", "name", "emulated_version", "versions_vulnerable", "versions_fixed"],
+          "properties": {
+            "vendor": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "component": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "emulated_version": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "versions_vulnerable": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+            },
+            "versions_fixed": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 64,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+            }
+          }
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["info", "low", "medium", "high", "critical"]
+        },
+        "cvss": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "vector", "score"],
+          "properties": {
+            "version": { "const": "3.1" },
+            "vector": {
+              "type": "string",
+              "pattern": "^CVSS:3\\.1/AV:[NALP]/AC:[LH]/PR:[NLH]/UI:[NR]/S:[CU]/C:[NLH]/I:[NLH]/A:[NLH]$"
+            },
+            "score": { "type": "number", "minimum": 0, "maximum": 10 }
+          }
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["author_kind", "author", "generated_at"],
+          "properties": {
+            "author_kind": { "type": "string", "enum": ["human", "agent"] },
+            "author": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "skill": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 64 },
+            "skill_version": { "$ref": "#/$defs/semver" },
+            "model": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "generated_at": { "$ref": "#/$defs/date" }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": { "author_kind": { "const": "agent" } },
+                "required": ["author_kind"]
+              },
+              "then": { "required": ["skill", "skill_version"] }
+            }
+          ]
+        },
+        "license": { "const": "MIT OR Apache-2.0" },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "retrieved_at", "kind"],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://[^\\s]+$",
+                "maxLength": 2048
+              },
+              "retrieved_at": { "$ref": "#/$defs/date" },
+              "kind": {
+                "type": "string",
+                "enum": ["nvd", "cna", "vendor", "advisory", "patch", "poc", "other"]
+              }
+            }
+          }
+        },
+        "fidelity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["target", "known_gaps"],
+          "properties": {
+            "target": {
+              "type": "string",
+              "enum": ["not_claimed", "automated_surface", "manual_interaction", "complete_exploit"]
+            },
+            "known_gaps": {
+              "type": "array",
+              "maxItems": 64,
+              "items": { "type": "string", "minLength": 1, "maxLength": 2000 }
+            }
+          }
+        }
+      },
+      "anyOf": [
+        { "required": ["cves"] },
+        { "required": ["requirements"] }
+      ]
+    },
+    "surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol", "transport", "matchers"],
+      "properties": {
+        "protocol": { "const": "http" },
+        "transport": { "const": "cleartext" },
+        "matchers": { "$ref": "#/$defs/matchers" }
+      }
+    },
+    "behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["states", "initial_state", "responses", "transitions", "fallback"],
+      "properties": {
+        "states": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/snake_id" }
+        },
+        "initial_state": { "$ref": "#/$defs/snake_id" },
+        "responses": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 32,
+          "propertyNames": { "$ref": "#/$defs/response_id" },
+          "additionalProperties": { "$ref": "#/$defs/response" }
+        },
+        "transitions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "from", "when", "emit", "respond", "next"],
+            "properties": {
+              "id": { "$ref": "#/$defs/transition_id" },
+              "from": { "$ref": "#/$defs/snake_id" },
+              "when": { "$ref": "#/$defs/snake_id" },
+              "emit": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": { "$ref": "#/$defs/event_id" }
+              },
+              "respond": { "$ref": "#/$defs/response_id" },
+              "next": { "$ref": "#/$defs/snake_id" }
+            }
+          }
+        },
+        "fallback": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["emit", "respond"],
+          "properties": {
+            "emit": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": { "$ref": "#/$defs/event_id" }
+            },
+            "respond": { "$ref": "#/$defs/response_id" }
+          }
+        }
+      }
+    },
+    "fingerprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "server_header",
+        "default_headers",
+        "allowed_methods",
+        "error_pages",
+        "version_strings"
+      ],
+      "properties": {
+        "server_header": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "default_headers": { "$ref": "#/$defs/response_headers" },
+        "allowed_methods": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/http_method" }
+        },
+        "error_pages": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["400", "403", "404", "431", "500", "505"],
+          "propertyNames": {
+            "type": "string",
+            "enum": ["400", "403", "404", "405", "431", "500", "501", "505"]
+          },
+          "properties": {
+            "400": { "$ref": "#/$defs/error_page" },
+            "403": { "$ref": "#/$defs/error_page" },
+            "404": { "$ref": "#/$defs/error_page" },
+            "405": { "$ref": "#/$defs/error_page" },
+            "431": { "$ref": "#/$defs/error_page" },
+            "500": { "$ref": "#/$defs/error_page" },
+            "501": { "$ref": "#/$defs/error_page" },
+            "505": { "$ref": "#/$defs/error_page" }
+          }
+        },
+        "default_resources": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "$ref": "#/$defs/default_resource" }
+        },
+        "version_strings": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 256 }
+        }
+      }
+    },
+    "capture": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/capture_selector" }
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["events"],
+      "properties": {
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": { "$ref": "#/$defs/telemetry_event" }
+        }
+      }
+    },
+    "engagement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tarpit"],
+      "properties": {
+        "tarpit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["per_request_budget_ms", "per_session_budget_ms"],
+          "properties": {
+            "per_request_budget_ms": { "type": "integer", "minimum": 0, "maximum": 5000 },
+            "per_session_budget_ms": { "type": "integer", "minimum": 0, "maximum": 60000 }
+          }
+        },
+        "canaries": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["canary_ref"],
+            "properties": {
+              "canary_ref": { "type": "string", "pattern": "^WT-C-[0-9]{4}$" }
+            }
+          }
+        }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["limits", "ignored_headers"],
+      "properties": {
+        "limits": { "$ref": "#/$defs/limits" },
+        "ignored_headers": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/header_name_lower" }
+        }
+      }
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "description", "request", "expect", "covers"],
+        "properties": {
+          "id": { "$ref": "#/$defs/test_id" },
+          "kind": {
+            "type": "string",
+            "enum": ["happy_path", "error_path", "boundaries", "fingerprint"]
+          },
+          "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "request": { "$ref": "#/$defs/test_request" },
+          "expect": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["response", "events"],
+            "properties": {
+              "response": { "$ref": "#/$defs/expect_response" },
+              "events": {
+                "type": "array",
+                "maxItems": 32,
+                "items": { "$ref": "#/$defs/expect_event" }
+              }
+            }
+          },
+          "covers": { "$ref": "#/$defs/test_covers" },
+          "fixture_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

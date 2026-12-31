@@ -1,0 +1,788 @@
+{
+  "schema": "wt.decoy-profile/0.1",
+  "schema_id": "urn:winnietrap:schema:decoy-profile:0.1",
+  "schema_file": "../profile.schema.json",
+  "registry_file": "../registry.json",
+  "fixtures": [
+    {
+      "path": "valid/profile_minimal.json",
+      "expected": "valid",
+      "reason": "Profil minimal valide (une regle, une capacite non supportee, ecarts vides)."
+    },
+    {
+      "path": "valid/profile_features.json",
+      "expected": "valid",
+      "reason": "Profil valide couvrant les sept modes de capacite, les formes de cible, latence calibree, theme, modules et voisins."
+    },
+    {
+      "path": "valid/profile_boundaries-max.json",
+      "expected": "valid",
+      "reason": "Profil valide aux bornes maximales (8 regles, 8 alias, 16 modules, 8 voisins, 15 capacites, 32 ecarts, description 280)."
+    },
+    {
+      "path": "valid/profile_apache-2.4.49.json",
+      "expected": "valid",
+      "reason": "Copie du profil normatif decoys/apache-2.4.49/profile.json."
+    },
+    {
+      "path": "invalid/invalid_root_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle racine inconnue interdite"
+    },
+    {
+      "path": "invalid/invalid_missing_profile_format.json",
+      "expected": "invalid",
+      "reason": "profile_format obligatoire"
+    },
+    {
+      "path": "invalid/invalid_wrong_profile_format.json",
+      "expected": "invalid",
+      "reason": "profile_format doit valoir wt.decoy-profile/0.1"
+    },
+    {
+      "path": "invalid/invalid_profile_id_uppercase.json",
+      "expected": "invalid",
+      "reason": "profile_id hors kebab-case"
+    },
+    {
+      "path": "invalid/invalid_profile_id_underscore.json",
+      "expected": "invalid",
+      "reason": "profile_id avec underscore"
+    },
+    {
+      "path": "invalid/invalid_profile_id_leading_hyphen.json",
+      "expected": "invalid",
+      "reason": "profile_id commencant par un tiret"
+    },
+    {
+      "path": "invalid/invalid_profile_id_too_long.json",
+      "expected": "invalid",
+      "reason": "profile_id > 128 caracteres"
+    },
+    {
+      "path": "invalid/invalid_profile_version_not_semver.json",
+      "expected": "invalid",
+      "reason": "profile_version hors semver"
+    },
+    {
+      "path": "invalid/invalid_decoy_id_uppercase.json",
+      "expected": "invalid",
+      "reason": "decoy_id en majuscules"
+    },
+    {
+      "path": "invalid/invalid_decoy_id_slash.json",
+      "expected": "invalid",
+      "reason": "decoy_id avec separateur de chemin"
+    },
+    {
+      "path": "invalid/invalid_decoy_id_too_long.json",
+      "expected": "invalid",
+      "reason": "decoy_id > 64 caracteres"
+    },
+    {
+      "path": "invalid/invalid_description_too_long.json",
+      "expected": "invalid",
+      "reason": "description > 280 caracteres"
+    },
+    {
+      "path": "invalid/invalid_description_empty.json",
+      "expected": "invalid",
+      "reason": "description vide"
+    },
+    {
+      "path": "invalid/invalid_description_control_char.json",
+      "expected": "invalid",
+      "reason": "description avec saut de ligne"
+    },
+    {
+      "path": "invalid/invalid_forbidden_profile_digest.json",
+      "expected": "invalid",
+      "reason": "profile_digest interdit dans le fichier source"
+    },
+    {
+      "path": "invalid/invalid_forbidden_verified_level_root.json",
+      "expected": "invalid",
+      "reason": "verified_level interdit dans le profil"
+    },
+    {
+      "path": "invalid/invalid_forbidden_calibration_report_root.json",
+      "expected": "invalid",
+      "reason": "calibration_report interdit dans le profil"
+    },
+    {
+      "path": "invalid/invalid_forbidden_profile_format_status.json",
+      "expected": "invalid",
+      "reason": "champ de statut de format interdit"
+    },
+    {
+      "path": "invalid/invalid_forbidden_deployment.json",
+      "expected": "invalid",
+      "reason": "section deployment interdite dans le profil (portee par wt-engine et le backend)"
+    },
+    {
+      "path": "invalid/invalid_forbidden_probes.json",
+      "expected": "invalid",
+      "reason": "section probes interdite dans le profil (manifeste de calibration separe)"
+    },
+    {
+      "path": "invalid/invalid_forbidden_product_markers.json",
+      "expected": "invalid",
+      "reason": "duplication des marqueurs produit interdite (D2)"
+    },
+    {
+      "path": "invalid/invalid_forbidden_default_resources.json",
+      "expected": "invalid",
+      "reason": "ressources par defaut dupliquees interdites (D2)"
+    },
+    {
+      "path": "invalid/invalid_forbidden_notes.json",
+      "expected": "invalid",
+      "reason": "champ notes libre interdit"
+    },
+    {
+      "path": "invalid/invalid_forbidden_env_seed.json",
+      "expected": "invalid",
+      "reason": "graine de deploiement interdite dans le profil (D3)"
+    },
+    {
+      "path": "invalid/invalid_forbidden_env_note.json",
+      "expected": "invalid",
+      "reason": "champ note non borne interdit dans environment_markers"
+    },
+    {
+      "path": "invalid/invalid_forbidden_capability_verification.json",
+      "expected": "invalid",
+      "reason": "champ verification libre interdit dans une capacite"
+    },
+    {
+      "path": "invalid/invalid_missing_rules.json",
+      "expected": "invalid",
+      "reason": "rules obligatoire"
+    },
+    {
+      "path": "invalid/invalid_rules_empty.json",
+      "expected": "invalid",
+      "reason": "rules vide"
+    },
+    {
+      "path": "invalid/invalid_rules_too_many.json",
+      "expected": "invalid",
+      "reason": "plus de 8 regles"
+    },
+    {
+      "path": "invalid/invalid_rule_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans une reference de regle"
+    },
+    {
+      "path": "invalid/invalid_rule_id_bad.json",
+      "expected": "invalid",
+      "reason": "identifiant de regle hors WT-R-nnnn"
+    },
+    {
+      "path": "invalid/invalid_rule_version_not_semver.json",
+      "expected": "invalid",
+      "reason": "version de regle hors semver"
+    },
+    {
+      "path": "invalid/invalid_rule_schema_wrong.json",
+      "expected": "invalid",
+      "reason": "rule_schema different de wt.rule/0.1"
+    },
+    {
+      "path": "invalid/invalid_rule_artifact_traversal.json",
+      "expected": "invalid",
+      "reason": "artifact avec traversal de chemin"
+    },
+    {
+      "path": "invalid/invalid_rule_artifact_wrong_ext.json",
+      "expected": "invalid",
+      "reason": "artifact hors rule.json"
+    },
+    {
+      "path": "invalid/invalid_rules_duplicate.json",
+      "expected": "invalid",
+      "reason": "regle dupliquee (uniqueItems)"
+    },
+    {
+      "path": "invalid/invalid_fidelity_missing.json",
+      "expected": "invalid",
+      "reason": "fidelity obligatoire"
+    },
+    {
+      "path": "invalid/invalid_fidelity_missing_target.json",
+      "expected": "invalid",
+      "reason": "fidelity.target obligatoire"
+    },
+    {
+      "path": "invalid/invalid_fidelity_target_invalid.json",
+      "expected": "invalid",
+      "reason": "fidelity.target hors des quatre valeurs machine"
+    },
+    {
+      "path": "invalid/invalid_fidelity_unknown_verified_level.json",
+      "expected": "invalid",
+      "reason": "verified_level interdit dans fidelity"
+    },
+    {
+      "path": "invalid/invalid_fidelity_unknown_calibration_report.json",
+      "expected": "invalid",
+      "reason": "calibration_report interdit dans fidelity"
+    },
+    {
+      "path": "invalid/invalid_fidelity_reason_free_text.json",
+      "expected": "invalid",
+      "reason": "champ reason non borne interdit dans fidelity"
+    },
+    {
+      "path": "invalid/invalid_backend_missing.json",
+      "expected": "invalid",
+      "reason": "backend obligatoire"
+    },
+    {
+      "path": "invalid/invalid_backend_missing_type.json",
+      "expected": "invalid",
+      "reason": "backend.type obligatoire"
+    },
+    {
+      "path": "invalid/invalid_backend_type_invalid.json",
+      "expected": "invalid",
+      "reason": "backend.type hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_backend_extra_required.json",
+      "expected": "invalid",
+      "reason": "champ required interdit dans backend"
+    },
+    {
+      "path": "invalid/invalid_backend_extra_descriptor.json",
+      "expected": "invalid",
+      "reason": "descripteur backend interdit dans le profil"
+    },
+    {
+      "path": "invalid/invalid_env_missing.json",
+      "expected": "invalid",
+      "reason": "environment_markers obligatoire"
+    },
+    {
+      "path": "invalid/invalid_env_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans environment_markers"
+    },
+    {
+      "path": "invalid/invalid_env_hostname_uppercase.json",
+      "expected": "invalid",
+      "reason": "hostname en majuscules"
+    },
+    {
+      "path": "invalid/invalid_env_hostname_trailing_dot.json",
+      "expected": "invalid",
+      "reason": "hostname avec point final"
+    },
+    {
+      "path": "invalid/invalid_env_hostname_too_long.json",
+      "expected": "invalid",
+      "reason": "hostname > 253 caracteres"
+    },
+    {
+      "path": "invalid/invalid_env_aliases_not_array.json",
+      "expected": "invalid",
+      "reason": "aliases doit etre un tableau"
+    },
+    {
+      "path": "invalid/invalid_env_aliases_too_many.json",
+      "expected": "invalid",
+      "reason": "plus de 8 alias"
+    },
+    {
+      "path": "invalid/invalid_env_aliases_bad_item.json",
+      "expected": "invalid",
+      "reason": "alias avec underscore"
+    },
+    {
+      "path": "invalid/invalid_env_aliases_duplicate.json",
+      "expected": "invalid",
+      "reason": "alias duplique"
+    },
+    {
+      "path": "invalid/invalid_env_address_invalid.json",
+      "expected": "invalid",
+      "reason": "adresse hors format IP"
+    },
+    {
+      "path": "invalid/invalid_env_address_hostname.json",
+      "expected": "invalid",
+      "reason": "adresse contenant un nom d'hote"
+    },
+    {
+      "path": "invalid/invalid_env_port_zero.json",
+      "expected": "invalid",
+      "reason": "port nul"
+    },
+    {
+      "path": "invalid/invalid_env_port_over.json",
+      "expected": "invalid",
+      "reason": "port > 65535"
+    },
+    {
+      "path": "invalid/invalid_env_certificate_non_null.json",
+      "expected": "invalid",
+      "reason": "certificat interdit en 0.1 (aucun ADR TLS)"
+    },
+    {
+      "path": "invalid/invalid_env_theme_bad.json",
+      "expected": "invalid",
+      "reason": "theme hors motif borne"
+    },
+    {
+      "path": "invalid/invalid_env_theme_too_long.json",
+      "expected": "invalid",
+      "reason": "theme > 64 caracteres"
+    },
+    {
+      "path": "invalid/invalid_env_modules_too_many.json",
+      "expected": "invalid",
+      "reason": "plus de 16 modules compatibles"
+    },
+    {
+      "path": "invalid/invalid_env_modules_bad_name.json",
+      "expected": "invalid",
+      "reason": "module hors motif snake_case"
+    },
+    {
+      "path": "invalid/invalid_env_modules_duplicate.json",
+      "expected": "invalid",
+      "reason": "module duplique"
+    },
+    {
+      "path": "invalid/invalid_env_latency_missing.json",
+      "expected": "invalid",
+      "reason": "latence obligatoire dans environment_markers"
+    },
+    {
+      "path": "invalid/invalid_env_latency_bad_mode.json",
+      "expected": "invalid",
+      "reason": "mode de latence inconnu"
+    },
+    {
+      "path": "invalid/invalid_env_latency_missing_target.json",
+      "expected": "invalid",
+      "reason": "target_ms obligatoire"
+    },
+    {
+      "path": "invalid/invalid_env_latency_unmeasured_with_target.json",
+      "expected": "invalid",
+      "reason": "latence documented_not_measured avec valeur cible"
+    },
+    {
+      "path": "invalid/invalid_env_latency_unmeasured_with_tolerance.json",
+      "expected": "invalid",
+      "reason": "latence documented_not_measured avec tolerance"
+    },
+    {
+      "path": "invalid/invalid_env_latency_calibrated_null_target.json",
+      "expected": "invalid",
+      "reason": "latence calibree sans valeur cible"
+    },
+    {
+      "path": "invalid/invalid_env_latency_calibrated_null_tolerance.json",
+      "expected": "invalid",
+      "reason": "latence calibree sans tolerance"
+    },
+    {
+      "path": "invalid/invalid_env_latency_target_over.json",
+      "expected": "invalid",
+      "reason": "latence cible > 60000 ms"
+    },
+    {
+      "path": "invalid/invalid_env_latency_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans latency"
+    },
+    {
+      "path": "invalid/invalid_env_neighbours_too_many.json",
+      "expected": "invalid",
+      "reason": "plus de 8 voisins"
+    },
+    {
+      "path": "invalid/invalid_env_neighbour_missing_address.json",
+      "expected": "invalid",
+      "reason": "voisin sans adresse"
+    },
+    {
+      "path": "invalid/invalid_env_neighbour_bad_hostname.json",
+      "expected": "invalid",
+      "reason": "voisin avec hostname invalide"
+    },
+    {
+      "path": "invalid/invalid_env_neighbour_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans un voisin"
+    },
+    {
+      "path": "invalid/invalid_env_neighbours_duplicate.json",
+      "expected": "invalid",
+      "reason": "voisin duplique"
+    },
+    {
+      "path": "invalid/invalid_capabilities_missing.json",
+      "expected": "invalid",
+      "reason": "capabilities obligatoire"
+    },
+    {
+      "path": "invalid/invalid_capabilities_empty.json",
+      "expected": "invalid",
+      "reason": "capabilities vide"
+    },
+    {
+      "path": "invalid/invalid_capabilities_too_many.json",
+      "expected": "invalid",
+      "reason": "plus de 15 capacites"
+    },
+    {
+      "path": "invalid/invalid_capabilities_not_array.json",
+      "expected": "invalid",
+      "reason": "capabilities doit etre un tableau"
+    },
+    {
+      "path": "invalid/invalid_cap_unknown_capability.json",
+      "expected": "invalid",
+      "reason": "capacite hors registre ferme"
+    },
+    {
+      "path": "invalid/invalid_cap_mode_unknown.json",
+      "expected": "invalid",
+      "reason": "mode hors vocabulaire D11"
+    },
+    {
+      "path": "invalid/invalid_cap_missing_required_flag.json",
+      "expected": "invalid",
+      "reason": "champ required obligatoire"
+    },
+    {
+      "path": "invalid/invalid_cap_required_string.json",
+      "expected": "invalid",
+      "reason": "required doit etre booleen"
+    },
+    {
+      "path": "invalid/invalid_cap_missing_target.json",
+      "expected": "invalid",
+      "reason": "target obligatoire meme a null"
+    },
+    {
+      "path": "invalid/invalid_cap_missing_proof.json",
+      "expected": "invalid",
+      "reason": "proof obligatoire meme a null"
+    },
+    {
+      "path": "invalid/invalid_cap_proof_empty.json",
+      "expected": "invalid",
+      "reason": "reference de preuve vide"
+    },
+    {
+      "path": "invalid/invalid_cap_proof_space.json",
+      "expected": "invalid",
+      "reason": "reference de preuve avec espace"
+    },
+    {
+      "path": "invalid/invalid_cap_proof_too_long.json",
+      "expected": "invalid",
+      "reason": "reference de preuve > 128 caracteres"
+    },
+    {
+      "path": "invalid/invalid_cap_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans une capacite (note libre interdite)"
+    },
+    {
+      "path": "invalid/invalid_cap_target_exact_missing_value.json",
+      "expected": "invalid",
+      "reason": "cible exact sans value"
+    },
+    {
+      "path": "invalid/invalid_cap_target_exact_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans cible exact"
+    },
+    {
+      "path": "invalid/invalid_cap_target_exact_tolerance_negative.json",
+      "expected": "invalid",
+      "reason": "tolerance exact negative"
+    },
+    {
+      "path": "invalid/invalid_cap_target_exact_tolerance_float.json",
+      "expected": "invalid",
+      "reason": "tolerance exact non entiere"
+    },
+    {
+      "path": "invalid/invalid_cap_target_exact_value_null.json",
+      "expected": "invalid",
+      "reason": "valeur exact null"
+    },
+    {
+      "path": "invalid/invalid_cap_target_exact_value_negative.json",
+      "expected": "invalid",
+      "reason": "valeur exact negative"
+    },
+    {
+      "path": "invalid/invalid_cap_target_enum_missing_allowed.json",
+      "expected": "invalid",
+      "reason": "cible enum sans allowed"
+    },
+    {
+      "path": "invalid/invalid_cap_target_enum_missing_value.json",
+      "expected": "invalid",
+      "reason": "cible enum sans value"
+    },
+    {
+      "path": "invalid/invalid_cap_target_enum_allowed_empty.json",
+      "expected": "invalid",
+      "reason": "allowed vide"
+    },
+    {
+      "path": "invalid/invalid_cap_target_enum_allowed_duplicate.json",
+      "expected": "invalid",
+      "reason": "allowed avec doublon"
+    },
+    {
+      "path": "invalid/invalid_cap_target_enum_allowed_too_many.json",
+      "expected": "invalid",
+      "reason": "allowed > 32 elements"
+    },
+    {
+      "path": "invalid/invalid_cap_target_enum_allowed_bad_type.json",
+      "expected": "invalid",
+      "reason": "allowed avec objet"
+    },
+    {
+      "path": "invalid/invalid_cap_target_enum_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans cible enum"
+    },
+    {
+      "path": "invalid/invalid_cap_target_range_missing_min.json",
+      "expected": "invalid",
+      "reason": "cible range sans min"
+    },
+    {
+      "path": "invalid/invalid_cap_target_range_missing_max.json",
+      "expected": "invalid",
+      "reason": "cible range sans max"
+    },
+    {
+      "path": "invalid/invalid_cap_target_range_missing_value.json",
+      "expected": "invalid",
+      "reason": "cible range sans value"
+    },
+    {
+      "path": "invalid/invalid_cap_target_range_min_negative.json",
+      "expected": "invalid",
+      "reason": "borne min negative"
+    },
+    {
+      "path": "invalid/invalid_cap_target_range_value_string.json",
+      "expected": "invalid",
+      "reason": "valeur range non numerique"
+    },
+    {
+      "path": "invalid/invalid_cap_target_range_value_float.json",
+      "expected": "invalid",
+      "reason": "valeur range non entiere"
+    },
+    {
+      "path": "invalid/invalid_cap_target_range_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans cible range"
+    },
+    {
+      "path": "invalid/invalid_cap_target_derived_missing_formula.json",
+      "expected": "invalid",
+      "reason": "cible derivee sans formula"
+    },
+    {
+      "path": "invalid/invalid_cap_target_derived_formula_uppercase.json",
+      "expected": "invalid",
+      "reason": "formula hors motif"
+    },
+    {
+      "path": "invalid/invalid_cap_target_derived_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans cible derivee"
+    },
+    {
+      "path": "invalid/invalid_cap_target_calibrated_missing_digest.json",
+      "expected": "invalid",
+      "reason": "cible calibree sans calibration_digest"
+    },
+    {
+      "path": "invalid/invalid_cap_target_calibrated_missing_tolerance.json",
+      "expected": "invalid",
+      "reason": "cible calibree sans tolerance"
+    },
+    {
+      "path": "invalid/invalid_cap_target_calibrated_missing_value.json",
+      "expected": "invalid",
+      "reason": "cible calibree sans value"
+    },
+    {
+      "path": "invalid/invalid_cap_target_calibrated_digest_short.json",
+      "expected": "invalid",
+      "reason": "calibration_digest hors 64 hex"
+    },
+    {
+      "path": "invalid/invalid_cap_target_calibrated_proof_null.json",
+      "expected": "invalid",
+      "reason": "cible calibree avec proof null interdite"
+    },
+    {
+      "path": "invalid/invalid_cap_target_calibrated_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans cible calibree"
+    },
+    {
+      "path": "invalid/invalid_cap_observed_target_not_null.json",
+      "expected": "invalid",
+      "reason": "cible observee doit valoir null"
+    },
+    {
+      "path": "invalid/invalid_cap_unsupported_target_not_null.json",
+      "expected": "invalid",
+      "reason": "cible non supportee doit valoir null"
+    },
+    {
+      "path": "invalid/invalid_cap_required_true_observed.json",
+      "expected": "invalid",
+      "reason": "required true interdit avec observed"
+    },
+    {
+      "path": "invalid/invalid_cap_required_true_unsupported.json",
+      "expected": "invalid",
+      "reason": "required true interdit avec unsupported"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_ttl_exact.json",
+      "expected": "invalid",
+      "reason": "net.ipv4.ttl : mode exact refuse, range au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_hop_limit_observed.json",
+      "expected": "invalid",
+      "reason": "net.ipv6.hop_limit : seul unsupported admis en M0"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_timestamps_range.json",
+      "expected": "invalid",
+      "reason": "net.tcp.timestamps : mode range refuse, enum au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_sack_exact.json",
+      "expected": "invalid",
+      "reason": "net.tcp.sack : mode exact refuse, enum au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_window_scaling_range.json",
+      "expected": "invalid",
+      "reason": "net.tcp.window_scaling : mode range refuse, enum au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_mtu_calibrated.json",
+      "expected": "invalid",
+      "reason": "net.interface.mtu : mode calibrated refuse, exact au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_mss_exact.json",
+      "expected": "invalid",
+      "reason": "net.tcp.mss : mode exact refuse, derived au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_initial_window_exact.json",
+      "expected": "invalid",
+      "reason": "net.tcp.initial_window : mode exact refuse, calibrated au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_window_scale_value_range.json",
+      "expected": "invalid",
+      "reason": "net.tcp.window_scale_value : mode range refuse, calibrated au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_option_order_exact.json",
+      "expected": "invalid",
+      "reason": "net.tcp.option_order : mode exact refuse, observed au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_ip_id_range.json",
+      "expected": "invalid",
+      "reason": "net.ipv4.ip_id : mode range refuse, observed au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_isn_enum.json",
+      "expected": "invalid",
+      "reason": "net.tcp.isn : mode enum refuse, observed au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_quirks_enum.json",
+      "expected": "invalid",
+      "reason": "net.tcp.quirks : mode enum refuse, observed au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_icmp_range.json",
+      "expected": "invalid",
+      "reason": "net.icmp.responses : mode range refuse, observed au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_maxmode_rst_exact.json",
+      "expected": "invalid",
+      "reason": "net.tcp.rst : mode exact refuse, observed au plus"
+    },
+    {
+      "path": "invalid/invalid_cap_duplicate_exact.json",
+      "expected": "invalid",
+      "reason": "capacite dupliquee a l'identique (uniqueItems)"
+    },
+    {
+      "path": "invalid/invalid_cap_timestamps_domain_allowed.json",
+      "expected": "invalid",
+      "reason": "net.tcp.timestamps : allowed hors domaine D12 0/1/2"
+    },
+    {
+      "path": "invalid/invalid_cap_timestamps_domain_value.json",
+      "expected": "invalid",
+      "reason": "net.tcp.timestamps : value hors domaine D12 0/1/2"
+    },
+    {
+      "path": "invalid/invalid_cap_sack_domain_value.json",
+      "expected": "invalid",
+      "reason": "net.tcp.sack : value hors domaine booleen D12"
+    },
+    {
+      "path": "invalid/invalid_accepted_gaps_missing.json",
+      "expected": "invalid",
+      "reason": "accepted_gaps obligatoire"
+    },
+    {
+      "path": "invalid/invalid_accepted_gaps_too_many.json",
+      "expected": "invalid",
+      "reason": "plus de 32 ecarts assumes"
+    },
+    {
+      "path": "invalid/invalid_accepted_gaps_item_empty.json",
+      "expected": "invalid",
+      "reason": "ecart assume vide"
+    },
+    {
+      "path": "invalid/invalid_accepted_gaps_item_too_long.json",
+      "expected": "invalid",
+      "reason": "ecart assume > 280 caracteres"
+    },
+    {
+      "path": "invalid/invalid_accepted_gaps_item_control.json",
+      "expected": "invalid",
+      "reason": "ecart assume avec caractere de controle"
+    },
+    {
+      "path": "invalid/invalid_accepted_gaps_duplicate.json",
+      "expected": "invalid",
+      "reason": "ecart assume duplique"
+    }
+  ]
+}

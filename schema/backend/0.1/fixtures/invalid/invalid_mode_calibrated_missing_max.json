@@ -1,0 +1,107 @@
+{
+  "descriptor_format": "wt.backend-descriptor/0.1",
+  "backend_id": "podman-wsl2-lab-01",
+  "backend_type": "podman_container",
+  "backend_version": "5.8.0",
+  "architecture": "x86_64",
+  "kernel": {
+    "version": "6.6.87.2-microsoft-standard-WSL2",
+    "config_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "network_driver": {
+    "name": "netavark",
+    "version": "1.14.1"
+  },
+  "isolation": {
+    "network_namespace": "dedicated",
+    "dedicated_network": true,
+    "privileged": false,
+    "host_network": false,
+    "podman_socket_mount": false,
+    "cap_net_admin": false,
+    "rootfs_read_only": true,
+    "user": "non_root",
+    "ipv6_enabled": false,
+    "default_route": false,
+    "internet_route": false
+  },
+  "capabilities": [
+    {
+      "capability": "net.ipv4.ttl",
+      "mode": "observed",
+      "bounds": null
+    },
+    {
+      "capability": "net.ipv6.hop_limit",
+      "mode": "unsupported",
+      "bounds": null
+    },
+    {
+      "capability": "net.tcp.timestamps",
+      "mode": "observed",
+      "bounds": null
+    },
+    {
+      "capability": "net.tcp.sack",
+      "mode": "observed",
+      "bounds": null
+    },
+    {
+      "capability": "net.tcp.window_scaling",
+      "mode": "observed",
+      "bounds": null
+    },
+    {
+      "capability": "net.interface.mtu",
+      "mode": "observed",
+      "bounds": null
+    },
+    {
+      "capability": "net.tcp.mss",
+      "mode": "observed",
+      "bounds": null
+    },
+    {
+      "capability": "net.tcp.initial_window",
+      "mode": "calibrated",
+      "bounds": {
+        "min": 1024
+      }
+    },
+    {
+      "capability": "net.tcp.window_scale_value",
+      "mode": "observed",
+      "bounds": null
+    },
+    {
+      "capability": "net.tcp.option_order",
+      "mode": "observed",
+      "bounds": null
+    },
+    {
+      "capability": "net.ipv4.ip_id",
+      "mode": "observed",
+      "bounds": null
+    },
+    {
+      "capability": "net.tcp.isn",
+      "mode": "observed",
+      "bounds": null
+    },
+    {
+      "capability": "net.tcp.quirks",
+      "mode": "observed",
+      "bounds": null
+    },
+    {
+      "capability": "net.icmp.responses",
+      "mode": "unsupported",
+      "bounds": null
+    },
+    {
+      "capability": "net.tcp.rst",
+      "mode": "unsupported",
+      "bounds": null
+    }
+  ]
+}

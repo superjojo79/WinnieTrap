@@ -1,0 +1,23 @@
+{
+  "schema": "wt.rule/0.1",
+  "schema_id": "urn:winnietrap:schema:rule:0.1",
+  "schema_file": "../rule.schema.json",
+  "source_document": "docs/adr/0001-format-de-regle.md",
+  "examples": [
+    {
+      "file": "WT-R-0001.json",
+      "rule_id": "WT-R-0001",
+      "title": "Exemple 1 — WT-R-0001, CVE-2021-41773 (traversée de chemin, mono-requête)",
+      "expected": "valid",
+      "note": "Extrait tel quel du bloc JSON de l'ADR-0001 (exemple 1)."
+    },
+    {
+      "file": "WT-R-9002.json",
+      "rule_id": "WT-R-9002",
+      "title": "Exemple 2 — WT-R-9002, injection de commandes par query (produit fictif)",
+      "expected": "valid",
+      "note": "Extrait tel quel du bloc JSON de l'ADR-0001 (exemple 2) ; types d'événements fictifs hors registre M0, refusés par le gate."
+    }
+  ],
+  "example_count": 2
+}

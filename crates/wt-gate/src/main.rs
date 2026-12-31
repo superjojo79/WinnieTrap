@@ -1,0 +1,150 @@
+//! Point d'entree du binaire `wt`.
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand};
+use serde::Serialize;
+
+use wt_gate::deps::run_gate_deps;
+use wt_gate::error::Diagnostic;
+use wt_gate::mutation::run_gate_mutation;
+use wt_gate::validate::{find_repo_root, run_validate};
+
+#[derive(Parser)]
+#[command(
+    name = "wt",
+    version,
+    about = "Gate WinnieTrap : validation, mutation et dependances"
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Valide une regle (schema, semantique, profils, fixtures, tests).
+    Validate(ValidateArgs),
+    /// Commandes de gate.
+    Gate(GateArgs),
+}
+
+#[derive(clap::Args)]
+struct ValidateArgs {
+    /// Schema de regle a utiliser a la place du schema par defaut.
+    #[arg(long)]
+    schema: Option<PathBuf>,
+    /// Descripteur de backend optionnel a confronter au profil.
+    #[arg(long)]
+    descriptor: Option<PathBuf>,
+    /// Repertoire de regle contenant rule.json ou fichier de regle JSON.
+    #[arg(value_name = "CHEMIN")]
+    path: PathBuf,
+}
+
+#[derive(clap::Args)]
+struct GateArgs {
+    #[command(subcommand)]
+    command: GateCommands,
+}
+
+#[derive(Subcommand)]
+enum GateCommands {
+    /// Analyse un rapport cargo-mutants au regard de la baseline.
+    Mutation(MutationArgs),
+    /// Controle le graphe actif des dependances et les frontieres de crates.
+    Deps,
+}
+
+#[derive(clap::Args)]
+struct MutationArgs {
+    /// Baseline des mutants equivalents.
+    #[arg(long)]
+    baseline: Option<PathBuf>,
+    /// Rapport outcomes.json de cargo-mutants.
+    #[arg(value_name = "OUTCOMES")]
+    outcomes: PathBuf,
+}
+
+fn format_diagnostic(diagnostic: &Diagnostic) -> String {
+    let mut line = format!(
+        "{} [{}] {}",
+        diagnostic.code, diagnostic.path, diagnostic.message
+    );
+    if let Some(required) = &diagnostic.required {
+        line.push_str(&format!(" (requis: {required})"));
+    }
+    if let Some(announced) = &diagnostic.announced {
+        line.push_str(&format!(" (annonce: {announced})"));
+    }
+    line
+}
+
+fn emit_report<T: Serialize>(report: &T, ok: bool, diagnostics: &[Diagnostic]) -> ExitCode {
+    for diagnostic in diagnostics {
+        eprintln!("{}", format_diagnostic(diagnostic));
+    }
+    match serde_json::to_string_pretty(report) {
+        Ok(json) => {
+            println!("{json}");
+            if ok {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            }
+        }
+        Err(error) => {
+            eprintln!("E_REPORT [stdout] serialisation du rapport impossible: {error}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn resolve_baseline(cwd: &Path, supplied: Option<&PathBuf>) -> PathBuf {
+    match supplied {
+        Some(path) => {
+            if path.is_absolute() {
+                path.clone()
+            } else {
+                cwd.join(path)
+            }
+        }
+        None => find_repo_root(cwd)
+            .join("gate")
+            .join("mutation-baseline.json"),
+    }
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    match cli.command {
+        Commands::Validate(args) => {
+            let report = run_validate(
+                &args.path,
+                args.schema.as_deref(),
+                args.descriptor.as_deref(),
+                &cwd,
+            );
+            let ok = report.ok;
+            let diagnostics = report.diagnostics.clone();
+            emit_report(&report, ok, &diagnostics)
+        }
+        Commands::Gate(args) => match args.command {
+            GateCommands::Mutation(args) => {
+                let baseline = resolve_baseline(&cwd, args.baseline.as_ref());
+                let report = run_gate_mutation(&args.outcomes, &baseline);
+                let ok = report.ok;
+                let diagnostics = report.diagnostics.clone();
+                emit_report(&report, ok, &diagnostics)
+            }
+            GateCommands::Deps => {
+                let report = run_gate_deps(&cwd);
+                let ok = report.ok;
+                let diagnostics = report.diagnostics.clone();
+                emit_report(&report, ok, &diagnostics)
+            }
+        },
+    }
+}

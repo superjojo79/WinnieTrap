@@ -1,0 +1,46 @@
+{
+  "schema_version": "wt.event/0.1",
+  "event_id": "018f3c2a-7b1e-7c3d-8a4b-5c6d7e8f9a0b",
+  "event_kind": "engine_error",
+  "occurred_at": "2026-12-30T22:15:30.123456Z",
+  "emitted_at": "2026-12-30T22:15:30.123457Z",
+  "rule": null,
+  "decoy": {
+    "id": "decoy-wt-r-0001-lab",
+    "instance_id": "018f3c2a-7b1e-7c3d-8a4b-5c6d7e8f9a0c"
+  },
+  "environment": {
+    "backend": "podman_container",
+    "profile_id": "http-cleartext-apache-2-4-49-lab",
+    "profile_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "source": {
+    "ip": "192.0.2.10",
+    "port": 54321,
+    "transport": "tcp",
+    "established": true
+  },
+  "integrity": {
+    "stream_id": "018f3c2a-7b1e-7c3d-8a4b-5c6d7e8f9a0d",
+    "sequence": 1,
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "engine_error": {
+    "type": "engine.error",
+    "category": "error",
+    "severity": "medium",
+    "code": "spool_failure"
+  },
+  "capture": {
+    "raw": {
+      "encoding": "base64url",
+      "value": "eA",
+      "observed_bytes": 1,
+      "stored_bytes": 1,
+      "truncated": false,
+      "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+    },
+    "captures": []
+  }
+}

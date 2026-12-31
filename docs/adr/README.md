@@ -1,13 +1,13 @@
 # Décisions d'architecture (ADR)
 
-Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossier. Un ADR est daté, numéroté, jamais réécrit une fois accepté : une décision qui le contredit le remplace par un nouvel ADR qui le référence.
+Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossier. Un ADR est daté, numéroté, jamais réécrit une fois accepté : une décision qui le contredit le remplace par un nouvel ADR qui le référence. Un amendement partiel d'un ADR accepté se fait par un nouvel ADR accepté qui le déclare en en-tête (`Amende : ...`) et par l'ajout, en fin du fichier de l'ADR amendé, d'une section `## Amendement du AAAA-MM-JJ (ADR-NNNN)` datée et signée de l'orchestrateur, sans modification du texte d'origine (règle introduite le 2026-12-31 avec l'ADR-0007).
 
 ## Processus
 
 1. Rédaction : un agent (DeepSeek V4.1 Flash 1214 ou Amazon Ergo 1.0) ou l'orchestrateur écrit `NNNN-titre-en-kebab-case.md` à partir du gabarit `0000-gabarit.md`.
 2. Revue croisée : un relecteur (autre agent) cherche les contradictions avec AGENTS.md, la vision, les autres ADR, et les affirmations non étayées. Le rapport est versionné dans `revue-croisee.md`.
 3. Arbitrage : l'orchestrateur tranche chaque constat dans un registre daté (`arbitrage-AAAA-MM-JJ.md`, ici `arbitrage-2026-12-30.md`, entrées A-01 à A-54) ; chaque auteur applique les décisions à son propre ADR.
-4. Acceptation : l'orchestrateur accepte l'ADR au nom du mandat du 2026-12-30, après vérification des corrections. L'utilisateur peut révoquer une acceptation.
+4. Acceptation : l'orchestrateur accepte l'ADR au nom du mandat du 2026-12-30, après vérification des corrections. L'utilisateur peut révoquer une acceptation. Un ADR accepté peut être amendé partiellement : l'ADR accepté déclare `Amende : ...` en en-tête, et une section `## Amendement du AAAA-MM-JJ (ADR-NNNN)` est ajoutée en fin de chaque ADR amendé, sans réécriture de son texte d'origine.
 5. Conséquences : tout document contredit (AGENTS.md, README, vision) est mis à jour dans le même commit que l'acceptation.
 
 ## Statuts
@@ -22,17 +22,19 @@ Chaque décision structurante de WinnieTrap fait l'objet d'un ADR dans ce dossie
 | Numéro | Titre | Statut |
 | --- | --- | --- |
 | 0001 | [Format de règle](0001-format-de-regle.md) | Accepté (orchestrateur, 2026-12-30) |
-| 0002 | [Stack Rust](0002-stack-rust.md) | Accepté (orchestrateur, 2026-12-30) |
+| 0002 | [Stack Rust](0002-stack-rust.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0007 le 2026-12-31 |
 | 0003 | [Posture et garde-fous](0003-posture-et-garde-fous.md) | Accepté (orchestrateur, 2026-12-30) |
-| 0004 | [Empreinte et backends des leurres](0004-empreinte-et-backends.md) | Accepté (orchestrateur, 2026-12-30) |
+| 0004 | [Empreinte et backends des leurres](0004-empreinte-et-backends.md) | Accepté (orchestrateur, 2026-12-30) ; amendé partiellement par 0007 le 2026-12-31 |
 | 0005 | [Découpage en jalons et contenu de M0](0005-decoupage-et-m0.md) | Accepté (orchestrateur, 2026-12-30) |
 | 0006 | [Console d'approbation et de supervision](0006-console.md) | Accepté (orchestrateur, 2026-12-30) |
+| 0007 | [TLS : périmètre, profils déclaratifs et certificats synthétiques](0007-tls.md) | Accepté (orchestrateur, 2026-12-31) ; amende 0002 et 0004 le 2026-12-31 |
 
 ## Documents de revue et d'arbitrage
 
 - [revue-croisee.md](revue-croisee.md) : rapport de la revue croisée T-008 du 2026-12-30 (54 constats R1 à R54, verdict initial défavorable).
 - [arbitrage-2026-12-30.md](arbitrage-2026-12-30.md) : arbitrage de l'orchestrateur (A-01 à A-54) et suite donnée à chaque constat.
+- [revue-0007-tls.md](revue-0007-tls.md) : rapport de revue de l'ADR 0007 (T-014) du 2026-12-31 (constats R1 à R20, verdict initial défavorable) ; corrections intégrées à l'ADR 0007 le 2026-12-31, relecture de vérification (réserves C1 à C8) intégrées, ADR accepté le 2026-12-31.
 
 ## Décisions hors ADR
 
-Le suivi des tâches et les décisions d'orchestration D-001 à D-025 vivent dans [docs/plan.md](../plan.md). Les ADR acceptés priment sur ces décisions en cas de contradiction ; une décision D qui précise un ADR le cite.
+Le suivi des tâches et les décisions d'orchestration D-001 à D-031 vivent dans [docs/plan.md](../plan.md). Les ADR acceptés priment sur ces décisions en cas de contradiction ; une décision D qui précise un ADR le cite.

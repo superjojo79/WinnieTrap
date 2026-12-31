@@ -1,0 +1,16 @@
+# =====================================================================
+# INERTE - fixture de test WT-R-0001 - cas FP-004 (fingerprint)
+# Ressource par défaut /favicon.ico : favicon ICO synthétique (écart assumé D22), vérifié par SHA-256 du corps.
+# Ne jamais executer, rejouer ni interpreter hors d'un laboratoire autorise.
+# Source normative des octets : rules/WT-R-0001/rule.json, tests[id=FP-004].request
+# raw_b64 = R0VUIC9mYXZpY29uLmljbyBIVFRQLzEuMQ0KSG9zdDogd2ViLWludHJhbmV0LTAxDQpVc2VyLUFnZW50OiBNb3ppbGxhLzUuMCAoY29tcGF0aWJsZTsgaHR0cHgpDQoNCg==
+# La requete en clair ci-dessous est encadree par les marqueurs DEBUT et FIN ;
+# elle est strictement inerte : aucune charge active, aucun code executable.
+# =====================================================================
+----- DEBUT OCTETS DE LA REQUETE -----
+GET /favicon.ico HTTP/1.1
+Host: web-intranet-01
+User-Agent: Mozilla/5.0 (compatible; httpx)
+
+
+----- FIN OCTETS DE LA REQUETE -----

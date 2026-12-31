@@ -1,0 +1,10 @@
+# Contexte de construction Podman (deploy/podman/Containerfile).
+# Seuls Cargo.toml, Cargo.lock, crates/, schema/, rules/, decoys/ et
+# deploy/podman/entrypoint-sink.sh sont copies par le Containerfile.
+target/
+.git/
+.github/
+mutants.out*/
+**/bom.cdx.json
+deploy/podman/out/
+*.log

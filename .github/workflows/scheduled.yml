@@ -1,0 +1,145 @@
+# Tâches planifiées de WinnieTrap — jalon M0.
+#
+# Références : ADR-0002 D26 (SCA quotidien sur le lockfile, la base d'avis
+# évoluant après fusion), D28 (mutation nocturne sur ubuntu-24.04 épinglée),
+# D29 (durcissement CI : permissions contents: read, aucun secret, actions
+# épinglées par SHA complet, concurrency avec annulation, timeout-minutes).
+#
+# Ce workflow ne fait ni publication ni écriture dans le dépôt : il produit
+# des rapports archivés en artefacts. Les SHA des actions ont été résolus
+# depuis les dépôts d'origine le 2026-12-31.
+
+name: Planifié (SCA quotidien, mutation nocturne)
+
+on:
+  schedule:
+    # 02:23 UTC chaque jour : SCA quotidien et mutation nocturne.
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+jobs:
+  sca:
+    name: SCA quotidien
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer la toolchain Rust épinglée
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          build-warnings: ""
+
+      - name: Vérifier la toolchain épinglée
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          actual="$(rustc --version | awk '{print $2}')"
+          echo "Toolchain attendue : ${expected} ; installée : ${actual}"
+          test -n "${expected}"
+          test "${expected}" = "${actual}"
+
+      - name: Installer les outils SCA épinglés
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: "cargo-deny@0.20.2, cargo-audit@0.22.2"
+          fallback: cargo-install
+
+      - name: Vérifier les versions des outils SCA
+        shell: bash
+        run: |
+          set -euo pipefail
+          v_deny="$(cargo deny --version)"
+          v_audit="$(cargo audit --version)"
+          echo "${v_deny}"
+          echo "${v_audit}"
+          printf '%s\n' "${v_deny}" | grep -Eq '0\.20\.2([^0-9.]|$)'
+          printf '%s\n' "${v_audit}" | grep -Eq '0\.22\.2([^0-9.]|$)'
+
+      - name: cargo deny check
+        run: cargo deny check
+
+      - name: cargo audit
+        run: cargo audit
+
+      - name: Contrôle des frontières de dépendances (wt gate deps)
+        run: cargo run -p wt-gate --locked --bin wt -- gate deps
+
+  mutation:
+    name: Mutation nocturne (workspace complet)
+    runs-on: ubuntu-24.04
+    # Marge pour le workspace complet (D-042) : le seuil reste évalué par wt gate.
+    timeout-minutes: 180
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer la toolchain Rust épinglée
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          build-warnings: ""
+
+      - name: Vérifier la toolchain épinglée
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          actual="$(rustc --version | awk '{print $2}')"
+          echo "Toolchain attendue : ${expected} ; installée : ${actual}"
+          test -n "${expected}"
+          test "${expected}" = "${actual}"
+
+      - name: Installer cargo-mutants épinglé
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: "cargo-mutants@27.1.0"
+          fallback: cargo-install
+
+      - name: Vérifier la version de cargo-mutants
+        shell: bash
+        run: |
+          set -euo pipefail
+          v="$(cargo mutants --version)"
+          echo "${v}"
+          printf '%s\n' "${v}" | grep -Eq '^cargo-mutants 27\.1\.0$'
+
+      - name: Exécuter cargo-mutants sur le workspace
+        # Sorties 2/3 attendues si des mutants survivent ou dépassent le délai :
+        # le seuil est évalué par wt gate mutation (D25).
+        id: mutants
+        continue-on-error: true
+        run: cargo mutants --workspace --cargo-arg=--locked
+
+      - name: Évaluer le seuil de mutation (wt gate mutation)
+        run: |
+          set -euo pipefail
+          cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json > mutation-report.txt
+          cat mutation-report.txt
+
+      - name: Archiver le rapport de mutation nocturne
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report-nightly
+          path: |
+            mutants.out/outcomes.json
+            mutation-report.txt
+          if-no-files-found: error
+          retention-days: 30

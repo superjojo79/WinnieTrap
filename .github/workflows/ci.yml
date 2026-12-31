@@ -1,0 +1,314 @@
+# Intégration continue de WinnieTrap — jalon M0.
+#
+# Références : AGENTS.md §3.3, §3.5, §3.6 et §6 ; ADR-0002 D24 (versions
+# d'outils épinglées et vérifiées), D25 (mutation ≥ 95 %), D26 (SCA bloquant),
+# D27 (SBOM CycloneDX JSON 1.5), D28 (travaux CI, image ubuntu-24.04 épinglée,
+# matrice Windows), D29 (durcissement : permissions minimales, aucun secret,
+# pull_request seulement, actions épinglées par SHA complet, concurrency avec
+# annulation, timeout-minutes par travail).
+#
+# Les SHA des actions ont été résolus depuis les dépôts d'origine le
+# 2026-12-31 ; ils sont épinglés avec le commentaire de version correspondant.
+# Toute mise à jour passe par une PR revue (Dependabot, sans auto-fusion).
+#
+# Note CI : aucune étape de ce workflow n'utilise Docker ni Podman (D29) ; le
+# leurre est exécuté comme binaire sur le runner pour les tests d'intégration.
+
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+jobs:
+  lint:
+    name: Lint (fmt, clippy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer la toolchain Rust épinglée
+        # Lit rust-toolchain.toml (canal, profil, composants) ; le cache
+        # intégré référence Swatinem/rust-cache v2.9.3 épinglé par SHA dans
+        # l'action. build-warnings vide : la CI ne force pas deny(warnings)
+        # à la compilation (ADR-0002 D9) ; clippy porte -D warnings.
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          build-warnings: ""
+
+      - name: Vérifier la toolchain épinglée et le lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          actual="$(rustc --version | awk '{print $2}')"
+          echo "Toolchain attendue : ${expected} ; installée : ${actual}"
+          test -n "${expected}"
+          test "${expected}" = "${actual}"
+          cargo metadata --locked --format-version 1 > /dev/null
+
+      - name: Vérifier le formatage
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (warnings bloquants)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-24.04
+          - windows-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer la toolchain Rust épinglée
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          build-warnings: ""
+
+      - name: Vérifier la toolchain épinglée
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          actual="$(rustc --version | awk '{print $2}')"
+          echo "Toolchain attendue : ${expected} ; installée : ${actual}"
+          test -n "${expected}"
+          test "${expected}" = "${actual}"
+
+      - name: Build du workspace
+        run: cargo build --workspace --locked
+
+      - name: Tests unitaires
+        run: cargo test --workspace --lib --locked
+
+      - name: Tests d'intégration
+        run: cargo test --workspace --test '*' --locked
+
+  sca:
+    name: SCA (cargo-deny, cargo-audit, wt gate deps)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer la toolchain Rust épinglée
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          build-warnings: ""
+
+      - name: Vérifier la toolchain épinglée
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          actual="$(rustc --version | awk '{print $2}')"
+          echo "Toolchain attendue : ${expected} ; installée : ${actual}"
+          test -n "${expected}"
+          test "${expected}" = "${actual}"
+
+      - name: Installer les outils SCA épinglés
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: "cargo-deny@0.20.2, cargo-audit@0.22.2"
+          fallback: cargo-install
+
+      - name: Vérifier les versions des outils SCA
+        shell: bash
+        run: |
+          set -euo pipefail
+          v_deny="$(cargo deny --version)"
+          v_audit="$(cargo audit --version)"
+          echo "${v_deny}"
+          echo "${v_audit}"
+          printf '%s\n' "${v_deny}" | grep -Eq '0\.20\.2([^0-9.]|$)'
+          printf '%s\n' "${v_audit}" | grep -Eq '0\.22\.2([^0-9.]|$)'
+
+      - name: cargo deny check
+        run: cargo deny check
+
+      - name: cargo audit
+        run: cargo audit
+
+      - name: Contrôle des frontières de dépendances (wt gate deps)
+        run: cargo run -p wt-gate --locked --bin wt -- gate deps
+
+  rule-validate:
+    name: Validation règle WT-R-0001
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer la toolchain Rust épinglée
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          build-warnings: ""
+
+      - name: Vérifier la toolchain épinglée
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          actual="$(rustc --version | awk '{print $2}')"
+          echo "Toolchain attendue : ${expected} ; installée : ${actual}"
+          test -n "${expected}"
+          test "${expected}" = "${actual}"
+
+      - name: Valider rules/WT-R-0001
+        run: cargo run -p wt-gate --locked --bin wt -- validate rules/WT-R-0001
+
+  mutation:
+    name: Mutation (workspace complet)
+    runs-on: ubuntu-24.04
+    # Marge pour le workspace complet (D-042) : le seuil reste évalué par wt gate.
+    timeout-minutes: 180
+    # Mutation à chaque PR et sur master ; pas sur les étiquettes (D28).
+    # La tâche nocturne équivalente est dans scheduled.yml.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer la toolchain Rust épinglée
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          build-warnings: ""
+
+      - name: Vérifier la toolchain épinglée
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          actual="$(rustc --version | awk '{print $2}')"
+          echo "Toolchain attendue : ${expected} ; installée : ${actual}"
+          test -n "${expected}"
+          test "${expected}" = "${actual}"
+
+      - name: Installer cargo-mutants épinglé
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: "cargo-mutants@27.1.0"
+          fallback: cargo-install
+
+      - name: Vérifier la version de cargo-mutants
+        shell: bash
+        run: |
+          set -euo pipefail
+          v="$(cargo mutants --version)"
+          echo "${v}"
+          printf '%s\n' "${v}" | grep -Eq '^cargo-mutants 27\.1\.0$'
+
+      - name: Exécuter cargo-mutants sur le workspace
+        # cargo-mutants sort 2 (mutants non couverts) ou 3 (délais dépassés)
+        # lorsque des mutants survivent : le seuil est évalué par wt gate.
+        id: mutants
+        continue-on-error: true
+        run: cargo mutants --workspace --cargo-arg=--locked
+
+      - name: Évaluer le seuil de mutation (wt gate mutation)
+        run: |
+          set -euo pipefail
+          cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json > mutation-report.txt
+          cat mutation-report.txt
+
+      - name: Archiver le rapport de mutation
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report
+          path: |
+            mutants.out/outcomes.json
+            mutation-report.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  sbom:
+    name: SBOM CycloneDX 1.5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # SBOM collecté seulement sur master et les étiquettes de version (D27/D28).
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v'))
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer la toolchain Rust épinglée
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          build-warnings: ""
+
+      - name: Vérifier la toolchain épinglée
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          actual="$(rustc --version | awk '{print $2}')"
+          echo "Toolchain attendue : ${expected} ; installée : ${actual}"
+          test -n "${expected}"
+          test "${expected}" = "${actual}"
+
+      - name: Installer cargo-cyclonedx épinglé
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: "cargo-cyclonedx@0.5.9"
+          fallback: cargo-install
+
+      - name: Vérifier la version de cargo-cyclonedx
+        shell: bash
+        run: |
+          set -euo pipefail
+          v="$(cargo cyclonedx --version)"
+          echo "${v}"
+          printf '%s\n' "${v}" | grep -Eq '0\.5\.9([^0-9.]|$)'
+
+      - name: Générer les SBOM CycloneDX JSON 1.5
+        run: cargo cyclonedx --format json --spec-version 1.5 --license-strict --override-filename bom.cdx
+
+      - name: Archiver les SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx-${{ github.sha }}
+          path: |
+            crates/*/bom.cdx.json
+          if-no-files-found: error
+          retention-days: 90

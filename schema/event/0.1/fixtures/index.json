@@ -1,0 +1,473 @@
+{
+  "schema": "wt.event/0.1",
+  "schema_id": "urn:winnietrap:schema:event:0.1",
+  "schema_file": "../../wt.event-0.1.schema.json",
+  "registry_file": "../../registry.json",
+  "fixtures": [
+    {
+      "path": "valid/rule_event_path_traversal.json",
+      "expected": "valid",
+      "reason": "rule_event wt.http.path_traversal avec attaque ATT&CK, capture.raw et trois captures."
+    },
+    {
+      "path": "valid/rule_event_unmatched.json",
+      "expected": "valid",
+      "reason": "rule_event wt.http.unmatched sans attaque, capture.raw et deux captures."
+    },
+    {
+      "path": "valid/input_error_ambiguous_framing.json",
+      "expected": "valid",
+      "reason": "input_error input.error code ambiguous_framing (Content-Length + Transfer-Encoding), rule null, capture.raw."
+    },
+    {
+      "path": "valid/engine_error_spool_failure.json",
+      "expected": "valid",
+      "reason": "engine_error engine.error code spool_failure, rule null, sans capture."
+    },
+    {
+      "path": "valid/boundary_max_event.json",
+      "expected": "valid",
+      "reason": "Borne valide : raw 2048 octets stockes + 3 captures de 2048 octets (budget 8192), ligne compacte sous 16384 octets."
+    },
+    {
+      "path": "valid/input_error_malformed_request.json",
+      "expected": "valid",
+      "reason": "input_error valide avec le code malformed_request."
+    },
+    {
+      "path": "valid/input_error_unsupported_version.json",
+      "expected": "valid",
+      "reason": "input_error valide avec le code unsupported_version."
+    },
+    {
+      "path": "valid/input_error_unsupported_transfer_coding.json",
+      "expected": "valid",
+      "reason": "input_error valide avec le code unsupported_transfer_coding."
+    },
+    {
+      "path": "valid/input_error_unsupported_method.json",
+      "expected": "valid",
+      "reason": "input_error valide avec le code unsupported_method (méthode HTTP inconnue FOO, 501 Not Implemented)."
+    },
+    {
+      "path": "valid/input_error_limit_exceeded.json",
+      "expected": "valid",
+      "reason": "input_error valide avec le code limit_exceeded."
+    },
+    {
+      "path": "valid/input_error_encoding_invalid.json",
+      "expected": "valid",
+      "reason": "input_error valide avec le code encoding_invalid."
+    },
+    {
+      "path": "valid/engine_error_internal_error.json",
+      "expected": "valid",
+      "reason": "engine_error valide avec le code internal_error."
+    },
+    {
+      "path": "valid/engine_error_sink_failure.json",
+      "expected": "valid",
+      "reason": "engine_error valide avec le code sink_failure."
+    },
+    {
+      "path": "valid/engine_error_invariant_violation.json",
+      "expected": "valid",
+      "reason": "engine_error valide avec le code invariant_violation."
+    },
+    {
+      "path": "valid/engine_error_schema_violation.json",
+      "expected": "valid",
+      "reason": "engine_error valide avec le code schema_violation."
+    },
+    {
+      "path": "invalid/invalid_unknown_root_key.json",
+      "expected": "invalid",
+      "reason": "cle racine inconnue interdite"
+    },
+    {
+      "path": "invalid/invalid_schema_version_wrong.json",
+      "expected": "invalid",
+      "reason": "schema_version doit valoir wt.event/0.1"
+    },
+    {
+      "path": "invalid/invalid_event_id_not_uuidv7.json",
+      "expected": "invalid",
+      "reason": "event_id n'est pas un UUIDv7"
+    },
+    {
+      "path": "invalid/invalid_event_id_uppercase.json",
+      "expected": "invalid",
+      "reason": "event_id en majuscules"
+    },
+    {
+      "path": "invalid/invalid_occurred_at_no_microseconds.json",
+      "expected": "invalid",
+      "reason": "occurred_at sans microsecondes"
+    },
+    {
+      "path": "invalid/invalid_occurred_at_offset.json",
+      "expected": "invalid",
+      "reason": "occurred_at avec decalage horaire au lieu de Z"
+    },
+    {
+      "path": "invalid/invalid_occurred_at_bad_date.json",
+      "expected": "invalid",
+      "reason": "occurred_at avec date impossible"
+    },
+    {
+      "path": "invalid/invalid_emitted_at_bad.json",
+      "expected": "invalid",
+      "reason": "emitted_at sans suffixe Z"
+    },
+    {
+      "path": "invalid/invalid_event_kind_unknown.json",
+      "expected": "invalid",
+      "reason": "event_kind hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_missing_schema_version.json",
+      "expected": "invalid",
+      "reason": "schema_version obligatoire"
+    },
+    {
+      "path": "invalid/invalid_missing_event_id.json",
+      "expected": "invalid",
+      "reason": "event_id obligatoire"
+    },
+    {
+      "path": "invalid/invalid_missing_occurred_at.json",
+      "expected": "invalid",
+      "reason": "occurred_at obligatoire"
+    },
+    {
+      "path": "invalid/invalid_missing_decoy.json",
+      "expected": "invalid",
+      "reason": "decoy obligatoire"
+    },
+    {
+      "path": "invalid/invalid_missing_source.json",
+      "expected": "invalid",
+      "reason": "source obligatoire"
+    },
+    {
+      "path": "invalid/invalid_missing_integrity.json",
+      "expected": "invalid",
+      "reason": "integrity obligatoire"
+    },
+    {
+      "path": "invalid/invalid_rule_event_missing_rule.json",
+      "expected": "invalid",
+      "reason": "rule obligatoire pour rule_event"
+    },
+    {
+      "path": "invalid/invalid_rule_event_rule_null.json",
+      "expected": "invalid",
+      "reason": "rule ne peut etre null pour rule_event"
+    },
+    {
+      "path": "invalid/invalid_rule_id_bad.json",
+      "expected": "invalid",
+      "reason": "rule.id hors WT-R-nnnn"
+    },
+    {
+      "path": "invalid/invalid_rule_version_not_semver.json",
+      "expected": "invalid",
+      "reason": "rule.version hors semver"
+    },
+    {
+      "path": "invalid/invalid_rule_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans rule"
+    },
+    {
+      "path": "invalid/invalid_rule_event_missing_nature.json",
+      "expected": "invalid",
+      "reason": "rule_event absent alors que event_kind vaut rule_event"
+    },
+    {
+      "path": "invalid/invalid_rule_event_missing_attack.json",
+      "expected": "invalid",
+      "reason": "rule_event.attack obligatoire (eventuellement vide)"
+    },
+    {
+      "path": "invalid/invalid_rule_event_type_bad.json",
+      "expected": "invalid",
+      "reason": "rule_event.type hors wt.<sous-systeme>.<nom>"
+    },
+    {
+      "path": "invalid/invalid_rule_event_category_unknown.json",
+      "expected": "invalid",
+      "reason": "categorie hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_rule_event_severity_unknown.json",
+      "expected": "invalid",
+      "reason": "severite hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_rule_event_attack_framework_bad.json",
+      "expected": "invalid",
+      "reason": "framework ATT&CK different de mitre_attack"
+    },
+    {
+      "path": "invalid/invalid_rule_event_attack_technique_bad.json",
+      "expected": "invalid",
+      "reason": "technique ATT&CK hors Tnnnn(.nnn)"
+    },
+    {
+      "path": "invalid/invalid_rule_event_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans rule_event"
+    },
+    {
+      "path": "invalid/invalid_rule_event_with_input_error.json",
+      "expected": "invalid",
+      "reason": "un seul objet de nature admis"
+    },
+    {
+      "path": "invalid/invalid_rule_event_with_engine_error.json",
+      "expected": "invalid",
+      "reason": "un seul objet de nature admis"
+    },
+    {
+      "path": "invalid/invalid_input_error_code_unknown.json",
+      "expected": "invalid",
+      "reason": "code input.error hors registre"
+    },
+    {
+      "path": "invalid/invalid_input_error_unsupported_method_severity_wrong.json",
+      "expected": "invalid",
+      "reason": "severite input.error doit valoir low, y compris pour le code unsupported_method"
+    },
+    {
+      "path": "invalid/invalid_input_error_severity_wrong.json",
+      "expected": "invalid",
+      "reason": "severite input.error doit valoir low"
+    },
+    {
+      "path": "invalid/invalid_input_error_category_wrong.json",
+      "expected": "invalid",
+      "reason": "categorie input.error doit valoir error"
+    },
+    {
+      "path": "invalid/invalid_input_error_type_wrong.json",
+      "expected": "invalid",
+      "reason": "type input.error doit valoir input.error"
+    },
+    {
+      "path": "invalid/invalid_input_error_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans input_error"
+    },
+    {
+      "path": "invalid/invalid_input_error_missing_code.json",
+      "expected": "invalid",
+      "reason": "code obligatoire"
+    },
+    {
+      "path": "invalid/invalid_input_error_with_rule_event.json",
+      "expected": "invalid",
+      "reason": "un seul objet de nature admis"
+    },
+    {
+      "path": "invalid/invalid_engine_error_code_unknown.json",
+      "expected": "invalid",
+      "reason": "code engine.error hors registre"
+    },
+    {
+      "path": "invalid/invalid_engine_error_severity_wrong.json",
+      "expected": "invalid",
+      "reason": "severite engine.error doit valoir medium"
+    },
+    {
+      "path": "invalid/invalid_engine_error_category_wrong.json",
+      "expected": "invalid",
+      "reason": "categorie engine.error doit valoir error"
+    },
+    {
+      "path": "invalid/invalid_engine_error_type_wrong.json",
+      "expected": "invalid",
+      "reason": "type engine.error doit valoir engine.error"
+    },
+    {
+      "path": "invalid/invalid_engine_error_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans engine_error"
+    },
+    {
+      "path": "invalid/invalid_engine_error_with_capture.json",
+      "expected": "invalid",
+      "reason": "capture interdite pour engine_error"
+    },
+    {
+      "path": "invalid/invalid_engine_error_rule_string.json",
+      "expected": "invalid",
+      "reason": "rule doit etre un objet ou null"
+    },
+    {
+      "path": "invalid/invalid_decoy_instance_not_uuidv7.json",
+      "expected": "invalid",
+      "reason": "decoy.instance_id n'est pas un UUIDv7"
+    },
+    {
+      "path": "invalid/invalid_decoy_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans decoy"
+    },
+    {
+      "path": "invalid/invalid_decoy_missing_instance_id.json",
+      "expected": "invalid",
+      "reason": "instance_id obligatoire"
+    },
+    {
+      "path": "invalid/invalid_environment_backend_unknown.json",
+      "expected": "invalid",
+      "reason": "backend hors enumeration"
+    },
+    {
+      "path": "invalid/invalid_environment_profile_digest_short.json",
+      "expected": "invalid",
+      "reason": "profile_digest hors 64 hex"
+    },
+    {
+      "path": "invalid/invalid_environment_profile_id_bad.json",
+      "expected": "invalid",
+      "reason": "profile_id hors minuscules autorisees"
+    },
+    {
+      "path": "invalid/invalid_environment_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans environment"
+    },
+    {
+      "path": "invalid/invalid_source_ip_not_ip.json",
+      "expected": "invalid",
+      "reason": "ip source non canonique"
+    },
+    {
+      "path": "invalid/invalid_source_port_over.json",
+      "expected": "invalid",
+      "reason": "port > 65535"
+    },
+    {
+      "path": "invalid/invalid_source_port_negative.json",
+      "expected": "invalid",
+      "reason": "port negatif"
+    },
+    {
+      "path": "invalid/invalid_source_transport_udp.json",
+      "expected": "invalid",
+      "reason": "transport hors tcp"
+    },
+    {
+      "path": "invalid/invalid_source_established_string.json",
+      "expected": "invalid",
+      "reason": "established doit etre booleen"
+    },
+    {
+      "path": "invalid/invalid_source_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans source"
+    },
+    {
+      "path": "invalid/invalid_capture_raw_encoding_base64.json",
+      "expected": "invalid",
+      "reason": "capture.raw.encoding doit valoir base64url"
+    },
+    {
+      "path": "invalid/invalid_capture_raw_value_padded.json",
+      "expected": "invalid",
+      "reason": "valeur base64url avec remplissage"
+    },
+    {
+      "path": "invalid/invalid_capture_raw_sha_short.json",
+      "expected": "invalid",
+      "reason": "sha256 de capture.raw hors 64 hex"
+    },
+    {
+      "path": "invalid/invalid_capture_raw_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans capture.raw"
+    },
+    {
+      "path": "invalid/invalid_capture_raw_stored_over.json",
+      "expected": "invalid",
+      "reason": "stored_bytes > 2048"
+    },
+    {
+      "path": "invalid/invalid_capture_missing_raw.json",
+      "expected": "invalid",
+      "reason": "capture.raw obligatoire"
+    },
+    {
+      "path": "invalid/invalid_capture_missing_captures.json",
+      "expected": "invalid",
+      "reason": "capture.captures obligatoire"
+    },
+    {
+      "path": "invalid/invalid_capture_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans capture"
+    },
+    {
+      "path": "invalid/invalid_captures_too_many.json",
+      "expected": "invalid",
+      "reason": "plus de 32 captures"
+    },
+    {
+      "path": "invalid/invalid_capture_item_id_bad.json",
+      "expected": "invalid",
+      "reason": "identifiant de capture hors snake_case"
+    },
+    {
+      "path": "invalid/invalid_capture_item_encoding_base64.json",
+      "expected": "invalid",
+      "reason": "encodage de capture hors utf8_lossy|base64url"
+    },
+    {
+      "path": "invalid/invalid_capture_item_sha_bad.json",
+      "expected": "invalid",
+      "reason": "sha256 de capture hors 64 hex"
+    },
+    {
+      "path": "invalid/invalid_capture_item_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans une capture"
+    },
+    {
+      "path": "invalid/invalid_capture_item_base64url_padded.json",
+      "expected": "invalid",
+      "reason": "valeur base64url de capture avec padding"
+    },
+    {
+      "path": "invalid/invalid_capture_item_utf8_too_long.json",
+      "expected": "invalid",
+      "reason": "valeur utf8_lossy > 2048 caracteres"
+    },
+    {
+      "path": "invalid/invalid_integrity_sequence_zero.json",
+      "expected": "invalid",
+      "reason": "integrity.sequence commence a 1"
+    },
+    {
+      "path": "invalid/invalid_integrity_prev_hash_short.json",
+      "expected": "invalid",
+      "reason": "prev_hash hors 64 hex"
+    },
+    {
+      "path": "invalid/invalid_integrity_hash_not_hex.json",
+      "expected": "invalid",
+      "reason": "hash hors hexadecimal minuscule"
+    },
+    {
+      "path": "invalid/invalid_integrity_stream_not_uuidv7.json",
+      "expected": "invalid",
+      "reason": "stream_id n'est pas un UUIDv7"
+    },
+    {
+      "path": "invalid/invalid_integrity_unknown_key.json",
+      "expected": "invalid",
+      "reason": "cle inconnue dans integrity"
+    }
+  ]
+}

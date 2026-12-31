@@ -1,0 +1,79 @@
+# =====================================================================
+# INERTE - fixture de test WT-R-0001 - cas BD-009 (boundaries)
+# Nombre d'en-têtes max_header_count + 1 (65) : refus borné (limit_exceeded), réponse neutre 431, aucun événement de règle.
+# Ne jamais executer, rejouer ni interpreter hors d'un laboratoire autorise.
+# Source normative des octets : rules/WT-R-0001/rule.json, tests[id=BD-009].request
+# raw_b64 = (trop long pour la banniere ; octets exacts reconstruits depuis rule.json)
+# La requete en clair ci-dessous est encadree par les marqueurs DEBUT et FIN ;
+# elle est strictement inerte : aucune charge active, aucun code executable.
+# =====================================================================
+----- DEBUT OCTETS DE LA REQUETE -----
+GET /cgi-bin/ HTTP/1.1
+Host: web-intranet-01
+User-Agent: boundary/1.0
+X-Pad-01: p
+X-Pad-02: p
+X-Pad-03: p
+X-Pad-04: p
+X-Pad-05: p
+X-Pad-06: p
+X-Pad-07: p
+X-Pad-08: p
+X-Pad-09: p
+X-Pad-10: p
+X-Pad-11: p
+X-Pad-12: p
+X-Pad-13: p
+X-Pad-14: p
+X-Pad-15: p
+X-Pad-16: p
+X-Pad-17: p
+X-Pad-18: p
+X-Pad-19: p
+X-Pad-20: p
+X-Pad-21: p
+X-Pad-22: p
+X-Pad-23: p
+X-Pad-24: p
+X-Pad-25: p
+X-Pad-26: p
+X-Pad-27: p
+X-Pad-28: p
+X-Pad-29: p
+X-Pad-30: p
+X-Pad-31: p
+X-Pad-32: p
+X-Pad-33: p
+X-Pad-34: p
+X-Pad-35: p
+X-Pad-36: p
+X-Pad-37: p
+X-Pad-38: p
+X-Pad-39: p
+X-Pad-40: p
+X-Pad-41: p
+X-Pad-42: p
+X-Pad-43: p
+X-Pad-44: p
+X-Pad-45: p
+X-Pad-46: p
+X-Pad-47: p
+X-Pad-48: p
+X-Pad-49: p
+X-Pad-50: p
+X-Pad-51: p
+X-Pad-52: p
+X-Pad-53: p
+X-Pad-54: p
+X-Pad-55: p
+X-Pad-56: p
+X-Pad-57: p
+X-Pad-58: p
+X-Pad-59: p
+X-Pad-60: p
+X-Pad-61: p
+X-Pad-62: p
+X-Pad-63: p
+
+
+----- FIN OCTETS DE LA REQUETE -----

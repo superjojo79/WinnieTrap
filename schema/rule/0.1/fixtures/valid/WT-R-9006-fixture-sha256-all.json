@@ -1,0 +1,301 @@
+{
+  "rule_schema": "wt.rule/0.1",
+  "manifest": {
+    "id": "WT-R-9006",
+    "version": "0.1.0",
+    "title": "Fixture de schema : regle valide avec fixture_sha256 sur tous les tests",
+    "requirements": [
+      "Fixture minimale de conformite du schema wt.rule/0.1."
+    ],
+    "product": {
+      "vendor": "Fictive",
+      "name": "FictiveSvc",
+      "emulated_version": "1.0",
+      "versions_vulnerable": [
+        "1.0"
+      ],
+      "versions_fixed": []
+    },
+    "severity": "info",
+    "provenance": {
+      "author_kind": "human",
+      "author": "fixture-generator",
+      "generated_at": "2026-12-30"
+    },
+    "license": "MIT OR Apache-2.0",
+    "sources": [
+      {
+        "url": "https://example.invalid/spec",
+        "retrieved_at": "2026-12-30",
+        "kind": "other"
+      }
+    ],
+    "fidelity": {
+      "target": "not_claimed",
+      "known_gaps": []
+    }
+  },
+  "surface": {
+    "protocol": "http",
+    "transport": "cleartext",
+    "matchers": {
+      "home": {
+        "method": {
+          "in": [
+            "GET"
+          ]
+        }
+      }
+    }
+  },
+  "behavior": {
+    "states": [
+      "start"
+    ],
+    "initial_state": "start",
+    "responses": {
+      "R-OK": {
+        "type": "static",
+        "status": 200,
+        "headers": [],
+        "body": {
+          "empty": true
+        }
+      },
+      "R-404": {
+        "type": "error_page",
+        "status": 404
+      }
+    },
+    "transitions": [
+      {
+        "id": "T-001",
+        "from": "start",
+        "when": "home",
+        "emit": [
+          "EV-001"
+        ],
+        "respond": "R-OK",
+        "next": "start"
+      }
+    ],
+    "fallback": {
+      "emit": [
+        "EV-002"
+      ],
+      "respond": "R-404"
+    }
+  },
+  "fingerprint": {
+    "server_header": "FictiveSvc/1.0",
+    "default_headers": [],
+    "allowed_methods": [
+      "GET"
+    ],
+    "error_pages": {
+      "400": {
+        "content_type": "text/plain",
+        "body_template": "400 error\n"
+      },
+      "403": {
+        "content_type": "text/plain",
+        "body_template": "403 error\n"
+      },
+      "404": {
+        "content_type": "text/plain",
+        "body_template": "404 error\n"
+      },
+      "431": {
+        "content_type": "text/plain",
+        "body_template": "431 error\n"
+      },
+      "500": {
+        "content_type": "text/plain",
+        "body_template": "500 error\n"
+      },
+      "505": {
+        "content_type": "text/plain",
+        "body_template": "505 error\n"
+      }
+    },
+    "version_strings": [
+      "FictiveSvc/1.0"
+    ]
+  },
+  "capture": [],
+  "telemetry": {
+    "events": [
+      {
+        "id": "EV-001",
+        "type": "wt.http.path_traversal",
+        "category": "attack",
+        "severity": "high",
+        "fields": []
+      },
+      {
+        "id": "EV-002",
+        "type": "wt.http.unmatched",
+        "category": "probe",
+        "severity": "low",
+        "fields": []
+      }
+    ]
+  },
+  "safety": {
+    "limits": {
+      "max_request_bytes": 16384,
+      "max_match_bytes": 4096,
+      "max_header_count": 64,
+      "max_header_value_bytes": 1024,
+      "max_body_bytes": 8192,
+      "max_capture_bytes": 2048,
+      "max_capture_budget_bytes": 0,
+      "max_event_bytes": 16384,
+      "max_response_bytes": 16384,
+      "max_delay_ms": 0,
+      "max_requests_per_session": 32,
+      "max_session_duration_ms": 30000
+    },
+    "ignored_headers": []
+  },
+  "tests": [
+    {
+      "id": "HP-001",
+      "kind": "happy_path",
+      "description": "Chemin nominal minimal.",
+      "request": {
+        "method": "GET",
+        "target": "/",
+        "http_version": "HTTP/1.1",
+        "headers": [
+          [
+            "Host",
+            "decoy.example.invalid"
+          ]
+        ]
+      },
+      "expect": {
+        "response": {
+          "status": 200
+        },
+        "events": [
+          {
+            "type": "wt.http.path_traversal",
+            "count": 1
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [
+          "home"
+        ],
+        "transitions": [
+          "T-001"
+        ],
+        "responses": [
+          "R-OK"
+        ]
+      },
+      "fixture_sha256": "704859571a10ef0ef271c0ac794dc6b2d4e1991432740c34ff761c7684434772"
+    },
+    {
+      "id": "EP-001",
+      "kind": "error_path",
+      "description": "Requete malformee : reponse neutre.",
+      "request": {
+        "raw_b64": "R0VUIC9tYWxmb3JtZWQNCg=="
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "body_contains": [
+            "400"
+          ]
+        },
+        "events": []
+      },
+      "covers": {
+        "matchers": [],
+        "transitions": [],
+        "responses": []
+      },
+      "fixture_sha256": "61be7e7c051c90da8724208a46c2ac3144c326df87ccf193355738260a23257e"
+    },
+    {
+      "id": "BD-001",
+      "kind": "boundaries",
+      "description": "Cible inconnue : repli 404.",
+      "request": {
+        "method": "GET",
+        "target": "/nope",
+        "http_version": "HTTP/1.1",
+        "headers": [
+          [
+            "Host",
+            "decoy.example.invalid"
+          ]
+        ]
+      },
+      "expect": {
+        "response": {
+          "status": 404
+        },
+        "events": [
+          {
+            "type": "wt.http.unmatched",
+            "count": 1
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [],
+        "transitions": [],
+        "responses": [
+          "R-404"
+        ]
+      },
+      "fixture_sha256": "95184141eee1844d77aebf72dc9e9dc7462273fdf16c18b966aaa3c550e65bfd"
+    },
+    {
+      "id": "FP-001",
+      "kind": "fingerprint",
+      "description": "Sonde racine et page d'erreur.",
+      "request": {
+        "method": "GET",
+        "target": "/",
+        "http_version": "HTTP/1.0",
+        "headers": [
+          [
+            "Host",
+            "decoy.example.invalid"
+          ]
+        ]
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "headers_contain": [
+            [
+              "Server",
+              "FictiveSvc/1.0"
+            ]
+          ]
+        },
+        "events": [
+          {
+            "type": "wt.http.unmatched",
+            "count": 1
+          }
+        ]
+      },
+      "covers": {
+        "matchers": [],
+        "transitions": [],
+        "responses": [
+          "R-404"
+        ]
+      },
+      "fixture_sha256": "7d69223e7e52dfee6083012f4326da05f4699c828ed30bf55987f19ed614fbae"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "profile_format": "wt.decoy-profile/0.1",
+  "profile_id": "fixture-minimal",
+  "profile_version": "0.1.0",
+  "decoy_id": "fixture-minimal",
+  "rules": [
+    {
+      "id": "WT-R-9001",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-9001/rule.json"
+    }
+  ],
+  "fidelity": {
+    "target": "not_claimed"
+  },
+  "backend": {
+    "type": "podman_container"
+  },
+  "environment_markers": {
+    "hostname": "decoy-minimal",
+    "aliases": [],
+    "address": "192.0.2.1",
+    "port": 8080,
+    "certificate": null,
+    "theme": null,
+    "compatible_modules": [],
+    "latency": {
+      "mode": "documented_not_measured",
+      "target_ms": null,
+      "tolerance_ms": null
+    },
+    "neighbours": []
+  },
+  "capabilities": [
+    {
+      "capability": "net.ipv6.hop_limit",
+      "mode": "unsupported",
+      "required": false,
+      "target": null,
+      "proof": null
+    }
+  ],
+  "accepted_gaps": []
+}

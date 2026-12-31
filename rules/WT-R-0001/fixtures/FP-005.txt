@@ -1,0 +1,16 @@
+# =====================================================================
+# INERTE - fixture de test WT-R-0001 - cas FP-005 (fingerprint)
+# Requête HTTP/1.0 sur / : acceptée, en-tête Server et page 404 cohérents.
+# Ne jamais executer, rejouer ni interpreter hors d'un laboratoire autorise.
+# Source normative des octets : rules/WT-R-0001/rule.json, tests[id=FP-005].request
+# raw_b64 = R0VUIC8gSFRUUC8xLjANCkhvc3Q6IHdlYi1pbnRyYW5ldC0wMQ0KVXNlci1BZ2VudDogTW96aWxsYS81LjANCg0K
+# La requete en clair ci-dessous est encadree par les marqueurs DEBUT et FIN ;
+# elle est strictement inerte : aucune charge active, aucun code executable.
+# =====================================================================
+----- DEBUT OCTETS DE LA REQUETE -----
+GET / HTTP/1.0
+Host: web-intranet-01
+User-Agent: Mozilla/5.0
+
+
+----- FIN OCTETS DE LA REQUETE -----

@@ -1,0 +1,175 @@
+# Configuration cargo-deny de WinnieTrap.
+#
+# Références : AGENTS.md §3.5, ADR-0002 D23 (interdits explicites), D24
+# (outils épinglés), D26 (SCA bloquant, aucune exception de vulnérabilité
+# runtime), D29 (durcissement CI), arbitrage A-11 et ADR-0007 D32 à D34
+# (accepté le 2026-12-31 : TLS hors M0, rustls/tokio-rustls/aws-lc-rs/sys
+# absents du lock M0 ; openssl, openssl-sys, native-tls et ring restent
+# interdits à toute échéance).
+#
+# Revue : 2026-12-31. Toute exception ou dérogation ajoutée ci-dessous doit
+# être commentée avec sa justification, sa date et sa date de prochaine revue.
+# Le lockfile de référence est Cargo.lock ; en cas de changement de lockfile,
+# relancer `cargo deny check` et mettre à jour les commentaires de licences.
+
+# ---------------------------------------------------------------------------
+# Avis (RustSec)
+# ---------------------------------------------------------------------------
+# Aucune vulnérabilité connue dans les dépendances de runtime : aucune
+# exception n'est admise (A-11, D26). Une exception de développement
+# éventuelle doit être motivée, datée, limitée à UN avis et UN identifiant
+# (`RUSTSEC-...`), réexaminée à chaque build et ne jamais couvrir une
+# dépendance de runtime.
+#
+# Aucune exception n'est active à la date du 2026-12-31.
+[advisories]
+db-urls = ["https://github.com/rustsec/advisory-db"]
+ignore = []
+
+# ---------------------------------------------------------------------------
+# Licences
+# ---------------------------------------------------------------------------
+# Liste blanche SPDX compatible MIT/Apache-2.0/ISC/BSD/Unicode (D26).
+# État du Cargo.lock au 2026-12-31 (vérifié via `cargo metadata --locked`) :
+#   - 38 paquets en MIT OR Apache-2.0 ou Apache-2.0 OR MIT, 3 en MIT ;
+#   - unicode-ident 1.0.27 : (MIT OR Apache-2.0) AND Unicode-3.0
+#     => Unicode-3.0 est requis par une dépendance transitive réelle ;
+#   - zerocopy 0.8.66 et zerocopy-derive 0.8.66 :
+#     BSD-2-Clause OR Apache-2.0 OR MIT
+#     => BSD-2-Clause est requis par des dépendances transitives réelles ;
+#   - r-efi 7.2.0 : MIT OR Apache-2.0 OR LGPL-2.1-or-later
+#     => retenu par l'alternative MIT, LGPL non ajoutée à la liste blanche ;
+#   - memchr 2.8.4 : Unlicense OR MIT
+#     => retenu par l'alternative MIT, Unlicense non ajoutée ;
+#   - ISC et Zlib sont autorisées par la politique mais ne sont exigées par
+#     aucune dépendance du lock courant ;
+#   - borrow-or-share 0.2.4 : MIT-0 (MIT No Attribution), atteinte par la
+#     chaîne obligatoire wt-gate -> jsonschema 0.68.0 -> referencing 0.68.0 ->
+#     fluent-uri 0.4.1 -> borrow-or-share 0.2.4. Licence permissive approuvée
+#     par l'OSI, sans obligation d'attribution ni de publication du code ;
+#     ajoutée à la liste blanche le 2026-12-31 (revue orchestrateur, D-034),
+#     sans exception par crate.
+# MPL-2.0 n'est PAS dans la liste blanche : aucune dépendance transitive
+# réelle ne l'exige au 2026-12-31. Elle ne pourra être ajoutée que si un
+# besoin réel est constaté et documenté (dépendance et justification), avec
+# revue humaine.
+[licenses]
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.8
+exceptions = []
+
+[licenses.private]
+# Les crates du workspace sont publiés sous MIT OR Apache-2.0 : ils restent
+# soumis au contrôle de licence comme les dépendances externes.
+ignore = false
+
+# ---------------------------------------------------------------------------
+# Interdictions
+# ---------------------------------------------------------------------------
+# D23 : interdits explicites. Les entrées sans version couvrent toutes les
+# versions publiées. Toute levée d'interdiction exige un ADR accepté et une
+# mise à jour datée de ce fichier.
+[bans]
+# Les doublons de version sont signalés sans bloquer (ex. syn 2.x et 3.x
+# actuellement dans le lock) ; ils sont revus en PR.
+multiple-versions = "warn"
+# Aucune dépendance en version générique (« * ») : tout doit être épinglé.
+wildcards = "deny"
+# Les dépendances de chemin des crates privés (publish = false) ou les
+# dev-dependencies de chemin ne sont pas des wildcards de registre ; elles
+# restent contraintes par Cargo.lock et le workspace. Cette option est
+# supportée par cargo-deny 0.20.2 et 0.22.x. Les crates publiables restent
+# soumis à l'interdiction : une dépendance de chemin doit alors déclarer sa
+# version (ex. wt-core = { path = "../wt-core", version = "0.1.0" }).
+allow-wildcard-paths = true
+highlight = "all"
+workspace-default-features = "allow"
+external-default-features = "allow"
+deny = [
+    # --- Piles TLS / clients HTTP à options opaques (D20, D23) ---
+    { crate = "openssl", reason = "D23 : moteur TLS OpenSSL interdit ; TLS hors M0 (D20)" },
+    { crate = "openssl-sys", reason = "D23 : liaisons OpenSSL interdites ; TLS hors M0 (D20)" },
+    { crate = "native-tls", reason = "D23 : pile TLS système opaque interdite" },
+    { crate = "ring", reason = "D23 : second fournisseur cryptographique non retenu" },
+    { crate = "reqwest", reason = "D23 : client HTTP à pile TLS et options par défaut opaques" },
+    { crate = "ureq", reason = "D23 : client HTTP à pile TLS et options par défaut opaques" },
+    { crate = "rustls", reason = "D20/D23, ADR-0007 D32 : TLS hors M0 ; ajout au premier jalon TLS par PR motivée avec mise à jour de deny.toml" },
+    { crate = "tokio-rustls", reason = "D20/D23, ADR-0007 D32 : TLS hors M0 ; ajout au premier jalon TLS par PR motivée avec mise à jour de deny.toml" },
+    { crate = "aws-lc-rs", reason = "D20/D23, ADR-0007 D32 : fournisseur TLS hors M0 ; ajout au premier jalon TLS par PR motivée avec mise à jour de deny.toml" },
+    { crate = "aws-lc-sys", reason = "D20/D23, ADR-0007 D32/D34 : fournisseur TLS hors M0 ; ajout au premier jalon TLS par PR motivée avec mise à jour de deny.toml" },
+
+    # --- YAML (D-007, D23) : les données sont JSON, schéma JSON ---
+    { crate = "serde_yaml", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+    { crate = "serde_yaml_ng", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+    { crate = "serde_yml", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+    { crate = "serde_norway", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+    { crate = "yaml-rust", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+    { crate = "yaml-rust2", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+    { crate = "unsafe-libyaml", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+    { crate = "libyaml-sys", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+    { crate = "saphyr", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+    { crate = "saphyr-parser", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+    { crate = "libyml", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+    { crate = "yaml-peg", reason = "D23/D-007 : YAML interdit ; les données sont en JSON" },
+
+    # --- Façades de journalisation (D23) : événements structurés + stderr ---
+    { crate = "log", reason = "D23 : aucune façade de journalisation à M0 ; diagnostics sur stderr" },
+    { crate = "tracing", reason = "D23 : aucune façade de journalisation à M0 ; évalué à M1 avec justification" },
+    { crate = "tracing-core", reason = "D23 : aucune façade de journalisation à M0" },
+    { crate = "tracing-subscriber", reason = "D23 : aucune façade de journalisation à M0" },
+    { crate = "tracing-attributes", reason = "D23 : aucune façade de journalisation à M0" },
+    { crate = "tracing-log", reason = "D23 : aucune façade de journalisation à M0" },
+    { crate = "tracing-futures", reason = "D23 : aucune façade de journalisation à M0" },
+    { crate = "tracing-appender", reason = "D23 : aucune façade de journalisation à M0" },
+    { crate = "env_logger", reason = "D23 : aucune façade de journalisation à M0" },
+    { crate = "pretty_env_logger", reason = "D23 : aucune façade de journalisation à M0" },
+    { crate = "log4rs", reason = "D23 : aucune façade de journalisation à M0" },
+    { crate = "simplelog", reason = "D23 : aucune façade de journalisation à M0" },
+    { crate = "fern", reason = "D23 : aucune façade de journalisation à M0" },
+    { crate = "slog", reason = "D23 : aucune façade de journalisation à M0" },
+
+    # --- Bibliothèques de dates (D23) : horodatage RFC 3339 UTC pur dans wt-core ---
+    { crate = "chrono", reason = "D23 : aucune bibliothèque de dates à M0 ; horodatage pur dans wt-core" },
+    { crate = "chrono-tz", reason = "D23 : aucune bibliothèque de dates à M0" },
+    { crate = "time", reason = "D23 : aucune bibliothèque de dates à M0 ; horodatage pur dans wt-core" },
+    { crate = "time-core", reason = "D23 : aucune bibliothèque de dates à M0" },
+    { crate = "time-macros", reason = "D23 : aucune bibliothèque de dates à M0" },
+    { crate = "jiff", reason = "D23 : aucune bibliothèque de dates à M0 ; horodatage pur dans wt-core" },
+
+    # --- Frameworks serveur HTTP (D23) : serveur HTTP/1.1 maîtrisé du moteur ---
+    { crate = "axum", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "actix-web", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "actix-http", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "actix-server", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "warp", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "rocket", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "tiny_http", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "tide", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "salvo", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "poem", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "rouille", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "gotham", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "nickel", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+    { crate = "iron", reason = "D23 : aucun framework serveur HTTP sur le chemin leurre ou sink" },
+]
+skip = []
+skip-tree = []
+
+# ---------------------------------------------------------------------------
+# Sources
+# ---------------------------------------------------------------------------
+# D26 : sources limitées à crates.io. Aucun registre alternatif ni dépôt git.
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

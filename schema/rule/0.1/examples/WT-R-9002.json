@@ -1,0 +1,99 @@
+{
+  "rule_schema": "wt.rule/0.1",
+  "manifest": {
+    "id": "WT-R-9002", "version": "0.1.0",
+    "title": "Exemple illustratif : injection de commandes dans /ping (produit fictif)",
+    "requirements": ["Illustration de l'ADR-0001 : aucune CVE réelle, identifiants fictifs"],
+    "product": {"vendor": "Fictive Systems", "name": "FictivePing", "emulated_version": "1.0", "versions_vulnerable": ["1.0"], "versions_fixed": ["1.1"]},
+    "severity": "high",
+    "provenance": {"author_kind": "human", "author": "adr-0001-example", "generated_at": "2026-12-30"},
+    "license": "MIT OR Apache-2.0",
+    "sources": [{"url": "https://example.invalid/docs/fictiveping-1.0", "retrieved_at": "2026-12-30", "kind": "other"}],
+    "fidelity": {"target": "not_claimed", "known_gaps": ["Produit et sources fictifs : exemple de schéma, aucune fidélité à un produit réel.", "Exercice documentaire : cible not_claimed, aucune calibration.", "Extraction de paramètres de requête absente de wt.rule/0.1 : la table est indexée sur la chaîne de requête décodée complète."]}
+  },
+  "surface": {"protocol": "http", "transport": "cleartext", "matchers": {
+    "shell_injection": {"all": [
+      {"method": {"in": ["GET"]}}, {"target": {"view": "raw", "op": "equals", "value": "/ping"}},
+      {"query": {"view": "pct_decoded_once", "op": "contains", "value": "host="}},
+      {"any": [{"query": {"view": "pct_decoded_once", "op": "contains", "value": ";"}}, {"query": {"view": "pct_decoded_once", "op": "contains", "value": "|"}}, {"query": {"view": "pct_decoded_once", "op": "contains", "value": "$("}}]}
+    ]},
+    "plain_ping": {"all": [
+      {"method": {"in": ["GET"]}}, {"target": {"view": "raw", "op": "equals", "value": "/ping"}},
+      {"not": {"any": [{"query": {"view": "pct_decoded_once", "op": "contains", "value": ";"}}, {"query": {"view": "pct_decoded_once", "op": "contains", "value": "|"}}, {"query": {"view": "pct_decoded_once", "op": "contains", "value": "$("}}]}}
+    ]}
+  }},
+  "behavior": {
+    "states": ["start", "done"], "initial_state": "start",
+    "responses": {
+      "R-CANNED": {
+        "type": "table", "key_capture": "query_decoded", "match": "exact",
+        "entries": [
+          {"key": "host=127.0.0.1;id", "response": {"type": "static", "status": 200, "headers": [{"name": "Content-Type", "value": "text/plain"}], "body": {"inline": "uid=33(www-data) gid=33(www-data) groups=33(www-data)\n"}}},
+          {"key": "host=127.0.0.1|id", "response": {"type": "static", "status": 200, "headers": [{"name": "Content-Type", "value": "text/plain"}], "body": {"inline": "uid=33(www-data) gid=33(www-data) groups=33(www-data)\n"}}}
+        ],
+        "default": {"type": "template", "status": 200, "headers": [{"name": "Content-Type", "value": "text/plain"}], "body_template": "ping: invalid host argument: {{q}}\n", "bindings": {"q": {"capture": "query_decoded", "encode": "text"}}},
+        "delay_ms": {"min": 40, "max": 90}
+      },
+      "R-PONG": {"type": "static", "status": 200, "headers": [{"name": "Content-Type", "value": "text/plain"}], "body": {"inline": "PONG 127.0.0.1: time=0.021 ms\n"}},
+      "R-404": {"type": "error_page", "status": 404}
+    },
+    "transitions": [
+      {"id": "T-001", "from": "start", "when": "shell_injection", "emit": ["EV-001"], "respond": "R-CANNED", "next": "done"},
+      {"id": "T-002", "from": "start", "when": "plain_ping", "emit": ["EV-002"], "respond": "R-PONG", "next": "done"}
+    ],
+    "fallback": {"emit": ["EV-003"], "respond": "R-404"}
+  },
+  "fingerprint": {
+    "server_header": "FictivePing/1.0", "default_headers": [{"name": "Server", "value": "FictivePing/1.0"}],
+    "allowed_methods": ["GET", "HEAD"],
+    "error_pages": {
+      "400": {"content_type": "text/plain", "body_template": "400 Bad Request: malformed request\n"},
+      "404": {"content_type": "text/plain", "body_template": "404 Not Found: no such route on {{env.hostname}}\n"},
+      "403": {"content_type": "text/plain", "body_template": "403 Forbidden: access denied on {{env.hostname}}\n"}, "431": {"content_type": "text/plain", "body_template": "431 Request Header Fields Too Large\n"},
+      "500": {"content_type": "text/plain", "body_template": "500 Internal Server Error\n"}, "505": {"content_type": "text/plain", "body_template": "505 HTTP Version Not Supported\n"}
+    },
+    "version_strings": ["FictivePing/1.0"]
+  },
+  "capture": [
+    {"id": "query_decoded", "from": "query", "view": "pct_decoded_once", "encoding": "utf8_lossy", "max_bytes": 512},
+    {"id": "target_raw", "from": "target", "view": "raw", "encoding": "utf8_lossy", "max_bytes": 1024},
+    {"id": "user_agent", "from": "header", "name": "user-agent", "encoding": "utf8_lossy", "max_bytes": 256}
+  ],
+  "telemetry": {"events": [
+    {"id": "EV-001", "type": "wt.http.command_injection", "category": "attack", "severity": "high", "attack": [{"framework": "mitre_attack", "technique": "T1190"}], "fields": ["query_decoded", "target_raw", "user_agent"]},
+    {"id": "EV-002", "type": "wt.http.ping_probe", "category": "probe", "severity": "info", "fields": ["query_decoded", "user_agent"]},
+    {"id": "EV-003", "type": "wt.http.unmatched", "category": "probe", "severity": "low", "fields": ["target_raw", "user_agent"]}
+  ]},
+  "engagement": {"tarpit": {"per_request_budget_ms": 250, "per_session_budget_ms": 2000}},
+  "safety": {"limits": {"max_request_bytes": 8192, "max_match_bytes": 1024, "max_header_count": 32, "max_header_value_bytes": 512, "max_body_bytes": 1024, "max_capture_bytes": 1024, "max_capture_budget_bytes": 4096, "max_event_bytes": 16384, "max_response_bytes": 4096, "max_delay_ms": 250, "max_requests_per_session": 16, "max_session_duration_ms": 60000}, "ignored_headers": ["x-forwarded-for", "forwarded", "x-real-ip"]},
+  "tests": [
+    {"id": "HP-001", "kind": "happy_path", "description": "Injection avec point-virgule sur une entrée de la table : sortie factice de id et événement d'attaque.",
+     "request": {"method": "GET", "target": "/ping?host=127.0.0.1;id", "http_version": "HTTP/1.1", "headers": [["Host", "probe.example.invalid"], ["User-Agent", "curl/8.5.0"]]},
+     "expect": {"response": {"status": 200, "headers_contain": [["Server", "FictivePing/1.0"], ["Content-Type", "text/plain"]], "body_contains": ["uid=33(www-data)"]}, "events": [{"type": "wt.http.command_injection", "count": 1, "fields": {"query_decoded": "host=127.0.0.1;id"}}]},
+     "covers": {"matchers": ["shell_injection"], "transitions": ["T-001"], "responses": ["R-CANNED"]}},
+    {"id": "HP-002", "kind": "happy_path", "description": "Injection avec barre verticale : seconde entrée de la table.",
+     "request": {"method": "GET", "target": "/ping?host=127.0.0.1|id", "http_version": "HTTP/1.1", "headers": [["Host", "probe.example.invalid"], ["User-Agent", "curl/8.5.0"]]},
+     "expect": {"response": {"status": 200, "headers_contain": [["Content-Type", "text/plain"]], "body_contains": ["uid=33(www-data)"]}, "events": [{"type": "wt.http.command_injection", "count": 1, "fields": {"query_decoded": "host=127.0.0.1|id"}}]},
+     "covers": {"matchers": ["shell_injection"], "transitions": ["T-001"], "responses": ["R-CANNED"]}},
+    {"id": "HP-003", "kind": "happy_path", "description": "Requête saine sur /ping : réponse PONG statique et événement de sonde.",
+     "request": {"method": "GET", "target": "/ping?host=127.0.0.1", "http_version": "HTTP/1.1", "headers": [["Host", "probe.example.invalid"], ["User-Agent", "nagios-check/2.3"]]},
+     "expect": {"response": {"status": 200, "body_contains": ["PONG 127.0.0.1"]}, "events": [{"type": "wt.http.ping_probe", "count": 1, "fields": {"query_decoded": "host=127.0.0.1"}}]},
+     "covers": {"matchers": ["plain_ping"], "transitions": ["T-002"], "responses": ["R-PONG"]}},
+    {"id": "EP-001", "kind": "error_path", "description": "Version HTTP non supportée : page 505 de l'empreinte, aucun événement de règle.",
+     "request": {"method": "GET", "target": "/ping?host=127.0.0.1;id", "http_version": "HTTP/9.9", "headers": [["Host", "probe.example.invalid"]]},
+     "expect": {"response": {"status": 505, "body_contains": ["505 HTTP Version Not Supported"]}, "events": []},
+     "covers": {"matchers": [], "transitions": [], "responses": []}},
+    {"id": "BD-001", "kind": "boundaries", "description": "Injection sans entrée de table : gabarit avec capture, substitution échappée et bornée, délai borné.",
+     "request": {"method": "GET", "target": "/ping?host=127.0.0.1;uname", "http_version": "HTTP/1.1", "headers": [["Host", "probe.example.invalid"], ["User-Agent", "curl/8.5.0"]]},
+     "expect": {"response": {"status": 200, "headers_contain": [["Content-Type", "text/plain"]], "body_contains": ["ping: invalid host argument: host=127.0.0.1;uname"]}, "events": [{"type": "wt.http.command_injection", "count": 1, "fields": {"query_decoded": "host=127.0.0.1;uname"}}]},
+     "covers": {"matchers": ["shell_injection"], "transitions": ["T-001"], "responses": ["R-CANNED"]}},
+    {"id": "BD-002", "kind": "boundaries", "description": "Point-virgule encodé (%3B) : matcher et clé de table travaillent sur la vue décodée une fois.",
+     "request": {"method": "GET", "target": "/ping?host=127.0.0.1%3Bid", "http_version": "HTTP/1.1", "headers": [["Host", "probe.example.invalid"], ["User-Agent", "curl/8.5.0"]]},
+     "expect": {"response": {"status": 200, "body_contains": ["uid=33(www-data)"]}, "events": [{"type": "wt.http.command_injection", "count": 1, "fields": {"query_decoded": "host=127.0.0.1;id"}}]},
+     "covers": {"matchers": ["shell_injection"], "transitions": ["T-001"], "responses": ["R-CANNED"]}},
+    {"id": "FP-001", "kind": "fingerprint", "description": "Route inconnue : en-tête Server FictivePing/1.0 et page 404 cohérente avec le produit.",
+     "request": {"method": "GET", "target": "/nope", "http_version": "HTTP/1.1", "headers": [["Host", "probe.example.invalid"], ["User-Agent", "Mozilla/5.0 (compatible; httpx)"]]},
+     "expect": {"response": {"status": 404, "headers_contain": [["Server", "FictivePing/1.0"]], "body_contains": ["404 Not Found: no such route on"]}, "events": [{"type": "wt.http.unmatched", "count": 1}]},
+     "covers": {"matchers": [], "transitions": [], "responses": ["R-404"]}}
+  ]
+}

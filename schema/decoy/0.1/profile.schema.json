@@ -1,0 +1,462 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:winnietrap:schema:decoy-profile:0.1",
+  "title": "WinnieTrap — profil de leurre wt.decoy-profile/0.1",
+  "description": "Schéma normatif JSON Schema 2020-12 du profil de leurre decoys/<decoy_id>/profile.json (ADR-0004 D1-D4, D11-D13, D18-D24 ; ADR-0002 D3/D5). Monde fermé. Le profil déclare le backend requis, les règles et versions émulées, les capacités exigées avec leur mode et leur cible, les marqueurs d'environnement, la cible fidelity.target et les écarts assumés. Il ne duplique jamais les marqueurs produit (D2), ne contient ni graine de déploiement (D3), ni digest (calculé par wt-fingerprint sur le ResolvedProfile canonique, D1/D18), ni niveau vérifié, ni rapport de calibration (artefacts séparés, D4/D18). Le vocabulaire des capacités et les modes maximaux par capacité sont sourcés par schema/decoy/0.1/registry.json.",
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$",
+      "maxLength": 128
+    },
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "kebab_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "decoy_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "hostname": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$",
+      "minLength": 1,
+      "maxLength": 253
+    },
+    "module_name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "bounded_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 280,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "capability_value": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        { "type": "boolean" },
+        { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$" }
+      ]
+    },
+    "proof_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    },
+    "capability_name": {
+      "type": "string",
+      "enum": [
+        "net.ipv4.ttl",
+        "net.ipv6.hop_limit",
+        "net.tcp.timestamps",
+        "net.tcp.sack",
+        "net.tcp.window_scaling",
+        "net.interface.mtu",
+        "net.tcp.mss",
+        "net.tcp.initial_window",
+        "net.tcp.window_scale_value",
+        "net.tcp.option_order",
+        "net.ipv4.ip_id",
+        "net.tcp.quirks",
+        "net.tcp.isn",
+        "net.icmp.responses",
+        "net.tcp.rst"
+      ]
+    },
+    "capability_mode": {
+      "type": "string",
+      "enum": ["exact", "enum", "range", "derived", "calibrated", "observed", "unsupported"]
+    },
+    "target_exact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value"],
+      "properties": {
+        "value": { "$ref": "#/$defs/capability_value" },
+        "tolerance": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+      }
+    },
+    "target_enum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "allowed"],
+      "properties": {
+        "value": { "$ref": "#/$defs/capability_value" },
+        "allowed": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/capability_value" }
+        }
+      }
+    },
+    "target_range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max", "value"],
+      "properties": {
+        "min": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "max": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "value": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+      }
+    },
+    "target_derived": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formula"],
+      "properties": {
+        "formula": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        }
+      }
+    },
+    "target_calibrated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "tolerance", "calibration_digest"],
+      "properties": {
+        "value": { "$ref": "#/$defs/capability_value" },
+        "tolerance": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "calibration_digest": { "$ref": "#/$defs/sha256_hex" }
+      }
+    },
+    "capability_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "mode", "required", "target", "proof"],
+      "properties": {
+        "capability": { "$ref": "#/$defs/capability_name" },
+        "mode": { "$ref": "#/$defs/capability_mode" },
+        "required": { "type": "boolean" },
+        "target": {},
+        "proof": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/proof_ref" }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "exact" } }, "required": ["mode"] },
+          "then": { "properties": { "target": { "$ref": "#/$defs/target_exact" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "enum" } }, "required": ["mode"] },
+          "then": { "properties": { "target": { "$ref": "#/$defs/target_enum" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "range" } }, "required": ["mode"] },
+          "then": { "properties": { "target": { "$ref": "#/$defs/target_range" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "derived" } }, "required": ["mode"] },
+          "then": { "properties": { "target": { "$ref": "#/$defs/target_derived" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "calibrated" } }, "required": ["mode"] },
+          "then": {
+            "properties": {
+              "target": { "$ref": "#/$defs/target_calibrated" },
+              "proof": { "$ref": "#/$defs/proof_ref" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "mode": { "enum": ["observed", "unsupported"] } }, "required": ["mode"] },
+          "then": {
+            "properties": {
+              "target": { "type": "null" },
+              "required": { "const": false }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "capability": { "const": "net.tcp.timestamps" },
+              "mode": { "const": "enum" }
+            },
+            "required": ["capability", "mode"]
+          },
+          "then": {
+            "properties": {
+              "target": {
+                "properties": {
+                  "value": { "enum": [0, 1, 2] },
+                  "allowed": { "items": { "enum": [0, 1, 2] } }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "capability": { "enum": ["net.tcp.sack", "net.tcp.window_scaling"] },
+              "mode": { "const": "enum" }
+            },
+            "required": ["capability", "mode"]
+          },
+          "then": {
+            "properties": {
+              "target": {
+                "properties": {
+                  "value": { "type": "boolean" },
+                  "allowed": { "items": { "type": "boolean" } }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.ipv4.ttl" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["range", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.ipv6.hop_limit" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "const": "unsupported" } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.timestamps" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["enum", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.sack" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["enum", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.window_scaling" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["enum", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.interface.mtu" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["exact", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.mss" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["derived", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.initial_window" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["calibrated", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.window_scale_value" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["calibrated", "observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.option_order" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.ipv4.ip_id" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.isn" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.quirks" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.icmp.responses" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "net.tcp.rst" } }, "required": ["capability"] },
+          "then": { "properties": { "mode": { "enum": ["observed", "unsupported"] } } }
+        }
+      ]
+    },
+    "rule_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "rule_schema", "artifact"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^WT-R-[0-9]{4}$" },
+        "version": { "$ref": "#/$defs/semver" },
+        "rule_schema": { "const": "wt.rule/0.1" },
+        "artifact": { "type": "string", "pattern": "^rules/WT-R-[0-9]{4}/rule\\.json$", "maxLength": 64 }
+      }
+    },
+    "fidelity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target"],
+      "properties": {
+        "target": {
+          "type": "string",
+          "enum": ["not_claimed", "automated_surface", "manual_interaction", "complete_exploit"]
+        }
+      }
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "enum": ["podman_container", "native_process", "vm"] }
+      }
+    },
+    "latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "target_ms", "tolerance_ms"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["documented_not_measured", "calibrated"] },
+        "target_ms": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "integer", "minimum": 0, "maximum": 60000 }
+          ]
+        },
+        "tolerance_ms": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "integer", "minimum": 0, "maximum": 60000 }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "documented_not_measured" } }, "required": ["mode"] },
+          "then": { "properties": { "target_ms": { "type": "null" }, "tolerance_ms": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "calibrated" } }, "required": ["mode"] },
+          "then": {
+            "properties": {
+              "target_ms": { "type": "integer", "minimum": 0, "maximum": 60000 },
+              "tolerance_ms": { "type": "integer", "minimum": 0, "maximum": 60000 }
+            }
+          }
+        }
+      ]
+    },
+    "neighbour": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hostname", "address"],
+      "properties": {
+        "hostname": { "$ref": "#/$defs/hostname" },
+        "address": {
+          "oneOf": [
+            { "type": "string", "format": "ipv4", "pattern": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$" },
+            { "type": "string", "format": "ipv6", "pattern": "^[0-9A-Fa-f:.]+$" }
+          ]
+        }
+      }
+    },
+    "environment_markers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hostname",
+        "aliases",
+        "address",
+        "port",
+        "certificate",
+        "theme",
+        "compatible_modules",
+        "latency",
+        "neighbours"
+      ],
+      "properties": {
+        "hostname": { "$ref": "#/$defs/hostname" },
+        "aliases": {
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/hostname" }
+        },
+        "address": {
+          "oneOf": [
+            { "type": "string", "format": "ipv4", "pattern": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$" },
+            { "type": "string", "format": "ipv6", "pattern": "^[0-9A-Fa-f:.]+$" }
+          ]
+        },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "certificate": { "type": "null" },
+        "theme": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" }
+          ]
+        },
+        "compatible_modules": {
+          "type": "array",
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/module_name" }
+        },
+        "latency": { "$ref": "#/$defs/latency" },
+        "neighbours": {
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/neighbour" }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile_format",
+    "profile_id",
+    "profile_version",
+    "decoy_id",
+    "rules",
+    "fidelity",
+    "backend",
+    "environment_markers",
+    "capabilities",
+    "accepted_gaps"
+  ],
+  "properties": {
+    "profile_format": { "const": "wt.decoy-profile/0.1" },
+    "profile_id": { "$ref": "#/$defs/kebab_id" },
+    "profile_version": { "$ref": "#/$defs/semver" },
+    "decoy_id": { "$ref": "#/$defs/decoy_id" },
+    "description": { "$ref": "#/$defs/bounded_text" },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/rule_ref" }
+    },
+    "fidelity": { "$ref": "#/$defs/fidelity" },
+    "backend": { "$ref": "#/$defs/backend" },
+    "environment_markers": { "$ref": "#/$defs/environment_markers" },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 15,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/capability_item" }
+    },
+    "accepted_gaps": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/bounded_text" }
+    }
+  }
+}

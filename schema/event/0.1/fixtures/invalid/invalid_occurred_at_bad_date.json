@@ -1,0 +1,82 @@
+{
+  "schema_version": "wt.event/0.1",
+  "event_id": "018f3c2a-7b1e-7c3d-8a4b-5c6d7e8f9a0b",
+  "event_kind": "rule_event",
+  "occurred_at": "2026-13-40T22:15:30.123456Z",
+  "emitted_at": "2026-12-30T22:15:30.123457Z",
+  "rule": {
+    "id": "WT-R-0001",
+    "version": "0.1.0"
+  },
+  "decoy": {
+    "id": "decoy-wt-r-0001-lab",
+    "instance_id": "018f3c2a-7b1e-7c3d-8a4b-5c6d7e8f9a0c"
+  },
+  "environment": {
+    "backend": "podman_container",
+    "profile_id": "http-cleartext-apache-2-4-49-lab",
+    "profile_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "source": {
+    "ip": "192.0.2.10",
+    "port": 54321,
+    "transport": "tcp",
+    "established": true
+  },
+  "integrity": {
+    "stream_id": "018f3c2a-7b1e-7c3d-8a4b-5c6d7e8f9a0d",
+    "sequence": 1,
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "rule_event": {
+    "type": "wt.http.path_traversal",
+    "category": "attack",
+    "severity": "high",
+    "attack": [
+      {
+        "framework": "mitre_attack",
+        "technique": "T1190"
+      }
+    ]
+  },
+  "capture": {
+    "raw": {
+      "encoding": "base64url",
+      "value": "R0VUIC9jZ2ktYmluLy4lMmUvLiUyZS9ldGMvcGFzc3dkIEhUVFAvMS4xDQpIb3N0OiBkZWNveS5leGFtcGxlLmludmFsaWQNClVzZXItQWdlbnQ6IHByb2JlLzEuMA0KDQo",
+      "observed_bytes": 98,
+      "stored_bytes": 98,
+      "truncated": false,
+      "sha256": "b6ae544eb22e9b686e644dfa5f9a922bfe4d0a4cf8e0ab67067a98ac64842c95"
+    },
+    "captures": [
+      {
+        "id": "target_raw",
+        "encoding": "utf8_lossy",
+        "value": "/cgi-bin/.%2e/.%2e/etc/passwd",
+        "observed_bytes": 29,
+        "stored_bytes": 29,
+        "truncated": false,
+        "sha256": "7276b7ee3abac07578c2790fee59bde01de549088771a64e6bf48727e4db2d27"
+      },
+      {
+        "id": "resolved_path",
+        "encoding": "utf8_lossy",
+        "value": "/etc/passwd",
+        "observed_bytes": 11,
+        "stored_bytes": 11,
+        "truncated": false,
+        "sha256": "74acf31844532670be412c65b8251ee55d072549080b1cffdbea6b1a192230a0"
+      },
+      {
+        "id": "user_agent",
+        "encoding": "utf8_lossy",
+        "value": "probe/1.0",
+        "observed_bytes": 9,
+        "stored_bytes": 9,
+        "truncated": false,
+        "sha256": "0b984589a682a738e54e8afa8bb5b92d8a8127c6a9d12f395a303216b037f032"
+      }
+    ]
+  }
+}

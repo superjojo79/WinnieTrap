@@ -1,0 +1,26 @@
+[package]
+name = "wt-core"
+description = "Noyau pur et synchrone de WinnieTrap : modele de regle, vues, interpreteur, captures, canonicalisation et enveloppes d'evenements."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# ADR-0002 A-28 : dependance de developpement optionnelle, activee seulement
+# par cargo-mutants (voir .cargo/mutants.toml).
+mutants = ["dep:mutants"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+base64.workspace = true
+uuid.workspace = true
+rand_chacha.workspace = true
+mutants = { workspace = true, optional = true }

@@ -1,0 +1,314 @@
+{
+  "profile_format": "wt.decoy-profile/0.1",
+  "profile_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "profile_version": "1.2.3-rc.1+build.5",
+  "decoy_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "description": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+  "rules": [
+    {
+      "id": "WT-R-0001",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-0001/rule.json"
+    },
+    {
+      "id": "WT-R-0002",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-0002/rule.json"
+    },
+    {
+      "id": "WT-R-0003",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-0003/rule.json"
+    },
+    {
+      "id": "WT-R-0004",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-0004/rule.json"
+    },
+    {
+      "id": "WT-R-0005",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-0005/rule.json"
+    },
+    {
+      "id": "WT-R-0006",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-0006/rule.json"
+    },
+    {
+      "id": "WT-R-0007",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-0007/rule.json"
+    },
+    {
+      "id": "WT-R-0008",
+      "version": "0.1.0",
+      "rule_schema": "wt.rule/0.1",
+      "artifact": "rules/WT-R-0008/rule.json"
+    }
+  ],
+  "fidelity": {
+    "target": "complete_exploit"
+  },
+  "backend": {
+    "type": "podman_container"
+  },
+  "environment_markers": {
+    "hostname": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aliases": [
+      "host-01.intranet.invalid",
+      "host-02.intranet.invalid",
+      "host-03.intranet.invalid",
+      "host-04.intranet.invalid",
+      "host-05.intranet.invalid",
+      "host-06.intranet.invalid",
+      "host-07.intranet.invalid",
+      "host-08.intranet.invalid"
+    ],
+    "address": "203.0.113.255",
+    "port": 65535,
+    "certificate": null,
+    "theme": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "compatible_modules": [
+      "mod_00",
+      "mod_01",
+      "mod_02",
+      "mod_03",
+      "mod_04",
+      "mod_05",
+      "mod_06",
+      "mod_07",
+      "mod_08",
+      "mod_09",
+      "mod_10",
+      "mod_11",
+      "mod_12",
+      "mod_13",
+      "mod_14",
+      "mod_15"
+    ],
+    "latency": {
+      "mode": "calibrated",
+      "target_ms": 60000,
+      "tolerance_ms": 60000
+    },
+    "neighbours": [
+      {
+        "hostname": "peer-01.intranet.invalid",
+        "address": "192.0.2.101"
+      },
+      {
+        "hostname": "peer-02.intranet.invalid",
+        "address": "192.0.2.102"
+      },
+      {
+        "hostname": "peer-03.intranet.invalid",
+        "address": "192.0.2.103"
+      },
+      {
+        "hostname": "peer-04.intranet.invalid",
+        "address": "192.0.2.104"
+      },
+      {
+        "hostname": "peer-05.intranet.invalid",
+        "address": "192.0.2.105"
+      },
+      {
+        "hostname": "peer-06.intranet.invalid",
+        "address": "192.0.2.106"
+      },
+      {
+        "hostname": "peer-07.intranet.invalid",
+        "address": "192.0.2.107"
+      },
+      {
+        "hostname": "peer-08.intranet.invalid",
+        "address": "192.0.2.108"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "capability": "net.ipv4.ttl",
+      "mode": "range",
+      "required": true,
+      "target": {
+        "min": 1,
+        "max": 255,
+        "value": 64
+      },
+      "proof": "fixture:proof:ttl"
+    },
+    {
+      "capability": "net.ipv6.hop_limit",
+      "mode": "unsupported",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.timestamps",
+      "mode": "enum",
+      "required": true,
+      "target": {
+        "value": 1,
+        "allowed": [
+          0,
+          1,
+          2
+        ]
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.sack",
+      "mode": "enum",
+      "required": true,
+      "target": {
+        "value": true,
+        "allowed": [
+          false,
+          true
+        ]
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.window_scaling",
+      "mode": "enum",
+      "required": true,
+      "target": {
+        "value": true,
+        "allowed": [
+          false,
+          true
+        ]
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.interface.mtu",
+      "mode": "exact",
+      "required": true,
+      "target": {
+        "value": 1500,
+        "tolerance": 0
+      },
+      "proof": "fixture:proof:mtu"
+    },
+    {
+      "capability": "net.tcp.mss",
+      "mode": "derived",
+      "required": false,
+      "target": {
+        "formula": "mtu_minus_40"
+      },
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.initial_window",
+      "mode": "calibrated",
+      "required": true,
+      "target": {
+        "value": 29200,
+        "tolerance": 512,
+        "calibration_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "proof": "fixture:calibration:initial-window"
+    },
+    {
+      "capability": "net.tcp.window_scale_value",
+      "mode": "calibrated",
+      "required": false,
+      "target": {
+        "value": 7,
+        "tolerance": 0,
+        "calibration_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "proof": "fixture:calibration:wscale"
+    },
+    {
+      "capability": "net.tcp.option_order",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.ipv4.ip_id",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.isn",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.quirks",
+      "mode": "observed",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.icmp.responses",
+      "mode": "unsupported",
+      "required": false,
+      "target": null,
+      "proof": null
+    },
+    {
+      "capability": "net.tcp.rst",
+      "mode": "unsupported",
+      "required": false,
+      "target": null,
+      "proof": null
+    }
+  ],
+  "accepted_gaps": [
+    "Ecart assume numero 01.",
+    "Ecart assume numero 02.",
+    "Ecart assume numero 03.",
+    "Ecart assume numero 04.",
+    "Ecart assume numero 05.",
+    "Ecart assume numero 06.",
+    "Ecart assume numero 07.",
+    "Ecart assume numero 08.",
+    "Ecart assume numero 09.",
+    "Ecart assume numero 10.",
+    "Ecart assume numero 11.",
+    "Ecart assume numero 12.",
+    "Ecart assume numero 13.",
+    "Ecart assume numero 14.",
+    "Ecart assume numero 15.",
+    "Ecart assume numero 16.",
+    "Ecart assume numero 17.",
+    "Ecart assume numero 18.",
+    "Ecart assume numero 19.",
+    "Ecart assume numero 20.",
+    "Ecart assume numero 21.",
+    "Ecart assume numero 22.",
+    "Ecart assume numero 23.",
+    "Ecart assume numero 24.",
+    "Ecart assume numero 25.",
+    "Ecart assume numero 26.",
+    "Ecart assume numero 27.",
+    "Ecart assume numero 28.",
+    "Ecart assume numero 29.",
+    "Ecart assume numero 30.",
+    "Ecart assume numero 31.",
+    "Ecart assume numero 32."
+  ]
+}

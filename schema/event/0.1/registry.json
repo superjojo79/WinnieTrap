@@ -1,0 +1,81 @@
+{
+  "registry_schema": "wt.event.registry/0.1",
+  "registry_version": "0.1",
+  "description": "Registre d'événements WinnieTrap, unique source des triplets (type, category, severity) et des codes fermés pour l'enveloppe wt.event/0.1 (ADR-0001 D20, ADR-0005 D9-D12, arbitrage A-01/A-02/A-03). Une règle recopie à l'identique le triplet d'un type de rule_event déclaré ici ; le gate refuse tout type hors registre ou triplet divergent. Le schéma d'enveloppe duplique les énumérations de codes et de catégories/sévérités pour la validation locale, mais ce registre reste la source : toute modification est testée par les deux schémas (règle et événement).",
+  "envelope_schema_version": "wt.event/0.1",
+  "envelope_schema_id": "urn:winnietrap:schema:event:0.1",
+  "envelope_schema_file": "wt.event-0.1.schema.json",
+  "rule_schema_version": "wt.rule/0.1",
+  "event_kinds": ["rule_event", "input_error", "engine_error"],
+  "categories": ["attack", "probe", "error", "info"],
+  "severities": ["info", "low", "medium", "high", "critical"],
+  "attack_frameworks": ["mitre_attack"],
+  "events": [
+    {
+      "type": "wt.http.path_traversal",
+      "kind": "rule_event",
+      "category": "attack",
+      "severity": "high",
+      "attack_techniques_allowed": true,
+      "description": "Requête satisfaisant la condition d'attaque d'une règle de traversée de chemin (WT-R-0001, CVE-2021-41773)."
+    },
+    {
+      "type": "wt.http.unmatched",
+      "kind": "rule_event",
+      "category": "probe",
+      "severity": "low",
+      "attack_techniques_allowed": true,
+      "description": "Requête bien formée hors condition d'attaque (racine, ressource par défaut, sonde 404, repli)."
+    },
+    {
+      "type": "input.error",
+      "kind": "input_error",
+      "category": "error",
+      "severity": "low",
+      "codes": [
+        "malformed_request",
+        "unsupported_version",
+        "unsupported_transfer_coding",
+        "unsupported_method",
+        "ambiguous_framing",
+        "limit_exceeded",
+        "encoding_invalid"
+      ],
+      "description": "Requête malformée, tronquée, méthode HTTP inconnue ou non implémentée (ex. FOO -> 501 Not Implemented), version non gérée, en-tête ou ligne surdimensionné, codage non supporté, corps chunké refusé, encodage invalide, borne dépassée, cadrage ambigu (Content-Length + Transfer-Encoding)."
+    },
+    {
+      "type": "engine.error",
+      "kind": "engine_error",
+      "category": "error",
+      "severity": "medium",
+      "codes": [
+        "internal_error",
+        "sink_failure",
+        "spool_failure",
+        "invariant_violation",
+        "schema_violation"
+      ],
+      "description": "Erreur interne, sink ou spool en échec, invariant ou schéma violé."
+    }
+  ],
+  "reserved": [
+    {
+      "type": "wt.http.recon",
+      "status": "reserved",
+      "available_from": "wt.event/0.2",
+      "reason": "Réservé à 0.2 s'il devient nécessaire (ADR-0005 D12)."
+    },
+    {
+      "type": "wt.http.method_not_allowed",
+      "status": "reserved",
+      "available_from": "wt.event/0.2",
+      "reason": "Réservé à 0.2 s'il devient nécessaire (ADR-0005 D12)."
+    },
+    {
+      "type": "wt.http.resource",
+      "status": "reserved",
+      "available_from": "wt.event/0.2",
+      "reason": "Réservé à 0.2 s'il devient nécessaire (ADR-0005 D12)."
+    }
+  ]
+}

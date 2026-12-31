@@ -1,0 +1,32 @@
+[package]
+name = "wt-gate"
+description = "Gate WinnieTrap : validation deterministe des regles, mutation et frontieres de dependances (binaire wt)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "wt"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# ADR-0002 A-28 : dependance optionnelle activee seulement par cargo-mutants.
+mutants = ["dep:mutants"]
+
+[dependencies]
+wt-core = { path = "../wt-core" }
+wt-fingerprint = { path = "../wt-fingerprint" }
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+jsonschema.workspace = true
+httparse.workspace = true
+mutants = { workspace = true, optional = true }
+
+[dev-dependencies]

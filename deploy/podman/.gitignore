@@ -1,0 +1,5 @@
+# Sorties archivées des démonstrations Podman (journaux, NDJSON, rapport).
+# Ce répertoire est recréé par demo.ps1 / demo.sh et ne doit jamais être
+# versionné : les preuves de démonstration sont publiées comme artefacts de CI
+# ou annexées au rapport de gate, jamais commitées.
+out/
