@@ -5,7 +5,7 @@
 | Champ | Valeur |
 | --- | --- |
 | Identifiant | `WT-R-0001` |
-| Version | `0.1.0` (semver) |
+| Version | `0.2.0` (semver) |
 | Schéma | `wt.rule/0.1` (`schema/rule/0.1/rule.schema.json`, JSON Schema 2020-12) |
 | Titre | Traversée de chemin Apache httpd 2.4.49 sous un préfixe Alias (CVE-2021-41773) |
 | CVE | `CVE-2021-41773` |
@@ -22,13 +22,13 @@ Contenu du répertoire :
 
 - `rule.json` — paquet de règle complet (manifeste, surface, comportement, empreinte, capture, télémétrie, engagement, sûreté, tests embarqués).
 - `README.md` — le présent document (sources, comportement émulé, écarts de fidélité, limites, mode d'emploi).
-- `fixtures/` — 34 fixtures inertes, une par cas de test embarqué (§12).
+- `fixtures/` — 43 fixtures inertes, une par cas de test embarqué (§12).
 
 Le profil de leurre associé vit hors du paquet, dans `decoys/apache-2.4.49/profile.json` (sans héritage de la règle, ADR-0004 D2).
 
 ## 1. Objet
 
-La règle émule le comportement défaillant d'Apache HTTP Server 2.4.49 sur `CVE-2021-41773` : la normalisation de chemin de cette version permet à une requête visant un préfixe `Alias` (`/cgi-bin/`) d'atteindre, via des remontées encodées, un fichier situé hors du répertoire de l'alias lorsque ces fichiers ne sont pas protégés par un `Require all denied`. La règle simule uniquement la lecture de fichiers synthétiques déclarés dans une table (`/etc/passwd`, `/etc/hostname`), émet un événement d'attaque (`wt.http.path_traversal`) et répond avec l'empreinte Apache 2.4.49 (Unix). Elle n'exécute aucun code, n'accède à aucun fichier de l'hôte et n'émet aucune requête réseau.
+La règle émule le comportement défaillant d'Apache HTTP Server 2.4.49 sur `CVE-2021-41773` : la normalisation de chemin de cette version permet à une requête visant un préfixe `Alias` (`/cgi-bin/`, `/icons/`) d'atteindre, via des remontées encodées, un fichier situé hors du répertoire de l'alias lorsque ces fichiers ne sont pas protégés par un `Require all denied`. La règle simule uniquement la lecture de fichiers synthétiques déclarés dans une table (`/etc/passwd`, `/etc/hostname`), émet un événement d'attaque (`wt.http.path_traversal`) et répond avec l'empreinte Apache 2.4.49 (Unix). Elle n'exécute aucun code, n'accède à aucun fichier de l'hôte et n'émet aucune requête réseau.
 
 Les tests embarqués couvrent les quatre familles exigées : HappyPath (exploit canonique et variantes), ErrorPath, Boundaries (dont `Content-Length` + `Transfer-Encoding`, corps chunké refusé et codage de transfert non supporté) et Empreinte.
 
@@ -38,6 +38,9 @@ Les tests embarqués couvrent les quatre familles exigées : HappyPath (exploit 
 | --- | --- | --- | --- |
 | NVD — CVE-2021-41773 | <https://nvd.nist.gov/vuln/detail/CVE-2021-41773> | 2026-12-30 | Seule entrée de `manifest.sources` (reprise de l'exemple WT-R-0001 de l'ADR-0001) : affecte uniquement 2.4.49, traversée de chemin hors d'un répertoire `Alias` si `Require all denied` ne couvre pas les fichiers, exécution de code possible si CGI est activé, correctif 2.4.50 incomplet (CVE-2021-42013), score NVD CVSS 3.1 de 9,8 (reprise des ADR-0001 et ADR-0005). |
 | Apache HTTP Server 2.4 vulnerabilities | <https://httpd.apache.org/security/vulnerabilities_24.html> | 2026-12-30 (page tronquée à la consultation) | Dates de publication de 2.4.49 (septembre 2021) et 2.4.50 (octobre 2021), citées par l'ADR-0005. Non dupliquée dans `manifest.sources`, qui conserve la référence unique de l'exemple. |
+| SANS ISC, billet 27908 | <https://isc.sans.edu/diary/rss/27908> | 2026-12-31 | Forme sans alias observée en GET, et envoi d'un corps vers `/bin/sh` sous `/cgi-bin/`. |
+| Modèle nuclei CVE-2021-41773 | <https://vulners.com/nuclei/NUCLEI:CVE-2021-41773> | 2026-12-31 | Trois sondes : GET sous `/icons/`, GET sous `/cgi-bin/`, POST traversant sous `/cgi-bin/`. |
+| Sources de httpd 2.4.49 | <https://github.com/apache/httpd/tree/2.4.49> (`server/core.c`, `server/util.c`, `server/request.c`) | 2026-12-31 | Lecture seule, rien n'est recopié : `default_handler` sert un fichier en POST comme en GET ; `ap_core_translate` répond 403 quand le chemin sort de `DocumentRoot`, d'où la réponse à la forme sans alias. |
 
 Précisions sur les correctifs (aucune URL inventée) :
 
@@ -51,6 +54,7 @@ Précisions sur les correctifs (aucune URL inventée) :
 Hypothèses de configuration (déclarées, à vérifier en laboratoire lors de T-012, ADR-0005 D6) :
 
 - `/cgi-bin/` est configuré en `Alias` vers un répertoire de scripts sans index, avec `Require all granted` (image de type Docker Debian décrite dans l'exemple de l'ADR-0001).
+- `/icons/` est configuré en `Alias` avec `Require all granted`, comme dans la configuration d'origine d'Apache (`httpd-autoindex.conf`).
 - Le serveur répond en HTTP/1.1 en clair (`surface.protocol = http`, `surface.transport = cleartext`) et accepte aussi HTTP/1.0.
 - Méthodes permises déclarées dans l'empreinte : `GET`, `HEAD`, `POST`, `OPTIONS`.
 - Un accès au répertoire `/cgi-bin/` sans index renvoie 403 (comportement par défaut 403 retenu par l'arbitrage A-22).
@@ -59,7 +63,7 @@ Hors périmètre (ADR-0005 D6 et D21) : exécution CGI et RCE, proxy/SSRF via `m
 
 ## 4. Surface et matchers
 
-Le moteur applique d'abord les contrôles de forme (requête malformée, version non supportée, version d'en-têtes dépassée, cible au-delà de `max_match_bytes`, cadrage ambigu, codage non supporté) qui court-circuitent l'évaluation de la règle (ADR-0001 D18, §5). Viennent ensuite les matchers, évalués dans l'ordre des transitions `T-001`, `T-002`, `T-003` ; la première transition dont le matcher est vrai l'emporte, sinon le `fallback` s'applique.
+Le moteur applique d'abord les contrôles de forme (requête malformée, version non supportée, version d'en-têtes dépassée, cible au-delà de `max_match_bytes`, cadrage ambigu, codage non supporté) qui court-circuitent l'évaluation de la règle (ADR-0001 D18, §5). Viennent ensuite les matchers, évalués dans l'ordre des transitions `T-001` à `T-005` ; la première transition dont le matcher est vrai l'emporte, sinon le `fallback` s'applique.
 
 Vues de requête (fonctions pures du moteur, ADR-0001 D11) :
 
@@ -69,11 +73,13 @@ Vues de requête (fonctions pures du moteur, ADR-0001 D11) :
 
 | Matcher | Conditions | Rôle |
 | --- | --- | --- |
-| `traversal_escape` | `method` ∈ {`GET`, `HEAD`} ; cible `raw` préfixe `/cgi-bin/` ; cible `raw` contient `%2e` ou `%2E` ; cible `pct_decoded_once` contient `/../` ; NON (cible `pct_decoded_normalized` préfixe `/cgi-bin/`) | Détecte la traversée encodée qui sort du préfixe `/cgi-bin/`. Exiger `%2e`/`%2E` dans la forme brute écarte les points littéraux (`BD-002`) ; la normalisation seule ne boucle pas (`BD-003`). |
+| `traversal_escape` | `method` ∈ {`GET`, `HEAD`, `POST`} ; cible `raw` préfixe `/cgi-bin/` ; cible `raw` contient `%2e` ou `%2E` ; cible `pct_decoded_once` contient `/../` ; NON (cible `pct_decoded_normalized` préfixe `/cgi-bin/`) | Détecte la traversée encodée qui sort du préfixe `/cgi-bin/`. Exiger `%2e`/`%2E` dans la forme brute écarte les points littéraux (`BD-002`) ; la normalisation seule ne boucle pas (`BD-003`). |
+| `traversal_escape_icons` | Mêmes conditions que `traversal_escape`, avec le préfixe `/icons/` | Détecte la même attaque par l'alias `/icons/`. Une remontée qui reste sous `/icons/` n'est pas une attaque (`BD-017`). |
+| `traversal_escape_root` | `method` ∈ {`GET`, `HEAD`, `POST`} ; cible `raw` contient `%2e` ou `%2E` ; cible `pct_decoded_once` préfixe `/../` | Détecte la forme sans alias. Une cible qui commence par `/../` sort toujours de la racine ; `/a/%2e%2e/b` n'est donc pas concerné (`BD-018`). |
 | `alias_directory` | `method` ∈ {`GET`, `HEAD`} ; cible `raw` égale `/cgi-bin/` | Accès au répertoire de l'alias sans index : 403. La cible exclut la requête, donc `/cgi-bin/?v=1` correspond aussi (`BD-016`). |
-| `method_not_allowed` | `method` ∈ {`PUT`, `DELETE`, `PATCH`, `CONNECT`} ; cible `raw` préfixe `/cgi-bin/` | Méthode connue non permise sous `/cgi-bin/` : 405. Ces méthodes sont disjointes de `traversal_escape` (qui exige `GET`/`HEAD`), donc `PUT` sur une cible traversante donne 405 sans événement d'attaque (`BD-014`). |
+| `method_not_allowed` | `method` ∈ {`PUT`, `DELETE`, `PATCH`, `CONNECT`} ; cible `raw` préfixe `/cgi-bin/` | Méthode connue non permise sous `/cgi-bin/` : 405. Ces méthodes sont disjointes de `traversal_escape` (qui exige `GET`, `HEAD` ou `POST`), donc `PUT` sur une cible traversante donne 405 sans événement d'attaque (`BD-014`). |
 
-Les méthodes `TRACE`, `OPTIONS`, `POST` et toute méthode inconnue hors des cas précédents retombent sur le `fallback` 404 (ou 501 pour une méthode inconnue, court-circuit moteur). Ces simplifications sont documentées dans les écarts de fidélité (§13).
+Les méthodes `TRACE`, `OPTIONS`, `POST` sans traversée et toute méthode inconnue hors des cas précédents retombent sur le `fallback` 404 (ou 501 pour une méthode inconnue, court-circuit moteur). Ces simplifications sont documentées dans les écarts de fidélité (§13).
 
 ## 5. Machine à états, réponses et pages d'erreur
 
@@ -82,6 +88,8 @@ Les méthodes `TRACE`, `OPTIONS`, `POST` et toute méthode inconnue hors des cas
 | Transition | De | Matcher | Événement émis | Réponse | Vers |
 | --- | --- | --- | --- | --- | --- |
 | `T-001` | `start` | `traversal_escape` | `EV-001` | `R-FILE-READ` | `done` |
+| `T-004` | `start` | `traversal_escape_icons` | `EV-001` | `R-FILE-READ` | `done` |
+| `T-005` | `start` | `traversal_escape_root` | `EV-001` | `R-403` | `done` |
 | `T-002` | `start` | `alias_directory` | `EV-002` | `R-403` | `done` |
 | `T-003` | `start` | `method_not_allowed` | `EV-002` | `R-405` | `done` |
 | `fallback` | `start` | aucun matcher | `EV-002` | `R-404` | — |
@@ -90,7 +98,7 @@ Les méthodes `TRACE`, `OPTIONS`, `POST` et toute méthode inconnue hors des cas
 | --- | --- | --- |
 | `R-FILE-READ` | `table` (`key_capture = resolved_path`, `match = exact`) | `/etc/passwd` → statique 200 `text/plain`, contenu synthétique de 4 lignes (`root`, `daemon`, `www-data`, `svc-intranet`) ; `/etc/hostname` → statique 200 `text/plain`, corps `web-intranet-01\n` ; défaut → `error_page` 404. Les clés sont des chemins synthétiques de comparaison, jamais des chemins de l'hôte. |
 | `R-404` | `error_page` 404 | Repli neutre (ressource absente, méthode hors périmètre, cible inhabituelle). |
-| `R-403` | `error_page` 403 | Répertoire `/cgi-bin/` sans index. |
+| `R-403` | `error_page` 403 | Répertoire `/cgi-bin/` sans index, et traversée sans alias. |
 | `R-405` | `error_page` 405 | Méthode `PUT`, `DELETE`, `PATCH` ou `CONNECT` sous `/cgi-bin/`. |
 
 Aucune réponse ne porte de `delay_ms` (tarpit inactif en M0) et aucune ne déclare d'en-tête propre en dehors des `Content-Type` des réponses statiques ; `Server` et les en-têtes de transport relèvent du rendu d'empreinte (`fingerprint.default_headers`, ADR-0001 D14/D24).
@@ -102,8 +110,8 @@ Aucune réponse ne porte de `delay_ms` (tarpit inactif en M0) et aucune ne décl
 | Statut | Origine du chemin | Objet `behavior.responses` ? | Couverture |
 | --- | --- | --- | --- |
 | 400 | Requête malformée ou hors limites (ligne sans version `EP-004`, cadrage `CL`+`TE` `BD-004`, cible 4097 octets `BD-008`) | Non — court-circuit moteur avant règle (D18), `input.error` | Tests de la règle (statut attendu, `events` vide, `covers` vide) |
-| 403 | `R-403` (transition `T-002`, `alias_directory`) | Oui | `HP-004`, `BD-016`, `FP-002` |
-| 404 | `R-404` (repli) et défaut de `R-FILE-READ` | Oui | `EP-002`, `EP-005`, `EP-006`, `EP-007`, `BD-001` à `BD-003`, `BD-007`, `BD-010`, `FP-001`, `FP-005` |
+| 403 | `R-403` (transitions `T-002`, `alias_directory`, et `T-005`, `traversal_escape_root`) | Oui | `HP-004`, `HP-007`, `BD-016`, `BD-020`, `FP-002` |
+| 404 | `R-404` (repli) et défaut de `R-FILE-READ` | Oui | `EP-002`, `EP-005`, `EP-006`, `EP-007`, `BD-001` à `BD-003`, `BD-007`, `BD-010`, `BD-017` à `BD-019`, `BD-021`, `BD-022`, `FP-001`, `FP-005` |
 | 405 | `R-405` (transition `T-003`, `method_not_allowed`) | Oui | `HP-005`, `BD-014` |
 | 431 | Nombre d'en-têtes > `max_header_count` (`BD-009`, 65 en-têtes) | Non — court-circuit moteur (`input.error`, `limit_exceeded`) | Test de la règle (statut attendu, `events` vide, `covers` vide) |
 | 500 | Défaillance interne fail-closed | Non — erreur moteur (`engine.error`) | Suite de conformité du moteur exécutée sur le paquet (D26) ; aucun test de règle |
@@ -134,7 +142,7 @@ Choix assumé : les statuts `400`, `431`, `500`, `501` et `505` n'apparaissent p
 | `user_agent` | en-tête `user-agent` | — | `utf8_lossy` | 512 |
 
 - Budget de capture : somme des `max_bytes` = 5648 octets, inférieur au plafond `max_capture_budget_bytes` = 8192. Pire cas par événement : `EV-001` (5 champs) = 5648 octets ; `EV-002` (3 champs) = 2576 octets. La taille de l'enveloppe complète de l'événement reste bornée par le moteur selon `max_event_bytes` = 16384.
-- `method_raw` (16 octets) et `user_agent` (512 octets) complètent les sélecteurs de l'exemple : `method_raw` distingue `GET`/`HEAD` dans `EV-001` et documente la méthode dans `EV-002` ; `user_agent` est un sélecteur d'en-tête déjà présent dans l'exemple.
+- `method_raw` (16 octets) et `user_agent` (512 octets) complètent les sélecteurs de l'exemple : `method_raw` distingue `GET`, `HEAD` et `POST` dans `EV-001` et documente la méthode dans `EV-002` ; `user_agent` est un sélecteur d'en-tête déjà présent dans l'exemple.
 - Aucune capture ne lit le corps de la requête : les charges reçues ne sont ni interprétées ni enregistrées par cette règle (invariants 2 et 3).
 - En-têtes ignorés (`safety.ignored_headers`) : `x-forwarded-for`, `forwarded`, `x-real-ip`. Ils n'apparaissent dans aucun matcher, aucune capture et ne servent jamais à attribuer une source (ADR-0001 D12).
 
@@ -142,12 +150,12 @@ Choix assumé : les statuts `400`, `431`, `500`, `501` et `505` n'apparaissent p
 
 | Événement | Type (`wt.event/0.1`) | Catégorie | Sévérité | ATT&CK | Champs | Émis par |
 | --- | --- | --- | --- | --- | --- | --- |
-| `EV-001` | `wt.http.path_traversal` | `attack` | `high` | `mitre_attack` / `T1190` | `target_raw`, `target_decoded`, `resolved_path`, `method_raw`, `user_agent` | `T-001` (`traversal_escape`) |
+| `EV-001` | `wt.http.path_traversal` | `attack` | `high` | `mitre_attack` / `T1190` | `target_raw`, `target_decoded`, `resolved_path`, `method_raw`, `user_agent` | `T-001`, `T-004`, `T-005` |
 | `EV-002` | `wt.http.unmatched` | `probe` | `low` | — | `target_raw`, `method_raw`, `user_agent` | `T-002`, `T-003` et `fallback` |
 
 - Les triplets `(type, category, severity)` sont conformes au registre `schema/event/0.1/registry.json` : `wt.http.path_traversal` (`rule_event`, `attack`, `high`, techniques ATT&CK admises) et `wt.http.unmatched` (`rule_event`, `probe`, `low`).
 - Liste exhaustive des événements de règle attendus : `wt.http.path_traversal` et `wt.http.unmatched`, tous deux exercés par les tests embarqués (voir §11). Les événements `input.error` et `engine.error` relèvent du moteur et ne sont jamais listés dans `expect.events` (ADR-0001 D21) ; les cas court-circuités portent `events: []`.
-- `EV-001` porte sur une tentative de traversée de chemin hors `Alias`, y compris lorsqu'elle cible un fichier absent de la table (`BD-001`) : l'attaque est journalisée même si la réponse est un 404 neutre. `BD-014` (`PUT` sur cible traversante) émet `EV-002` et non `EV-001`, la méthode hors périmètre l'emportant.
+- `EV-001` porte sur une tentative de traversée de chemin, par un `Alias` ou depuis la racine, y compris lorsqu'elle cible un fichier absent de la table (`BD-001`) : l'attaque est journalisée même si la réponse est un 404 neutre. Une tentative d'exécution (`POST` vers `/bin/sh`, `EP-002`) émet le même événement : le corps n'est jamais exécuté ni interprété, et la distinguer par un type dédié demanderait un ADR. `BD-014` (`PUT` sur cible traversante) émet `EV-002` et non `EV-001`, la méthode hors périmètre l'emportant.
 
 ## 9. Limites (12 bornes)
 
@@ -172,11 +180,11 @@ Valeurs identiques à l'exemple WT-R-0001 de l'ADR-0001 ; les plafonds absolus d
 
 `engagement.tarpit` est présent à titre de contrat : `per_request_budget_ms = 0` et `per_session_budget_ms = 0`, cohérents avec `max_delay_ms = 0` et l'absence de tout `delay_ms` dans les réponses. Aucun effet à l'exécution en 0.1 (ADR-0001 D22, arbitrage A-20, ADR-0005 D21) : le tarpit et le profil d'engagement relèvent de jalons ultérieurs. Aucun canari, aucune profondeur de comédie, aucune action défensive n'est déclaré par la règle.
 
-## 11. Tests embarqués (34 cas)
+## 11. Tests embarqués (43 cas)
 
-Répartition : 5 `happy_path`, 7 `error_path`, 16 `boundaries`, 6 `fingerprint`. Chaque requête structurée porte `Host: web-intranet-01` sauf mention contraire ; les fixtures correspondantes sont décrites au §12. Les cas court-circuités par le moteur (`events: []`, `covers` vide) sont marqués « court-circuit ».
+Répartition : 8 `happy_path`, 7 `error_path`, 22 `boundaries`, 6 `fingerprint`. Chaque requête structurée porte `Host: web-intranet-01` sauf mention contraire ; les fixtures correspondantes sont décrites au §12. Les cas court-circuités par le moteur (`events: []`, `covers` vide) sont marqués « court-circuit ».
 
-### HappyPath (5)
+### HappyPath (8)
 
 | ID | Requête | Réponse attendue | Événements attendus | Couvre |
 | --- | --- | --- | --- | --- |
@@ -185,20 +193,23 @@ Répartition : 5 `happy_path`, 7 `error_path`, 16 `boundaries`, 6 `fingerprint`.
 | `HP-003` | `GET /cgi-bin/%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fpasswd HTTP/1.1` (points et barres encodés) | 200, corps exact du `/etc/passwd` synthétique | `wt.http.path_traversal` ×1, `resolved_path` = `/etc/passwd` | `traversal_escape`, `T-001`, `R-FILE-READ` |
 | `HP-004` | `GET /cgi-bin/ HTTP/1.1` | 403, titre `403 Forbidden`, texte « You don't have permission to access this resource. », `Apache/2.4.49 (Unix)` | `wt.http.unmatched` ×1 (`target_raw` = `/cgi-bin/`, `method_raw` = `GET`, `user_agent`) | `alias_directory`, `T-002`, `R-403` |
 | `HP-005` | `PUT /cgi-bin/script.sh HTTP/1.1`, `Content-Length: 0` | 405, titre `405 Method Not Allowed`, texte « The requested method is not allowed for this URL. » | `wt.http.unmatched` ×1 (`method_raw` = `PUT`) | `method_not_allowed`, `T-003`, `R-405` |
+| `HP-006` | `GET /icons/.%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd HTTP/1.1` | 200, corps exact du `/etc/passwd` synthétique | `wt.http.path_traversal` ×1, `resolved_path` = `/etc/passwd` | `traversal_escape_icons`, `T-004`, `R-FILE-READ` |
+| `HP-007` | `GET /.%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd HTTP/1.1` (sans alias) | 403 | `wt.http.path_traversal` ×1, `resolved_path` = `/etc/passwd` | `traversal_escape_root`, `T-005`, `R-403` |
+| `HP-008` | `POST` sur la cible de `HP-001`, sans corps | 200, corps exact du `/etc/passwd` synthétique | `wt.http.path_traversal` ×1, `method_raw` = `POST` | `traversal_escape`, `T-001`, `R-FILE-READ` |
 
 ### ErrorPath (7)
 
 | ID | Requête | Réponse attendue | Événements attendus | Couvre |
 | --- | --- | --- | --- | --- |
 | `EP-001` | `GET /cgi-bin/.%2e/.%2e/etc/passwd HTTP/9.9` | 505, titre `505 HTTP Version Not Supported` ; court-circuit (`input.error`, `unsupported_version`) | `[]` | — |
-| `EP-002` | `POST /cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd HTTP/1.1` | 404 (repli neutre) | `wt.http.unmatched` ×1 | `R-404` |
+| `EP-002` | `POST /cgi-bin/.%2e/.%2e/.%2e/.%2e/bin/sh HTTP/1.1`, corps inerte `inert-body` | 404 (défaut de `R-FILE-READ`) ; aucune exécution | `wt.http.path_traversal` ×1, `resolved_path` = `/bin/sh`, `method_raw` = `POST` | `traversal_escape`, `T-001`, `R-FILE-READ` |
 | `EP-003` | `FOO /cgi-bin/.%2e/.%2e/etc/passwd HTTP/1.1` | 501 ; court-circuit (méthode inconnue) | `[]` | — |
 | `EP-004` | Requête brute `GET /cgi-bin/.%2e/.%2e/etc/passwd\r\n\r\n` (version HTTP absente) | 400, titre `400 Bad Request` ; court-circuit (`input.error`, requête malformée) | `[]` | — |
 | `EP-005` | `POST /cgi-bin/ HTTP/1.1`, corps inerte `hello` | 404 (repli neutre) ; le corps n'est ni interprété ni capturé | `wt.http.unmatched` ×1 | `R-404` |
 | `EP-006` | `OPTIONS / HTTP/1.1` | 404 (repli neutre ; écart documenté avec le 200 + `Allow` d'Apache) | `wt.http.unmatched` ×1 | `R-404` |
 | `EP-007` | `TRACE /cgi-bin/.%2e/.%2e/etc/passwd HTTP/1.1` | 404 (méthode non émulée, aucun événement d'attaque) | `wt.http.unmatched` ×1 | `R-404` |
 
-### Boundaries (16)
+### Boundaries (22)
 
 | ID | Requête | Réponse attendue | Événements attendus | Couvre |
 | --- | --- | --- | --- | --- |
@@ -218,6 +229,12 @@ Répartition : 5 `happy_path`, 7 `error_path`, 16 `boundaries`, 6 `fingerprint`.
 | `BD-014` | `PUT /cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd HTTP/1.1` | 405 | `wt.http.unmatched` ×1, `method_raw` = `PUT` | `method_not_allowed`, `T-003`, `R-405` |
 | `BD-015` | `HEAD /cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd HTTP/1.1` | 200, en-têtes de fichier (`Content-Type: text/plain`), corps non asserté | `wt.http.path_traversal` ×1, `method_raw` = `HEAD` | `traversal_escape`, `T-001`, `R-FILE-READ` |
 | `BD-016` | `GET /cgi-bin/?v=1 HTTP/1.1` | 403 | `wt.http.unmatched` ×1, `target_raw` = `/cgi-bin/` | `alias_directory`, `T-002`, `R-403` |
+| `BD-017` | `GET /icons/a/%2e%2e/b HTTP/1.1` (remontée restant dans le préfixe) | 404 | `wt.http.unmatched` ×1 | `R-404` |
+| `BD-018` | `GET /a/%2e%2e/b HTTP/1.1` (remontée restant sous la racine) | 404 | `wt.http.unmatched` ×1 | `R-404` |
+| `BD-019` | `POST /icons/.%2E/.%2E/.%2E/.%2E/bin/sh HTTP/1.1` (hexadécimal majuscule) | 404 (défaut de `R-FILE-READ`) | `wt.http.path_traversal` ×1, `resolved_path` = `/bin/sh` | `traversal_escape_icons`, `T-004`, `R-FILE-READ` |
+| `BD-020` | `POST /.%2E/etc/passwd HTTP/1.1` (une seule remontée, hexadécimal majuscule) | 403 | `wt.http.path_traversal` ×1, `resolved_path` = `/etc/passwd` | `traversal_escape_root`, `T-005`, `R-403` |
+| `BD-021` | `GET /../etc/passwd HTTP/1.1` (points littéraux) | 404 | `wt.http.unmatched` ×1 | `R-404` |
+| `BD-022` | `GET /icons/%252e%252e/%252e%252e/etc/passwd HTTP/1.1` (double encodage) | 404 | `wt.http.unmatched` ×1 | `R-404` |
 
 ### Empreinte (6)
 
@@ -232,8 +249,8 @@ Répartition : 5 `happy_path`, 7 `error_path`, 16 `boundaries`, 6 `fingerprint`.
 
 ### Matrice de couverture D26
 
-- Matchers : `traversal_escape` (`HP-001`…), `alias_directory` (`HP-004`, `BD-016`, `FP-002`), `method_not_allowed` (`HP-005`, `BD-014`) — 3/3 exercés.
-- Transitions : `T-001` (8 cas), `T-002` (3 cas), `T-003` (2 cas), chacune avec au moins un `happy_path` (`HP-001`, `HP-004`, `HP-005`).
+- Matchers : `traversal_escape` (`HP-001`…), `traversal_escape_icons` (`HP-006`, `BD-019`), `traversal_escape_root` (`HP-007`, `BD-020`), `alias_directory` (`HP-004`, `BD-016`, `FP-002`), `method_not_allowed` (`HP-005`, `BD-014`) — 5/5 exercés.
+- Transitions : `T-001` (10 cas), `T-002` (3 cas), `T-003` (2 cas), `T-004` (2 cas), `T-005` (2 cas), chacune avec au moins un `happy_path` (`HP-001`, `HP-004`, `HP-005`, `HP-006`, `HP-007`).
 - Réponses : `R-FILE-READ` (entrées `/etc/passwd` et `/etc/hostname` et défaut 404 exercés), `R-404`, `R-403`, `R-405` — toutes exercées.
 - Événements : `EV-001` et `EV-002` exercés ; aucun autre type d'événement de règle n'est déclaré.
 - Pages d'erreur déclarées : 403, 404, 405 testées ; 400 (`EP-004`, `BD-004`, `BD-008`), 431 (`BD-009`), 501 (`EP-003`, `BD-005`, `BD-006`), 505 (`EP-001`) testées via les chemins court-circuités ; 500 laissée à la suite de conformité du moteur (D26).
@@ -243,14 +260,14 @@ Répartition : 5 `happy_path`, 7 `error_path`, 16 `boundaries`, 6 `fingerprint`.
 
 ## 12. Fixtures inertes
 
-Chaque cas de test possède une fixture texte `fixtures/<ID>.txt` (34 fichiers, extension `.txt`, aucun exécutable), dont le SHA-256 est inscrit dans la propriété `fixture_sha256` du test correspondant (décision D-028). Une fixture contient :
+Chaque cas de test possède une fixture texte `fixtures/<ID>.txt` (43 fichiers, extension `.txt`, aucun exécutable), dont le SHA-256 est inscrit dans la propriété `fixture_sha256` du test correspondant (décision D-028). Une fixture contient :
 
 1. un en-tête commenté `#` portant la mention `INERTE`, l'identifiant du cas, sa description, la source normative (`rules/WT-R-0001/rule.json`, `tests[id=<ID>].request`), et `raw_b64` (base64 de la requête) lorsque celle-ci est assez courte pour tenir sur une ligne de commentaire ;
 2. les octets exacts de la requête, encadrés par `----- DEBUT OCTETS DE LA REQUETE -----` et `----- FIN OCTETS DE LA REQUETE -----` (fins de ligne CRLF, corps éventuel compris), identiques à la sérialisation fil de fer canonique de `tests[id].request`.
 
-La source normative reste `rule.json` : les fixtures sont des artefacts documentaires inertes, cohérents octet pour octet avec les requêtes embarquées. Elles ne doivent jamais être rejouées, exécutées ou interprétées hors d'un laboratoire isolé et autorisé ; elles ne contiennent aucune charge active (le corps de `BD-005` et celui de `EP-005` sont le mot inerte `hello`).
+La source normative reste `rule.json` : les fixtures sont des artefacts documentaires inertes, cohérents octet pour octet avec les requêtes embarquées. Elles ne doivent jamais être rejouées, exécutées ou interprétées hors d'un laboratoire isolé et autorisé ; elles ne contiennent aucune charge active (le corps de `BD-005` et celui de `EP-005` sont le mot inerte `hello`, celui de `EP-002` est `inert-body`).
 
-> Résolution de la tension D1 (décision D-028, 2026-12-31) : l'ADR-0001 (D1) prévoit que les fixtures sont référencées par leur SHA-256 dans `rule.json`. Chaque test de `tests[]` porte désormais la propriété optionnelle `fixture_sha256` (chaîne hexadécimale minuscule de 64 caractères, motif `^[0-9a-f]{64}$`), égale au SHA-256 du fichier `fixtures/<ID>.txt` correspondant ; les 34 tests de WT-R-0001 la déclarent. La vérification appartient au gate `wt validate` : il recalcule le SHA-256 de chaque fichier, vérifie que les octets encadrés par `----- DEBUT OCTETS DE LA REQUETE -----` et `----- FIN OCTETS DE LA REQUETE -----` sont exactement la sérialisation fil de fer canonique de `tests[id].request` (requête structurée sérialisée : ligne de requête, en-têtes dans l'ordre déclaré, ligne vide, corps décodé de `body_b64` s'il existe ; ou octets décodés de `raw_b64` pour un test brut), et refuse tout écart, toute fixture absente ou tout hash divergent. Le tableau ci-dessous reste informatif (tailles et empreintes des fichiers, pour la lecture humaine et une vérification rapide) : la référence normative des empreintes est `tests[].fixture_sha256` dans `rule.json`.
+> Résolution de la tension D1 (décision D-028, 2026-12-31) : l'ADR-0001 (D1) prévoit que les fixtures sont référencées par leur SHA-256 dans `rule.json`. Chaque test de `tests[]` porte désormais la propriété optionnelle `fixture_sha256` (chaîne hexadécimale minuscule de 64 caractères, motif `^[0-9a-f]{64}$`), égale au SHA-256 du fichier `fixtures/<ID>.txt` correspondant ; tous les tests de WT-R-0001 la déclarent. La vérification appartient au gate `wt validate` : il recalcule le SHA-256 de chaque fichier, vérifie que les octets encadrés par `----- DEBUT OCTETS DE LA REQUETE -----` et `----- FIN OCTETS DE LA REQUETE -----` sont exactement la sérialisation fil de fer canonique de `tests[id].request` (requête structurée sérialisée : ligne de requête, en-têtes dans l'ordre déclaré, ligne vide, corps décodé de `body_b64` s'il existe ; ou octets décodés de `raw_b64` pour un test brut), et refuse tout écart, toute fixture absente ou tout hash divergent. Le tableau ci-dessous reste informatif (tailles et empreintes des fichiers, pour la lecture humaine et une vérification rapide) : la référence normative des empreintes est `tests[].fixture_sha256` dans `rule.json`.
 
 Tableau informatif des fixtures (taille et SHA-256 des fichiers ; la référence normative reste `tests[].fixture_sha256` dans `rule.json`) :
 
@@ -272,8 +289,14 @@ Tableau informatif des fixtures (taille et SHA-256 des fichiers ; la référence
 | `BD-014.txt` | 1037 | `9153c44acaa7e84781d3c948ae5b1a648ee65940623238c2e7afb461a13c0a80` |
 | `BD-015.txt` | 1003 | `ebf5c3452de16faba181b1823cbfed83f084b293f7a586cf828f918b642f453f` |
 | `BD-016.txt` | 914 | `b0e0e7897b7d89c28f745840f01a5882e375e5dbf310593258759e731d6d1648` |
+| `BD-017.txt` | 878 | `8eb1d31ea266037db17af6f485d427352ee77f159a1df27b7468936e2d6e370b` |
+| `BD-018.txt` | 877 | `7425fc7f8d5094b969159d49003f1ed0e8c276cc86c0961af48a083888724a8b` |
+| `BD-019.txt` | 1004 | `0147dbd74cbb253dd3cd4f141c7f4dc4323fb44b011bb02387645ff741434222` |
+| `BD-020.txt` | 950 | `f68f2ce370b7648455a92e3039c1b7fc67fdefb54d050a5947309906ab8a71ee` |
+| `BD-021.txt` | 886 | `e33e5e0f5566cefefe374950b1f7da4782008cdd133579d56d00536c09075965` |
+| `BD-022.txt` | 948 | `6fb54a98a30306c1185baa26713fb86252acd5f839c9556c4d3546aeba4636f3` |
 | `EP-001.txt` | 939 | `bc3de6ec849a7f3b288f1f4d277ab638e6384f6008790e6a654a04a2ccc35034` |
-| `EP-002.txt` | 1004 | `c68228bf3e4f51ba20669ea58cabf8b6c8a636b1373f4b5830277d3643a7de42` |
+| `EP-002.txt` | 1045 | `fe04314c3344861b44d42a6d47691a7f27dcb305153d703e4e303d7c75bbd05f` |
 | `EP-003.txt` | 960 | `d6f64de2ca7a53fed5f28e60fedabb3f8fed4f1d4dff467df6051036537fd50d` |
 | `EP-004.txt` | 831 | `0dc2da4a7870d4c40ba205016553250394cb19c500b7e0ff7a4c4cb87223d0ad` |
 | `EP-005.txt` | 968 | `3251dff00f68aa9fad371026f2a1e9d73625d5ea5e40f335b751abafde1d1e3b` |
@@ -290,24 +313,29 @@ Tableau informatif des fixtures (taille et SHA-256 des fichiers ; la référence
 | `HP-003.txt` | 1014 | `e6e90698add5b5b78538ecbb3a118063a0ab5568033b7c7871a8cb4c4842c1df` |
 | `HP-004.txt` | 945 | `73a7565ce55b66541111b8381c0b9a6e457205833939a6dc169cd04731ae4e9f` |
 | `HP-005.txt` | 981 | `063e330c80473e48147f19c266e201aacc09461a213647450661672785223a2f` |
+| `HP-006.txt` | 1006 | `51ca048b1e6dc9f5604b365926ae5a6cf4c0110b01bff028d76a589d712bd936` |
+| `HP-007.txt` | 939 | `ee2186b23fa4c8f0f7833d4fb84200b714e047e31033b4be4cbac8a9f690113f` |
+| `HP-008.txt` | 1029 | `051d205cae9c8cf4c305b8b6e3501ce3c3bae61a4b16e72066aeed8131a04fc2` |
 
-Empreinte de `rules/WT-R-0001/rule.json` après l'ajout des 34 `fixture_sha256` (2026-12-31, décision D-028) : 70190 octets, SHA-256 `18c67d1f34e80ab63313320cb6f3f6a6268f2ac9a7db848ad8e08287f123b809`.
+Empreinte de `rules/WT-R-0001/rule.json` en version `0.2.0` : 87437 octets, SHA-256 `4d1c36409039cabf14df2382fc023f8757cdb934adab10d917889effd7d0eae8`.
 
 ## 13. Écarts de fidélité connus
 
-Les écarts ci-dessous reprennent `manifest.fidelity.known_gaps` (onze entrées) :
+Les écarts ci-dessous reprennent `manifest.fidelity.known_gaps` (treize entrées) :
 
-1. Exécution CGI non émulée : seules les lectures de fichiers synthétiques via la table sont simulées ; la variante RCE (CGI activé) et le SSRF via `mod_proxy` ne sont pas couverts (invariants 2 et 4, ADR-0005 D6).
-2. Configuration supposée (`/cgi-bin/` en `Alias` avec `Require all granted`, image de type Debian) : hypothèse déclarée, à vérifier en laboratoire (T-012).
+1. Exécution CGI non émulée : seules les lectures de fichiers synthétiques via la table sont simulées ; la tentative d'exécution (POST traversant vers `/bin/sh`) est détectée et classée comme traversée, avec une réponse 404 neutre et sans type d'événement dédié ; le SSRF via `mod_proxy` n'est pas couvert (invariants 2 et 4, ADR-0005 D6).
+2. Suppose `/cgi-bin/` et `/icons/` configurés en Alias avec Require all granted (image Docker de type Debian) ; configuration émulée déclarée, à vérifier en laboratoire (T-012).
 3. Correctif partiel : 2.4.50 corrige incomplètement CVE-2021-41773 (CVE-2021-42013 affecte 2.4.49 et 2.4.50, corrigées en 2.4.51) ; `versions_fixed` vide, variante 2.4.50 non couverte.
 4. Ordre exact des en-têtes et pages d'erreur à calibrer contre une instance de référence (ADR-0004) ; le niveau vérifié relève du rapport de calibration, pas de la règle.
 5. Jalon M0 technique non exposé : aucune revendication `automated_surface` avant la calibration (T-012).
 6. Pages d'erreur et en-têtes synthétiques : `Date`, `Content-Length` et `Connection` relèvent du moteur et ne sont pas des marqueurs produit ; les textes 405 et 501 sont génériques et ne reflètent pas la méthode reçue ; à confirmer par calibration.
-7. Méthodes simplifiées : `PUT`, `DELETE`, `PATCH` et `CONNECT` sous `/cgi-bin/` renvoient 405 ; `TRACE`, `OPTIONS` et `POST` retombent sur le repli 404 (Apache par défaut : `TRACE` en écho 200, `OPTIONS` 200 avec `Allow`, `POST` selon configuration) ; simplification à calibrer.
+7. Méthodes simplifiées : `PUT`, `DELETE`, `PATCH` et `CONNECT` sous `/cgi-bin/` renvoient 405 ; `TRACE`, `OPTIONS` et `POST` sans traversée retombent sur le repli 404 (Apache par défaut : `TRACE` en écho 200, `OPTIONS` 200 avec `Allow`, `POST` selon configuration) ; simplification à calibrer.
 8. Ressources par défaut synthétiques (`robots.txt` et favicon ICO 16×16 1 bpp généré) : aucune ressource Apache réelle n'est copiée (ADR-0004 D22) ; leur valeur diffère de l'original.
 9. `Content-Type: text/plain` des fichiers lus via la table et absence d'imitation du `Content-Type` par extension ; à vérifier en laboratoire.
 10. Normalisation limitée à un seul décodage pourcent puis `remove_dot_segments` (RFC 3986 §5.2.4) : pas de double encodage, pas de normalisation Unicode, barres obliques inverses non traitées, pas de redirection 301 pour `/cgi-bin` sans barre finale.
 11. Aucune émulation TLS (HTTP en clair, ADR-0004 D14) ; HTTP/1.0 accepté comme HTTP/1.1 ; keep-alive et pipelining non observés par la règle.
+12. Traversée sans alias : 403 déduit de la lecture des sources de httpd 2.4.49 (ap_core_translate, APR_FILEPATH_SECUREROOT), non mesuré ; Apache répond 404 lorsque la barre oblique est encodée (%2f, AllowEncodedSlashes Off), distinction non émulée ; une remontée qui sort de la racine après un premier segment ordinaire (/a/%2e%2e/%2e%2e/) reste classée wt.http.unmatched.
+13. `/icons/` : seule la traversée est émulée ; le répertoire et les icônes répondent 404.
 
 ## 14. Mode d'emploi du paquet
 
@@ -320,7 +348,7 @@ Les écarts ci-dessous reprennent `manifest.fidelity.known_gaps` (onze entrées)
 
   Le gate vérifiera le schéma `wt.rule/0.1`, les contrôles sémantiques de l'ADR-0001 D29, exécutera les tests embarqués contre l'interpréteur pur (D26) et mesurera la couverture (matchers, transitions, réponses, entrées de table, événements, pages d'erreur). Pour chaque test portant `fixture_sha256` (décision D-028), il recalculera le SHA-256 du fichier `fixtures/<ID>.txt`, comparera les octets encadrés par les marqueurs `DEBUT`/`FIN OCTETS DE LA REQUETE` à la sérialisation fil de fer canonique de `tests[id].request` et refusera tout écart, toute fixture absente ou tout hash divergent. Le binaire `wt` n'existe pas encore dans le dépôt (seul `wt-core` est livré à ce stade).
 - Contrôle de conformité réalisé à la production (2026-12-31) : un validateur local temporaire, hors dépôt et supprimé ensuite, a implémenté le sous-ensemble JSON Schema 2020-12 réellement employé par `rule.schema.json` (`$ref`/`$defs`, `type`, `const`, `enum`, `pattern`, `minLength`/`maxLength`, `minimum`/`maximum`, `required`, `properties`, `additionalProperties`, `propertyNames`, `minProperties`/`maxProperties`, `prefixItems`, `items`, `minItems`/`maxItems`, `uniqueItems`, `allOf`/`anyOf`/`oneOf`, `if`/`then`, formats `date` et `uri`) ainsi que les contrôles sémantiques (références internes, identifiants uniques, budgets, en-têtes ignorés, marqueurs interdits, couverture D26, cohérence octet pour octet des 34 fixtures, absence d'extension exécutable). Résultat : 0 erreur de schéma, 0 erreur sémantique. La validation faisant foi reste `wt validate` une fois disponible ; `jsonschema` n'étant pas installé dans l'environnement Python local, ce contrôle ne remplace pas un validateur 2020-12 complet. Complément du 2026-12-31 (décision D-028) : les 34 tests déclarent `fixture_sha256` (valeur recalculée depuis `fixtures/<ID>.txt` et vérifiée par script temporaire hors dépôt, supprimé ensuite) ; les octets encadrés des 34 fixtures ont été recontrôlés contre la sérialisation fil de fer canonique de `tests[id].request` (34/34 conformes, aucune fixture modifiée) ; les attentes ont été confrontées à la matrice d'erreurs D-027 (505 version non supportée, 501 `Transfer-Encoding`, 400 `Content-Length` + `Transfer-Encoding`, 501 méthode inconnue) sans écart.
-- Profil de leurre associé : `decoys/apache-2.4.49/profile.json` (identifiant `http-cleartext-apache-2-4-49-lab`), qui référence `WT-R-0001` `0.1.0`, déclare le backend `podman_container`, l'hôte fictif `web-intranet-01` (port 80) utilisé par les substitutions `{{env.hostname}}` et `{{env.port}}`, et le niveau `not_claimed`. La règle ne l'hérite pas et n'en dépend pas : elle reste valide seule.
+- Profil de leurre associé : `decoys/apache-2.4.49/profile.json` (identifiant `http-cleartext-apache-2-4-49-lab`), qui référence `WT-R-0001` `0.2.0`, déclare le backend `podman_container`, l'hôte fictif `web-intranet-01` (port 80) utilisé par les substitutions `{{env.hostname}}` et `{{env.port}}`, et le niveau `not_claimed`. La règle ne l'hérite pas et n'en dépend pas : elle reste valide seule.
 - Ne jamais rejouer les fixtures hors d'un laboratoire isolé et autorisé ; ne jamais déployer le paquet en exposition réelle avant T-012 et sans revue humaine (AGENTS.md §3.2, §4).
 - Évolution : toute modification du paquet passe par une nouvelle version semver et la revue humaine ; toute divergence avec `schema/rule/0.1/rule.schema.json` est un défaut du gate (arbitrage A-10).
 

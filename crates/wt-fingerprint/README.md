@@ -78,7 +78,7 @@ chaque entrée contient `allowed_methods`, `default_headers`, `default_resources
 `version_strings`.
 
 Golden : `tests/golden/apache_resolved_profile.json` (6710 octets) et son digest
-`abb8c63054f61f871a33712698381b57edd5c27f19925c3486283002151a48e3` pour
+`5593b8335c82bce8a5d719ca527aa53eae3c10b5bee84298733cc90a752f01e1` pour
 `decoys/apache-2.4.49/profile.json` + `rules/WT-R-0001/rule.json`.
 
 ## Rendu HTTP/1.x : règles d'assemblage
