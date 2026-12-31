@@ -270,4 +270,5 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 ## 9. Mise à jour de ce document
 
 - Toute décision qui contredit ou précise ce fichier fait d'abord l'objet d'un ADR accepté par le propriétaire, puis met `AGENTS.md` à jour dans la même PR.
+- Un ADR ne s'écrit que pour le jalon en cours ou le suivant, ou pour un prérequis d'exposition ; il vise deux pages ([docs/adr/README.md](docs/adr/README.md)).
 - `AGENT.md` et `CLAUDE.md` ne contiennent aucune règle propre : ce sont des pointeurs vers ce fichier.
