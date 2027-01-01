@@ -653,17 +653,131 @@ fn gate_mutation_invalid_inputs_fail_with_nonzero_and_diagnostics() {
 }
 
 #[test]
+fn corpus_replay_cli_reports_rates_and_enforces_explicit_waiver() {
+    let root = repo_root();
+    let corpus = "corpus/CVE-2021-41773";
+    let rule = "rules/WT-R-0001";
+    let allowed = "attack-custom-alias-get-passwd";
+
+    let accepted = run_wt(
+        &root,
+        &[
+            "corpus",
+            "replay",
+            corpus,
+            "--rule",
+            rule,
+            "--allow-missed",
+            allowed,
+        ],
+    );
+    assert!(accepted.status.success(), "{}", stderr_text(&accepted));
+    assert!(accepted.stderr.is_empty());
+    let report = parse_json(&accepted);
+    assert_eq!(report["command"], "corpus replay");
+    assert_eq!(report["ok"], true);
+    assert_eq!(report["entries_total"], 15);
+    assert_eq!(report["attacks"], 8);
+    assert_eq!(report["attacks_detected"], 7);
+    assert_eq!(report["attacks_missed"], 1);
+    assert_eq!(report["detection_rate_basis_points"], 8_750);
+    assert_eq!(report["detection_rate"], "87.50%");
+    assert_eq!(report["benign"], 7);
+    assert_eq!(report["false_positives"], 0);
+    assert_eq!(report["false_positive_rate"], "0.00%");
+    assert_eq!(report["unwaived_missed"], 0);
+    assert_eq!(report["missed_variants"][0]["id"], allowed);
+    assert_eq!(report["missed_variants"][0]["waived"], true);
+    assert_eq!(report["allowed_misses"], json!([allowed]));
+    assert_eq!(report["diagnostics"], json!([]));
+
+    let repeated = run_wt(
+        &root,
+        &[
+            "corpus",
+            "replay",
+            "--rule",
+            rule,
+            "--allow-missed",
+            allowed,
+            corpus,
+        ],
+    );
+    assert!(repeated.status.success(), "{}", stderr_text(&repeated));
+    assert_eq!(accepted.stdout, repeated.stdout);
+
+    let refused = run_wt(&root, &["corpus", "replay", corpus, "--rule", rule]);
+    assert_eq!(refused.status.code(), Some(1));
+    let report = parse_json(&refused);
+    assert_eq!(report["ok"], false);
+    assert_eq!(report["unwaived_missed"], 1);
+    assert_eq!(report["missed_variants"][0]["id"], allowed);
+    assert_eq!(report["missed_variants"][0]["waived"], false);
+}
+
+#[test]
+fn corpus_replay_cli_error_path_emits_json_and_stderr_diagnostics() {
+    let root = repo_root();
+    let output = run_wt(
+        &root,
+        &[
+            "corpus",
+            "replay",
+            "corpus/CVE-2021-41773",
+            "--rule",
+            "rules/WT-R-0001",
+            "--allow-missed",
+            "entry-absente",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    let report = parse_json(&output);
+    assert_eq!(report["ok"], false);
+    assert!(
+        report["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|diagnostic| diagnostic["code"] == "E_CORPUS_ALLOW_UNKNOWN")
+    );
+    assert!(stderr_text(&output).contains("E_CORPUS_ALLOW_UNKNOWN"));
+
+    let missing = run_wt(
+        &root,
+        &[
+            "corpus",
+            "replay",
+            "corpus/CVE-absent",
+            "--rule",
+            "rules/WT-R-0001",
+        ],
+    );
+    assert_eq!(missing.status.code(), Some(1));
+    let report = parse_json(&missing);
+    assert_eq!(report["ok"], false);
+    assert_eq!(report["diagnostics"][0]["code"], "E_IO");
+    assert!(stderr_text(&missing).contains("E_IO"));
+}
+
+#[test]
 fn cli_help_and_usage_errors_are_consistent() {
     let root = repo_root();
     let help = run_wt(&root, &["--help"]);
     assert!(help.status.success());
     let help_text = String::from_utf8_lossy(&help.stdout);
     assert!(help_text.contains("validate"));
+    assert!(help_text.contains("corpus"));
     assert!(help_text.contains("gate"));
 
     let validate_help = run_wt(&root, &["validate", "--help"]);
     assert!(validate_help.status.success());
     assert!(String::from_utf8_lossy(&validate_help.stdout).contains("--schema"));
+
+    let corpus_help = run_wt(&root, &["corpus", "replay", "--help"]);
+    assert!(corpus_help.status.success());
+    let corpus_help_text = String::from_utf8_lossy(&corpus_help.stdout);
+    assert!(corpus_help_text.contains("--rule"));
+    assert!(corpus_help_text.contains("--allow-missed"));
 
     let mutation_help = run_wt(&root, &["gate", "mutation", "--help"]);
     assert!(mutation_help.status.success());
@@ -676,6 +790,8 @@ fn cli_help_and_usage_errors_are_consistent() {
     for args in [
         &[][..],
         &["validate"][..],
+        &["corpus"][..],
+        &["corpus", "replay"][..],
         &["gate"][..],
         &["gate", "mutation"][..],
     ] {
