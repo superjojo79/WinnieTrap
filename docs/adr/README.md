@@ -30,17 +30,17 @@ Les ADR 0001 à 0012, écrits avant cette règle, ne sont pas réécrits pour la
 
 ## Index
 
-Les ADR 0001 à 0007 ont été acceptés par un agent : ils restent en vigueur, mais attendent la décision du propriétaire ([#11](https://github.com/superjojo79/WinnieTrap/issues/11)).
+Les ADR 0001 à 0007 avaient été acceptés par un agent. Le propriétaire les a confirmés le 2027-01-01, sans amendement, en réponse à la demande de validation du fil de vérification de M0 ([#11](https://github.com/superjojo79/WinnieTrap/issues/11), [ADR-0011](0011-roles-des-agents.md) D5).
 
 | Numéro | Titre | Jalon concerné | Statut |
 | --- | --- | --- | --- |
-| 0001 | [Format de règle](0001-format-de-regle.md) | M0 | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0014 le 2026-12-31 |
-| 0002 | [Stack Rust](0002-stack-rust.md) | M0 | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0007 et 0010 le 2026-12-31 |
-| 0003 | [Posture et garde-fous](0003-posture-et-garde-fous.md) | M1a | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0009 |
-| 0004 | [Empreinte et backends des leurres](0004-empreinte-et-backends.md) | M0 | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0007 le 2026-12-31 |
-| 0005 | [Découpage en jalons et contenu de M0](0005-decoupage-et-m0.md) | Tous | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire ; amendé partiellement par 0009 |
-| 0006 | [Console d'approbation et de supervision](0006-console.md) | M1b ; gelé jusque-là | Accepté par l'orchestrateur (2026-12-30), **à confirmer** par le propriétaire |
-| 0007 | [TLS : périmètre, profils déclaratifs et certificats synthétiques](0007-tls.md) | M6 ; gelé jusque-là | Accepté par l'orchestrateur (2026-12-31), **à confirmer** par le propriétaire ; amende 0002 et 0004 le 2026-12-31 |
+| 0001 | [Format de règle](0001-format-de-regle.md) | M0 | Accepté par l'orchestrateur (2026-12-30), confirmé par le propriétaire le 2027-01-01 ; amendé partiellement par 0014 le 2026-12-31 |
+| 0002 | [Stack Rust](0002-stack-rust.md) | M0 | Accepté par l'orchestrateur (2026-12-30), confirmé par le propriétaire le 2027-01-01 ; amendé partiellement par 0007 et 0010 le 2026-12-31 |
+| 0003 | [Posture et garde-fous](0003-posture-et-garde-fous.md) | M1a | Accepté par l'orchestrateur (2026-12-30), confirmé par le propriétaire le 2027-01-01 ; amendé partiellement par 0009 |
+| 0004 | [Empreinte et backends des leurres](0004-empreinte-et-backends.md) | M0 | Accepté par l'orchestrateur (2026-12-30), confirmé par le propriétaire le 2027-01-01 ; amendé partiellement par 0007 le 2026-12-31 |
+| 0005 | [Découpage en jalons et contenu de M0](0005-decoupage-et-m0.md) | Tous | Accepté par l'orchestrateur (2026-12-30), confirmé par le propriétaire le 2027-01-01 ; amendé partiellement par 0009 |
+| 0006 | [Console d'approbation et de supervision](0006-console.md) | M1b ; gelé jusque-là | Accepté par l'orchestrateur (2026-12-30), confirmé par le propriétaire le 2027-01-01 |
+| 0007 | [TLS : périmètre, profils déclaratifs et certificats synthétiques](0007-tls.md) | M6 ; gelé jusque-là | Accepté par l'orchestrateur (2026-12-31), confirmé par le propriétaire le 2027-01-01 ; amende 0002 et 0004 le 2026-12-31 |
 | 0008 | [Conservation et effacement des données](0008-conservation-et-effacement.md) | M0c | Accepté (propriétaire, 2027-01-01) |
 | 0009 | [Jalons orientés vers l'utilité pour l'institution](0009-jalons-intermediaires.md) | Tous | Accepté par la fusion de sa PR (utilisateur) ; amende 0003 et 0005 |
 | 0010 | [Portée de la mutation dans les PR](0010-portee-mutation-pr.md) | M0 | Accepté (propriétaire, 2026-12-31) ; amende 0002 |
