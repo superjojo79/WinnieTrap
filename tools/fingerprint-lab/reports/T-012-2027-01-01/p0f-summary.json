@@ -1,0 +1,416 @@
+{
+  "schema": "wt.calibration.p0f-summary/0.1",
+  "campaign_id": "T-012-20270101",
+  "tool": "p0f 3.09b (executable hash and /etc/p0f/p0f.fp hash in manifest.json)",
+  "capture_point": "eth0 du conteneur de sonde wt-cal-probe-<RunId>-r<N>, dans le namespace reseau interne dedie wt-cal-net-<RunId>; trafic passif uniquement, aucune socket sortante de p0f",
+  "raw_logs": "round-N/p0f/p0f.log (hors depot, hashes dans raw-capture-manifest.json)",
+  "raw_mtu_observed": 65520,
+  "normalizer_limitation": "mtu_inferred_from_mss=41 est un bug de normalisation (regex mss*1); le champ brut p0f est raw_mtu=65520.",
+  "rounds": [
+    {
+      "round": 1,
+      "ref_ip": "10.89.3.1",
+      "decoy_ip": "10.89.3.2",
+      "capture_point": "probe container eth0 inside dedicated internal network namespace",
+      "raw_lines_count": 961,
+      "target_counts": {
+        "decoy": {
+          "cli": 0,
+          "srv": 481,
+          "total": 481
+        },
+        "ref": {
+          "cli": 0,
+          "srv": 480,
+          "total": 480
+        }
+      },
+      "signatures": [
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "1:Date,Server,Content-Type,?Content-Length,Connection=[close]:Keep-Alive,Accept-Ranges:Apache/2.4.49 (Unix)",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "anonymous"
+          ],
+          "raw_sig": "1:Host,Connection=[close]:User-Agent,Accept,Accept-Encoding,Accept-Language,Accept-Charset,Keep-Alive:",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "Linux 2.2.x-3.x"
+          ],
+          "params_values": [
+            "generic"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df,id+:0",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "???"
+          ],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df:0",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "1:Date,Server,?Last-Modified,?ETag,Accept-Ranges=[bytes],?Content-Length,Connection=[close],Content-Type:Keep-Alive:Apache/2.4.49 (Unix)",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "anonymous"
+          ],
+          "raw_sig": "1:Host,Connection=[close]:User-Agent,Accept,Accept-Encoding,Accept-Language,Accept-Charset,Keep-Alive:",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "Linux 2.2.x-3.x"
+          ],
+          "params_values": [
+            "generic"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df,id+:0",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "???"
+          ],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df:0",
+          "role": "srv"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "ref_ip": "10.89.3.4",
+      "decoy_ip": "10.89.3.5",
+      "capture_point": "probe container eth0 inside dedicated internal network namespace",
+      "raw_lines_count": 960,
+      "target_counts": {
+        "decoy": {
+          "cli": 0,
+          "srv": 480,
+          "total": 480
+        },
+        "ref": {
+          "cli": 0,
+          "srv": 480,
+          "total": 480
+        }
+      },
+      "signatures": [
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "1:Date,Server,Content-Type,?Content-Length,Connection=[close]:Keep-Alive,Accept-Ranges:Apache/2.4.49 (Unix)",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "anonymous"
+          ],
+          "raw_sig": "1:Host,Connection=[close]:User-Agent,Accept,Accept-Encoding,Accept-Language,Accept-Charset,Keep-Alive:",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "Linux 2.2.x-3.x"
+          ],
+          "params_values": [
+            "generic"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df,id+:0",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "???"
+          ],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df:0",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "1:Date,Server,?Last-Modified,?ETag,Accept-Ranges=[bytes],?Content-Length,Connection=[close],Content-Type:Keep-Alive:Apache/2.4.49 (Unix)",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "anonymous"
+          ],
+          "raw_sig": "1:Host,Connection=[close]:User-Agent,Accept,Accept-Encoding,Accept-Language,Accept-Charset,Keep-Alive:",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "Linux 2.2.x-3.x"
+          ],
+          "params_values": [
+            "generic"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df,id+:0",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "???"
+          ],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df:0",
+          "role": "srv"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "ref_ip": "10.89.3.7",
+      "decoy_ip": "10.89.3.8",
+      "capture_point": "probe container eth0 inside dedicated internal network namespace",
+      "raw_lines_count": 960,
+      "target_counts": {
+        "decoy": {
+          "cli": 0,
+          "srv": 480,
+          "total": 480
+        },
+        "ref": {
+          "cli": 0,
+          "srv": 480,
+          "total": 480
+        }
+      },
+      "signatures": [
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "1:Date,Server,Content-Type,?Content-Length,Connection=[close]:Keep-Alive,Accept-Ranges:Apache/2.4.49 (Unix)",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "anonymous"
+          ],
+          "raw_sig": "1:Host,Connection=[close]:User-Agent,Accept,Accept-Encoding,Accept-Language,Accept-Charset,Keep-Alive:",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "Linux 2.2.x-3.x"
+          ],
+          "params_values": [
+            "generic"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df,id+:0",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "???"
+          ],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df:0",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "1:Date,Server,?Last-Modified,?ETag,Accept-Ranges=[bytes],?Content-Length,Connection=[close],Content-Type:Keep-Alive:Apache/2.4.49 (Unix)",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [],
+          "mtu_inferred_from_mss": [],
+          "os_values": [],
+          "params_values": [
+            "anonymous"
+          ],
+          "raw_sig": "1:Host,Connection=[close]:User-Agent,Accept,Accept-Encoding,Accept-Language,Accept-Charset,Keep-Alive:",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "Linux 2.2.x-3.x"
+          ],
+          "params_values": [
+            "generic"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df,id+:0",
+          "role": "srv"
+        },
+        {
+          "count": 80,
+          "dist_values": [
+            "0"
+          ],
+          "mtu_inferred_from_mss": [
+            41
+          ],
+          "os_values": [
+            "???"
+          ],
+          "params_values": [
+            "none"
+          ],
+          "raw_sig": "4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df:0",
+          "role": "srv"
+        }
+      ]
+    }
+  ],
+  "comparison": {
+    "tcp_syn_signatures_identical_ref_decoy": true,
+    "http_response_signatures_identical_ref_decoy": false
+  },
+  "role_interpretation": "Les evenements p0f mod=syn et mod=http request portent subj=cli (sonde -> cible) et sont attribues a l'IP de la sonde ; mod=syn+ack et mod=http response portent subj=srv (cible -> sonde) et sont attribues a l'IP de la cible. target_counts affiche donc cli=0 pour la cible par construction ; la signature SYN subj=cli decrit la pile de la sonde, pas celle de la cible. Les preuves cote cible sont SYN+ACK subj=srv et la reponse HTTP subj=srv.",
+  "target_counts_scope": "target_counts compte les evenements dont l'IP sujet (subj) egale l'IP de la cible ; cli=0 signifie que les evenements subj=cli (SYN, requete HTTP) sont rattaches a la sonde, pas a la cible. Les signatures SYN+ACK et reponse HTTP subj=srv sont les preuves serveur de la cible."
+}

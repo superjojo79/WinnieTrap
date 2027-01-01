@@ -196,6 +196,8 @@ Règles de forme :
 | SCA | `cargo deny check` et `cargo audit` |
 | Lint | `cargo fmt --all -- --check` et `cargo clippy --workspace --all-targets --locked -- -D warnings` |
 | SBOM | `cargo cyclonedx --format json --spec-version 1.5 --license-strict --override-filename bom.cdx` |
+| Campagne de calibration (laboratoire local uniquement, jamais en CI) | `powershell -ExecutionPolicy Bypass -File tools\fingerprint-lab\run-campaign.ps1 -RunId <id> -Rounds 3` ; réseau Podman `--internal`, aucune cible publique, sorties brutes hors suivi Git (répertoire ignoré du worktree, pas physiquement hors dépôt ; D27 non strictement satisfait) sous `deploy/podman/out/fingerprint-lab/<RunId>/`, nettoyage ciblé `wt-cal-*` uniquement ; voir `tools/fingerprint-lab/README.md` et `docs/guides/poste-windows-podman.md` |
+| Validation d'un rapport de calibration | `python3 tools/fingerprint-lab/validate-report.py --report-dir tools/fingerprint-lab/reports/T-012-2027-01-01` (hors-ligne, stdlib ; `--skip-raw` pour sauter le contrôle des sorties brutes absentes) |
 | Validation d'une règle | `cargo run -p wt-gate --locked --bin wt -- validate rules/WT-R-xxxx` |
 
 Sur Windows, préfixer le `PATH` par `%USERPROFILE%\.cargo\bin` (rustup). WSL2 Ubuntu sert de second environnement de test ; la CI GitHub Actions est la référence d'acceptation (ubuntu-latest épinglée et matrice Windows).

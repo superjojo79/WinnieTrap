@@ -1,0 +1,8 @@
+http/technologies/tech-detect.yaml
+http/technologies/default-detect-generic.yaml
+http/technologies/apache/apache-detect.yaml
+http/technologies/apache/default-apache-test-page.yaml
+http/technologies/apache/default-apache-test-all.yaml
+http/technologies/apache/default-apache2-page.yaml
+http/technologies/eol/apache-httpd-eol.yaml
+http/cves/2021/CVE-2021-41773.yaml

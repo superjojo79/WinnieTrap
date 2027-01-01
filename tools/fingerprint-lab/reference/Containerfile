@@ -1,0 +1,20 @@
+# Référence isolée Apache HTTP Server 2.4.49 (CVE-2021-41773) pour T-012.
+# Base épinglée par digest (linux/amd64). Aucun secret ni montage de l'hôte.
+FROM docker.io/library/httpd@sha256:4b5cb7697fea2aa6d398504c381b693a54ae9ad5e6317fcdbb7a2d9b8c3b1364
+
+# Configuration de calibration réaliste pour la CVE :
+# - mod_cgid activé (équivalent Debian/bookworm et images httpd officielles) ;
+# - ScriptAlias /cgi-bin/ déjà présent dans l'image officielle ;
+# - Require all granted sur les répertoires couverts par les Alias (condition de la CVE) ;
+# - Alias /icons/ vers le répertoire d'icônes de l'image (lecture de fichiers via traversée) ;
+# - fixture /etc/passwd synthétique uniquement (4 lignes, aucune donnée réelle).
+COPY apache-wt-cal.conf /usr/local/apache2/conf/extra/wt-cal.conf
+COPY fixtures/passwd /etc/passwd
+
+RUN set -eux; \
+    sed -i -E 's|^[[:space:]]*#LoadModule cgid_module modules/mod_cgid.so|LoadModule cgid_module modules/mod_cgid.so|' /usr/local/apache2/conf/httpd.conf; \
+    sed -i 's|Require all denied|Require all granted|g' /usr/local/apache2/conf/httpd.conf; \
+    printf '\nInclude conf/extra/wt-cal.conf\n' >> /usr/local/apache2/conf/httpd.conf; \
+    chmod 0644 /etc/passwd; \
+    grep -n 'LoadModule cgid_module' /usr/local/apache2/conf/httpd.conf; \
+    httpd -t
