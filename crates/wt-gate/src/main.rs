@@ -6,6 +6,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use serde::Serialize;
 
+use wt_gate::corpus::run_corpus_replay;
 use wt_gate::deps::run_gate_deps;
 use wt_gate::error::Diagnostic;
 use wt_gate::mutation::run_gate_mutation;
@@ -27,6 +28,8 @@ struct Cli {
 enum Commands {
     /// Valide une regle (schema, semantique, profils, fixtures, tests).
     Validate(ValidateArgs),
+    /// Rejoue un corpus d'attaques independant.
+    Corpus(CorpusArgs),
     /// Commandes de gate.
     Gate(GateArgs),
 }
@@ -42,6 +45,31 @@ struct ValidateArgs {
     /// Repertoire de regle contenant rule.json ou fichier de regle JSON.
     #[arg(value_name = "CHEMIN")]
     path: PathBuf,
+}
+
+#[derive(clap::Args)]
+struct CorpusArgs {
+    #[command(subcommand)]
+    command: CorpusCommands,
+}
+
+#[derive(Subcommand)]
+enum CorpusCommands {
+    /// Rejoue les requetes inertes d'un repertoire de corpus.
+    Replay(CorpusReplayArgs),
+}
+
+#[derive(clap::Args)]
+struct CorpusReplayArgs {
+    /// Variante manquee acceptee explicitement (repeter pour chaque identifiant).
+    #[arg(long = "allow-missed", value_name = "ID")]
+    allow_missed: Vec<String>,
+    /// Regle a evaluer (repertoire contenant rule.json ou fichier de regle).
+    #[arg(long, value_name = "REGLE")]
+    rule: PathBuf,
+    /// Repertoire du corpus contenant manifest.json.
+    #[arg(value_name = "CORPUS")]
+    corpus: PathBuf,
 }
 
 #[derive(clap::Args)]
@@ -150,6 +178,16 @@ fn main() -> ExitCode {
             let diagnostics = report.diagnostics.clone();
             emit_report(&report, ok, &diagnostics)
         }
+        Commands::Corpus(args) => match args.command {
+            CorpusCommands::Replay(args) => {
+                let allowed: std::collections::BTreeSet<String> =
+                    args.allow_missed.into_iter().collect();
+                let report = run_corpus_replay(&args.corpus, &args.rule, &allowed);
+                let ok = report.ok;
+                let diagnostics = report.diagnostics.clone();
+                emit_report(&report, ok, &diagnostics)
+            }
+        },
         Commands::Gate(args) => match args.command {
             GateCommands::Mutation(args) => {
                 let baseline = resolve_baseline(&cwd, args.baseline.as_ref());

@@ -1,3 +1,4 @@
+mod corpus;
 mod fixtures;
 mod json_strict;
 mod mutation;

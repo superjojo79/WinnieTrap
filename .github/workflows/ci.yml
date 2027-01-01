@@ -197,6 +197,12 @@ jobs:
       - name: Valider rules/WT-R-0001
         run: cargo run -p wt-gate --locked --bin wt -- validate rules/WT-R-0001
 
+      # Le corpus figé est indépendant de la règle. La seule dérogation nomme
+      # l'alias personnalisé /pwnage/, hors surface émulée par WT-R-0001 ;
+      # toute autre attaque manquée ou tout faux positif fait échouer ce job.
+      - name: Rejouer le corpus indépendant CVE-2021-41773
+        run: cargo run -p wt-gate --locked --bin wt -- corpus replay corpus/CVE-2021-41773 --rule rules/WT-R-0001 --allow-missed attack-custom-alias-get-passwd
+
   mutation:
     name: Mutation
     runs-on: ubuntu-24.04

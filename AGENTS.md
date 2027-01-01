@@ -197,6 +197,7 @@ Règles de forme :
 | Lint | `cargo fmt --all -- --check` et `cargo clippy --workspace --all-targets --locked -- -D warnings` |
 | SBOM | `cargo cyclonedx --format json --spec-version 1.5 --license-strict --override-filename bom.cdx` |
 | Validation d'une règle | `cargo run -p wt-gate --locked --bin wt -- validate rules/WT-R-xxxx` |
+| Rejeu d'un corpus indépendant | `cargo run -p wt-gate --locked --bin wt -- corpus replay corpus/CVE-XXXX-YYYY --rule rules/WT-R-xxxx` ; ajouter `--allow-missed <ID>` pour chaque manque explicitement documenté et accepté. La règle doit déclarer la CVE du corpus ; les taux portent sur les entrées déclarées et toute erreur de chargement ou d'évaluation est bloquante et non dérogeable |
 
 Sur Windows, préfixer le `PATH` par `%USERPROFILE%\.cargo\bin` (rustup). WSL2 Ubuntu sert de second environnement de test ; la CI GitHub Actions est la référence d'acceptation (ubuntu-latest épinglée et matrice Windows).
 
