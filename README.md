@@ -113,7 +113,7 @@ Les capacités et leurs limites sont développées dans [Capacités défensives 
 
 - Chaque décision et action doit être canonisée, chaînée, authentifiée et ancrée hors de l’hôte du leurre.
 - La chaîne SHA-256 et le sink local de M0 sont un banc d’essai : ils ne satisfont pas cet invariant de production.
-- Chaque magasin déclare finalité, contenu, accès, conservation et effacement. L’ADR de rétention et d’effacement T-013 reste requis avant toute exposition réelle.
+- Chaque magasin déclare finalité, contenu, accès, conservation et effacement. L’[ADR-0008](docs/adr/0008-conservation-et-effacement.md), accepté le 2027-01-01, fixe cette politique ; son application reste requise avant toute exposition réelle (T-013, issues #47 à #52).
 - Les essais et la CI utilisent uniquement des fixtures synthétiques.
 
 ### Qualité
@@ -177,7 +177,7 @@ Les vérifications locales et en CI suivantes sont consignées dans le [journal 
 - la CI GitHub Actions `52907709043` est verte sur le commit `279783d` : lint, tests Ubuntu/Windows, SCA, validation de règle, mutation et SBOM ; le rapport de mutation `ok: true` est archivé comme artefact ;
 - la démonstration Podman Windows a réussi le 2026-12-31 avec Podman 5.8.10 ; la démonstration WSL2 n’a pas pu être exécutée localement faute de Podman rootless et de mot de passe `sudo`.
 
-Reste à établir avant acceptation : la correction des défauts du bilan (T-017 du [plan](docs/plan.md)), puis la revue humaine. La calibration externe T-012 et l’ADR de conservation/effacement T-013 restent en outre requis avant toute exposition réelle ; ils ne sont pas confondus avec l’acceptation du banc d’essai M0 non exposé.
+Reste à établir avant acceptation : la correction des défauts du bilan (T-017 du [plan](docs/plan.md)), puis la revue humaine. La calibration externe T-012 reste requise avant toute exposition réelle, et l’[ADR-0008](docs/adr/0008-conservation-et-effacement.md) de conservation/effacement, accepté le 2027-01-01, doit être appliqué (issues #47 à #52) ; ces prérequis ne sont pas confondus avec l’acceptation du banc d’essai M0 non exposé.
 
 ## Démarrer et vérifier M0
 
