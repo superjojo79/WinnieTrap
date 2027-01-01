@@ -1,8 +1,8 @@
 # 0008 — Conservation et effacement des données
 
 - Date : 2026-12-31
-- Statut : Proposé
-- Décideur : utilisateur (acceptation attendue ; la fusion de la PR ne vaut pas acceptation)
+- Statut : Accepté (propriétaire du dépôt, 2027-01-01)
+- Décideur : propriétaire du dépôt (acceptation explicite du 2027-01-01, question de revue dans le fil de travail)
 - Rédacteur : Claude (Opus 5.6), tâche T-013, issue [#9](https://github.com/superjojo79/WinnieTrap/issues/9)
 - Relecture : aucune à ce jour ; points marqués **[DPO]** à faire valider par un délégué à la protection des données ou un juriste
 - Remplace : aucun
