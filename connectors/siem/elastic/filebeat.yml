@@ -1,0 +1,18 @@
+# Filebeat sur l'hôte du récepteur. Aucun secret ici : le mot de passe vient du keystore de Filebeat.
+filebeat.inputs:
+  - type: filestream
+    id: winnietrap
+    paths:
+      - /var/lib/wt-receiver/export/winnietrap.ndjson
+    # Par défaut, un fichier de moins de 1 024 octets n'est pas lu : un événement isolé attendrait.
+    prospector.scanner.fingerprint.enabled: false
+    file_identity.native: ~
+
+output.elasticsearch:
+  hosts: ["${ES_HOST}"]
+  username: "${ES_USER}"
+  password: "${ES_PASSWORD}"
+  index: "logs-winnietrap.event-default"
+
+setup.ilm.enabled: false
+setup.template.enabled: false

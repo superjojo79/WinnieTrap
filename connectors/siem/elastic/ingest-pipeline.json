@@ -1,0 +1,48 @@
+{
+  "description": "WinnieTrap : wt.siem/0.1 vers ECS. Le document d'origine reste entier sous winnietrap.",
+  "processors": [
+    { "json": { "field": "message", "target_field": "winnietrap", "if": "ctx.winnietrap == null" } },
+    { "remove": { "field": "message", "ignore_missing": true } },
+    { "set": { "field": "ecs.version", "value": "8.17.0" } },
+    { "set": { "field": "event.ingested", "value": "{{{_ingest.timestamp}}}" } },
+    { "set": { "field": "event.module", "value": "winnietrap" } },
+    { "set": { "field": "event.dataset", "value": "winnietrap.{{{winnietrap.record_kind}}}" } },
+    { "set": { "field": "event.kind", "value": "event" } },
+
+    { "date": { "if": "ctx.winnietrap.event?.occurred_at != null", "field": "winnietrap.event.occurred_at", "formats": ["ISO8601"] } },
+    { "date": { "if": "ctx.winnietrap.alert?.occurred_at != null", "field": "winnietrap.alert.occurred_at", "formats": ["ISO8601"] } },
+    { "set": { "if": "ctx['@timestamp'] == null", "field": "@timestamp", "value": "{{{_ingest.timestamp}}}" } },
+
+    { "set": { "description": "Un rejeu du récepteur ne crée pas de doublon", "field": "_id", "copy_from": "winnietrap.event.event_id", "ignore_empty_value": true } },
+    { "set": { "field": "event.id", "copy_from": "winnietrap.event.event_id", "ignore_empty_value": true } },
+    { "set": { "field": "observer.name", "copy_from": "winnietrap.event.decoy.id", "ignore_empty_value": true } },
+    { "set": { "field": "observer.type", "value": "honeypot", "if": "ctx.winnietrap.event != null" } },
+    { "set": { "field": "rule.id", "copy_from": "winnietrap.event.rule.id", "ignore_empty_value": true } },
+    { "set": { "field": "rule.version", "copy_from": "winnietrap.event.rule.version", "ignore_empty_value": true } },
+    { "set": { "field": "source.ip", "copy_from": "winnietrap.event.source.ip", "ignore_empty_value": true } },
+    { "set": { "field": "source.port", "copy_from": "winnietrap.event.source.port", "ignore_empty_value": true } },
+    { "set": { "field": "network.transport", "copy_from": "winnietrap.event.transport_evidence.transport", "ignore_empty_value": true } },
+
+    { "set": { "field": "event.action", "copy_from": "winnietrap.event.rule_event.type", "ignore_empty_value": true } },
+    { "set": { "field": "event.action", "copy_from": "winnietrap.event.input_error.type", "ignore_empty_value": true } },
+    { "set": { "field": "event.action", "copy_from": "winnietrap.event.engine_error.type", "ignore_empty_value": true } },
+    { "set": { "field": "event.action", "copy_from": "winnietrap.alert.code", "ignore_empty_value": true } },
+    { "set": { "field": "error.code", "copy_from": "winnietrap.event.input_error.code", "ignore_empty_value": true } },
+    { "set": { "field": "error.code", "copy_from": "winnietrap.event.engine_error.code", "ignore_empty_value": true } },
+
+    {
+      "script": {
+        "description": "Gravité ECS (valeurs d'Elastic Security), techniques ATT&CK et nature d'alerte",
+        "source": "def e = ctx.winnietrap.event; def r = e?.rule_event; def s = r?.severity ?: e?.input_error?.severity ?: e?.engine_error?.severity ?: ctx.winnietrap.alert?.severity; def scale = ['info': 0, 'low': 21, 'medium': 47, 'high': 73, 'critical': 99]; if (s != null && scale.containsKey(s)) { ctx.event.severity = scale[s]; } if (r != null) { def ids = []; for (a in r.attack) { ids.add(a.technique); } if (!ids.isEmpty()) { ctx.threat = ['framework': 'MITRE ATT&CK', 'technique': ['id': ids]]; } } if (r?.category == 'attack') { ctx.event.kind = 'alert'; ctx.event.category = ['intrusion_detection']; ctx.event.type = ['info']; } if (ctx.winnietrap.alert != null) { ctx.event.kind = 'alert'; }"
+      }
+    },
+
+    { "reroute": { "if": "ctx.winnietrap.record_kind == 'seal'", "dataset": "winnietrap.seal", "namespace": "default" } },
+    { "reroute": { "dataset": "winnietrap.event", "namespace": "default" } }
+  ],
+  "on_failure": [
+    { "set": { "if": "ctx['@timestamp'] == null", "field": "@timestamp", "value": "{{{_ingest.timestamp}}}" } },
+    { "set": { "field": "event.kind", "value": "pipeline_error" } },
+    { "set": { "field": "error.message", "value": "{{{_ingest.on_failure_message}}}" } }
+  ]
+}
