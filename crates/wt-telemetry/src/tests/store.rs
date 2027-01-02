@@ -30,6 +30,7 @@ fn events_are_filed_by_stream_and_day_and_survive_a_restart() {
         let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode(&root.join(STREAM)), 0o700);
         assert_eq!(mode(&root.join(STREAM).join("2027-01-01.ndjson")), 0o600);
+        assert_eq!(mode(&root.join(".lock")), 0o600);
     }
 
     drop(store);

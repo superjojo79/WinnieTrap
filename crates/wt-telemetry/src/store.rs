@@ -113,12 +113,14 @@ fn private_append(path: &Path) -> io::Result<File> {
 /// Fichier de verrou. Windows refuse de verrouiller un fichier ouvert en ajout
 /// seul : il faut un acces en lecture et en ecriture.
 fn lock_file(path: &Path) -> io::Result<File> {
-    OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(path)
+    let mut options = OpenOptions::new();
+    options.read(true).write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(path)
 }
 
 /// Rend durable la creation d'une entree du repertoire.

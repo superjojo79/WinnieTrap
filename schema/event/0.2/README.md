@@ -79,6 +79,12 @@ Les points 1 à 4 sont vérifiés événement par événement. Le point 5 et la 
 
 Un événement qui dépasse `max_event_bytes` perd ses captures dérivées (`captures[]`), la plus lourde d'abord : valeur vide, `stored_bytes` à 0, `truncated: true`, taille et SHA-256 d'origine conservés. Le type, la classe et les octets bruts restent. Vaut aussi en 0.1.
 
+## Forme de la ligne transmise
+
+Le sink de test et le récepteur n'acceptent que la sérialisation compacte de l'enveloppe : aucun espace hors des chaînes, aucune clé répétée, et les clés dans l'ordre d'émission du moteur (celui des structures de `wt-core`, `EventEnvelopeV2` et `EventEnvelope` pour la 0.1). Une ligne valide pour le schéma mais ordonnée autrement est refusée et met son flux en pause. Les fixtures décrivent le schéma, pas cette forme.
+
+Ordre des clés de premier niveau en 0.2 : `schema_version`, `event_id`, `event_kind`, `occurred_at`, `emitted_at`, `rule`, `decoy`, `environment`, `session_id`, `transport_evidence`, `defense_classification`, `source`, `rule_event`, `input_error`, `engine_error`, `capture`, `integrity`. Les clés absentes sont omises.
+
 ## Compatibilité avec 0.1
 
 - `winnietrap-decoy --event-version` choisit la version. Absente, c'est `wt.event/0.2`. La 0.1 doit être demandée et reste réservée au banc d'essai : aucune exposition réelle en 0.1.
