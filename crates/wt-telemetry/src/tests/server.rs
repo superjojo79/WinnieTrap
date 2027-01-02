@@ -176,3 +176,16 @@ fn only_an_abandoned_socket_is_replaced() {
     });
     let _ = fs::remove_dir_all(root);
 }
+
+#[test]
+fn a_head_of_exactly_the_limit_is_still_read() {
+    let root = scratch("srv-head");
+    run(async {
+        let socket = start(&root);
+        let mut head = "POST /v1/events HTTP/1.1\r\nX: ".to_owned();
+        head.push_str(&"a".repeat(MAX_HEAD_BYTES - head.len()));
+        let response = exchange(&socket, &[head.as_bytes(), b"\r\n\r\n"]).await;
+        assert!(response.starts_with("HTTP/1.1 411 "), "{response}");
+    });
+    let _ = fs::remove_dir_all(root);
+}

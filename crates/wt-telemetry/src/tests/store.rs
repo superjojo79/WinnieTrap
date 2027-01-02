@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use super::{DAY, DAY_ONE, STREAM, body, open, scratch, seal};
-use crate::store::{MAX_BATCH_BYTES, MAX_BATCH_EVENTS, Refusal};
+use crate::store::{MAX_BATCH_BYTES, MAX_BATCH_EVENTS, Refusal, is_stream_id, sync_dir};
 
 fn day_file(root: &Path, day: &str) -> String {
     fs::read_to_string(root.join(STREAM).join(format!("{day}.ndjson"))).unwrap_or_default()
@@ -176,5 +176,43 @@ fn a_damaged_store_stops_the_startup() {
     let root = scratch("file-at-root");
     fs::write(root.join(STREAM), text(&[0])).unwrap();
     assert!(open(&root).is_err());
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn only_a_canonical_uuid_names_a_stream_directory() {
+    assert!(is_stream_id(STREAM));
+    for name in [
+        "".to_owned(),
+        "0190".to_owned(),
+        "z".repeat(36),
+        STREAM.replace('-', "0"),
+        STREAM.to_uppercase().replace('0', "A"),
+        format!("{STREAM}0"),
+        format!("../{}", &STREAM[3..]),
+    ] {
+        assert!(!is_stream_id(&name), "{name}");
+    }
+    // Un repertoire etranger, meme vide, arrete le demarrage.
+    let root = scratch("foreign-dir");
+    fs::create_dir(root.join("autre")).unwrap();
+    assert!(open(&root).is_err());
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_missing_store_is_created_private_and_sync_reports_errors() {
+    let root = scratch("missing");
+    let store = root.join("a/b");
+    open(&store).unwrap();
+    assert!(store.is_dir());
+    sync_dir(&store).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(&store).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o700);
+        assert!(sync_dir(&root.join("absent")).is_err());
+    }
     let _ = fs::remove_dir_all(root);
 }

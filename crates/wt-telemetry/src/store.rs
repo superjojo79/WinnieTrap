@@ -72,7 +72,7 @@ fn day_of(occurred_at: &str) -> Option<&str> {
 }
 
 /// Un identifiant de flux sert de nom de repertoire : forme UUID stricte.
-fn is_stream_id(text: &str) -> bool {
+pub(crate) fn is_stream_id(text: &str) -> bool {
     text.len() == 36
         && text.bytes().enumerate().all(|(index, byte)| match index {
             8 | 13 | 18 | 23 => byte == b'-',
@@ -80,18 +80,15 @@ fn is_stream_id(text: &str) -> bool {
         })
 }
 
-#[cfg(unix)]
 fn private_dir(path: &Path) -> io::Result<()> {
-    use std::os::unix::fs::DirBuilderExt;
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(path)
-}
-
-#[cfg(not(unix))]
-fn private_dir(path: &Path) -> io::Result<()> {
-    fs::create_dir_all(path)
+    let mut builder = fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(path)
 }
 
 fn private_append(path: &Path) -> io::Result<File> {
@@ -106,7 +103,7 @@ fn private_append(path: &Path) -> io::Result<File> {
 }
 
 /// Rend durable la creation d'une entree du repertoire.
-fn sync_dir(path: &Path) -> io::Result<()> {
+pub(crate) fn sync_dir(path: &Path) -> io::Result<()> {
     if cfg!(unix) {
         File::open(path)?.sync_all()?;
     }
@@ -281,22 +278,15 @@ fn append_days(
     days: &BTreeMap<&str, Vec<u8>>,
     touched: &mut Vec<(File, u64)>,
 ) -> io::Result<()> {
-    let new_stream = !directory.is_dir();
     private_dir(directory)?;
-    if new_stream {
-        sync_dir(root)?;
-    }
+    sync_dir(root)?;
     for (day, payload) in days {
         let path = directory.join(format!("{day}.ndjson"));
-        let new_file = !path.exists();
         let mut file = private_append(&path)?;
         let length = file.metadata()?.len();
         touched.push((file.try_clone()?, length));
         file.write_all(payload)?;
         file.sync_all()?;
-        if new_file {
-            sync_dir(directory)?;
-        }
     }
-    Ok(())
+    sync_dir(directory)
 }

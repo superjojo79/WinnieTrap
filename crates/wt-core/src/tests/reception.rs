@@ -214,6 +214,20 @@ fn plan_refuses_breaks_in_the_chain() {
 }
 
 #[test]
+fn the_same_event_id_with_another_content_is_refused() {
+    let contract = contract();
+    let first = seal_v2(STREAM, &[(1, 40_000, NOW)], 1);
+    // Meme graine, donc meme event_id ; seul le contenu change.
+    let other = seal_v2(STREAM, &[(1, 40_001, NOW)], 1);
+    let mut chains = Chains::default();
+    chains.replay(&contract, &known(), &first[0]).unwrap();
+    assert_eq!(
+        chains.plan(&contract, &known(), &[&other[0]]).unwrap_err(),
+        "evenement deja acquitte divergent"
+    );
+}
+
+#[test]
 fn an_event_id_is_unique_across_streams_and_batches() {
     let contract = contract();
     let first = seal_v2(STREAM, &[(1, 40_000, NOW)], 1);

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::contract::{EventContract, ValidatedEvent};
-use crate::events::{EventEnvelope, EventKind, INITIAL_PREV_HASH_HEX, envelope_hash};
+use crate::events::{EventEnvelope, INITIAL_PREV_HASH_HEX, envelope_hash};
 use crate::events_v2::{EVENT_SCHEMA_VERSION_V2, verify_v2};
 use crate::hash::hex_lower;
 
@@ -104,9 +104,6 @@ pub fn check_event(
         if !rules.contains(&key) {
             return Err("regle inconnue");
         }
-    }
-    if envelope.event_kind == EventKind::RuleEvent && envelope.rule.is_none() {
-        return Err("rule_event sans reference de regle");
     }
     if envelope.schema_version == EVENT_SCHEMA_VERSION_V2 {
         verify_v2(&validated.value)?;

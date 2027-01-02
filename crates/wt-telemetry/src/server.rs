@@ -12,6 +12,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::UnixListener;
 use tokio::sync::{Mutex, Semaphore};
 
+use crate::config::{Config, load_contract, load_rules};
 use crate::store::{MAX_BATCH_BYTES, Store};
 
 /// Connexions simultanees.
@@ -27,8 +28,8 @@ pub fn bind(path: &Path) -> io::Result<UnixListener> {
     match std::fs::symlink_metadata(path) {
         Ok(metadata) if metadata.file_type().is_socket() => std::fs::remove_file(path)?,
         Ok(_) => return Err(io::Error::other("le chemin existe et n'est pas une socket")),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-        Err(error) => return Err(error),
+        // Chemin absent ; toute autre anomalie fera echouer l'ouverture.
+        Err(_) => {}
     }
     let listener = UnixListener::bind(path)?;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o660))?;
@@ -51,6 +52,29 @@ pub async fn serve(listener: UnixListener, store: Arc<Mutex<Store>>) -> io::Resu
             drop(slot);
         });
     }
+}
+
+/// Ouvre le stockage puis sert la socket jusqu'a l'arret du processus.
+pub fn run(config: Config) -> Result<(), String> {
+    let store = Store::open(
+        config.store,
+        load_contract(&config.schema)?,
+        load_rules(&config.rules)?,
+    )?;
+    eprintln!(
+        "avertissement : sans authentification ni scellement, donnees synthetiques seulement ; {} evenements relus",
+        store.accepted_events()
+    );
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|error| error.to_string())?;
+    runtime.block_on(async {
+        let listener = bind(&config.socket).map_err(|error| error.to_string())?;
+        serve(listener, Arc::new(Mutex::new(store)))
+            .await
+            .map_err(|error| error.to_string())
+    })
 }
 
 /// Requete lue : corps complet, ou statut de refus.
