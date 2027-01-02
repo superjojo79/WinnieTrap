@@ -1,0 +1,31 @@
+{
+  "index_patterns": ["logs-winnietrap.seal-*"],
+  "priority": 500,
+  "data_stream": {},
+  "template": {
+    "lifecycle": { "data_retention": "365d" },
+    "settings": {
+      "index.default_pipeline": "winnietrap",
+      "index.mapping.total_fields.limit": 300
+    },
+    "mappings": {
+      "dynamic_templates": [
+        { "strings": { "match_mapping_type": "string", "mapping": { "type": "keyword", "ignore_above": 1024 } } }
+      ],
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "source": { "properties": { "ip": { "type": "ip" }, "port": { "type": "integer" } } },
+        "event": { "properties": { "severity": { "type": "long" }, "ingested": { "type": "date" } } },
+        "winnietrap": {
+          "properties": {
+            "event": {
+              "properties": {
+                "source": { "properties": { "ip": { "type": "ip" }, "port": { "type": "integer" } } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

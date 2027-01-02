@@ -5,6 +5,7 @@ Ils font lire à un SIEM les lignes [`wt.siem/0.1`](../../schema/siem/0.1/README
 | SIEM | Dossier | Vérifié sur |
 | --- | --- | --- |
 | Wazuh 4.14 | [wazuh-4](wazuh-4/README.md) | Serveur et agent 4.14.11 |
+| Elastic | [elastic](elastic/README.md) | Filebeat et Elasticsearch 9.6.0 |
 
 Pour un autre SIEM, lire les lignes JSON telles quelles et respecter trois points : garder les natures inconnues, indexer `event.source.ip` comme une adresse, et appliquer les durées de l'[ADR-0008](../../docs/adr/0008-conservation-et-effacement.md) D7.
 
