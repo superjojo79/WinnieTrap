@@ -1,0 +1,10 @@
+{
+  "schema_version": "wt.siem/0.1",
+  "record_kind": "seal",
+  "seal": {
+    "schema_version": "wt.seal/0.1",
+    "source": {
+      "ip": "192.0.2.10"
+    }
+  }
+}

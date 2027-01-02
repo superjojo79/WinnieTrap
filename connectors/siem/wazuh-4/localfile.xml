@@ -1,0 +1,9 @@
+<!-- À placer dans ossec.conf de l'agent Wazuh installé sur l'hôte du récepteur. -->
+<ossec_config>
+  <localfile>
+    <log_format>json</log_format>
+    <location>/var/lib/wt-receiver/export/winnietrap.ndjson</location>
+    <!-- Reprend à la dernière position lue après un arrêt de l'agent. -->
+    <only-future-events>no</only-future-events>
+  </localfile>
+</ossec_config>

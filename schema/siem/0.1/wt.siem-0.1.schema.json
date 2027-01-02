@@ -1,0 +1,754 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:winnietrap:schema:siem:0.1",
+  "title": "WinnieTrap — ligne d'export SIEM wt.siem/0.1",
+  "description": "Schéma normatif d'une ligne NDJSON exportée vers un SIEM (ADR-0008 D7, ADR-0012 D18). Monde fermé : une capture, un sel ou une clé srcip est refusé. Les définitions communes sont celles de wt.event/0.2 ; un test vérifie qu'elles ne divergent pas.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "record_kind",
+        "event"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "wt.siem/0.1"
+        },
+        "record_kind": {
+          "const": "event"
+        },
+        "event": {
+          "$ref": "#/$defs/event"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "record_kind",
+        "seal"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "wt.siem/0.1"
+        },
+        "record_kind": {
+          "const": "seal"
+        },
+        "seal": {
+          "$ref": "#/$defs/seal"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "record_kind",
+        "alert"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "wt.siem/0.1"
+        },
+        "record_kind": {
+          "const": "alert"
+        },
+        "alert": {
+          "$ref": "#/$defs/alert"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "uuid_v7": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "rfc3339_us_z": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$",
+      "maxLength": 128
+    },
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "rule_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^WT-R-[0-9]{4}$"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        }
+      }
+    },
+    "decoy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "instance_id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "instance_id": {
+          "$ref": "#/$defs/uuid_v7"
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend",
+        "profile_id",
+        "profile_digest"
+      ],
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": [
+            "podman_container",
+            "native_process",
+            "vm"
+          ]
+        },
+        "profile_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "profile_digest": {
+          "$ref": "#/$defs/sha256_hex"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ip",
+        "port"
+      ],
+      "properties": {
+        "ip": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "ipv4",
+              "pattern": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+            },
+            {
+              "type": "string",
+              "format": "ipv6",
+              "pattern": "^[0-9A-Fa-f:.]+$"
+            }
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        }
+      }
+    },
+    "attack_technique": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "framework",
+        "technique"
+      ],
+      "properties": {
+        "framework": {
+          "const": "mitre_attack"
+        },
+        "technique": {
+          "type": "string",
+          "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$"
+        }
+      }
+    },
+    "rule_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "category",
+        "severity",
+        "attack"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "pattern": "^wt\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "attack",
+            "probe",
+            "error",
+            "info"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "info",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "attack": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/attack_technique"
+          }
+        }
+      }
+    },
+    "input_error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "category",
+        "severity",
+        "code"
+      ],
+      "properties": {
+        "type": {
+          "const": "input.error"
+        },
+        "category": {
+          "const": "error"
+        },
+        "severity": {
+          "const": "low"
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "malformed_request",
+            "unsupported_version",
+            "unsupported_transfer_coding",
+            "unsupported_method",
+            "ambiguous_framing",
+            "limit_exceeded",
+            "encoding_invalid"
+          ]
+        }
+      }
+    },
+    "engine_error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "category",
+        "severity",
+        "code"
+      ],
+      "properties": {
+        "type": {
+          "const": "engine.error"
+        },
+        "category": {
+          "const": "error"
+        },
+        "severity": {
+          "const": "medium"
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "internal_error",
+            "sink_failure",
+            "spool_failure",
+            "invariant_violation",
+            "schema_violation"
+          ]
+        }
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stream_id",
+        "sequence",
+        "prev_hash",
+        "commitments",
+        "hash"
+      ],
+      "properties": {
+        "stream_id": {
+          "$ref": "#/$defs/uuid_v7"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "prev_hash": {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        "commitments": {
+          "$ref": "#/$defs/commitments"
+        },
+        "hash": {
+          "$ref": "#/$defs/sha256_hex"
+        }
+      }
+    },
+    "transport_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "transport",
+        "basis",
+        "accepted_at",
+        "request_index"
+      ],
+      "properties": {
+        "transport": {
+          "const": "tcp"
+        },
+        "basis": {
+          "const": "tcp_accept",
+          "description": "Le leurre a reçu la connexion de accept() sur une socket TCP sans TCP Fast Open : la poignée de main est terminée."
+        },
+        "accepted_at": {
+          "$ref": "#/$defs/rfc3339_us_z"
+        },
+        "request_index": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "defense_classification": {
+      "type": "string",
+      "enum": [
+        "exploit_attempt",
+        "malicious_request_matched",
+        "not_eligible"
+      ]
+    },
+    "commitment": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/sha256_hex"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "commitments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "capture"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/commitment"
+        },
+        "capture": {
+          "$ref": "#/$defs/commitment"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "event_id",
+        "event_kind",
+        "occurred_at",
+        "emitted_at",
+        "rule",
+        "decoy",
+        "environment",
+        "defense_classification",
+        "integrity"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "wt.event/0.2"
+        },
+        "event_id": {
+          "$ref": "#/$defs/uuid_v7"
+        },
+        "event_kind": {
+          "type": "string",
+          "enum": [
+            "rule_event",
+            "input_error",
+            "engine_error"
+          ]
+        },
+        "occurred_at": {
+          "$ref": "#/$defs/rfc3339_us_z"
+        },
+        "emitted_at": {
+          "$ref": "#/$defs/rfc3339_us_z"
+        },
+        "rule": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/rule_ref"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decoy": {
+          "$ref": "#/$defs/decoy"
+        },
+        "environment": {
+          "$ref": "#/$defs/environment"
+        },
+        "session_id": {
+          "$ref": "#/$defs/uuid_v7"
+        },
+        "transport_evidence": {
+          "$ref": "#/$defs/transport_evidence"
+        },
+        "defense_classification": {
+          "$ref": "#/$defs/defense_classification"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "rule_event": {
+          "$ref": "#/$defs/rule_event"
+        },
+        "input_error": {
+          "$ref": "#/$defs/input_error"
+        },
+        "engine_error": {
+          "$ref": "#/$defs/engine_error"
+        },
+        "integrity": {
+          "$ref": "#/$defs/integrity"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "event_kind": {
+                "const": "rule_event"
+              }
+            },
+            "required": [
+              "event_kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "rule_event",
+              "rule",
+              "session_id",
+              "transport_evidence",
+              "source"
+            ],
+            "properties": {
+              "rule": {
+                "$ref": "#/$defs/rule_ref"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "input_error"
+                  ]
+                },
+                {
+                  "required": [
+                    "engine_error"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_kind": {
+                "const": "input_error"
+              }
+            },
+            "required": [
+              "event_kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "input_error",
+              "session_id",
+              "transport_evidence",
+              "source"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "rule_event"
+                  ]
+                },
+                {
+                  "required": [
+                    "engine_error"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "defense_classification": {
+                "const": "not_eligible"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_kind": {
+                "const": "engine_error"
+              }
+            },
+            "required": [
+              "event_kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "engine_error"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "rule_event"
+                  ]
+                },
+                {
+                  "required": [
+                    "input_error"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "defense_classification": {
+                "const": "not_eligible"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "rule_event": {
+                "properties": {
+                  "category": {
+                    "const": "attack"
+                  }
+                },
+                "required": [
+                  "category"
+                ]
+              }
+            },
+            "required": [
+              "rule_event"
+            ]
+          },
+          "else": {
+            "properties": {
+              "defense_classification": {
+                "const": "not_eligible"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "properties": {
+              "integrity": {
+                "properties": {
+                  "commitments": {
+                    "properties": {
+                      "source": {
+                        "$ref": "#/$defs/sha256_hex"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "integrity": {
+                "properties": {
+                  "commitments": {
+                    "properties": {
+                      "source": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dependentRequired": {
+        "session_id": [
+          "transport_evidence",
+          "source"
+        ],
+        "transport_evidence": [
+          "session_id",
+          "source"
+        ],
+        "source": [
+          "session_id",
+          "transport_evidence"
+        ]
+      }
+    },
+    "seal": {
+      "description": "Scellement du récepteur (ADR-0012 D12). Son contenu relève de wt.seal/0.1, défini avec le récepteur.",
+      "type": "object",
+      "required": [
+        "schema_version"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "wt.seal/0.1"
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "source"
+            ]
+          },
+          {
+            "required": [
+              "capture"
+            ]
+          },
+          {
+            "required": [
+              "srcip"
+            ]
+          }
+        ]
+      }
+    },
+    "alert": {
+      "description": "Alerte du récepteur (ADR-0012 D20), sans donnée d'origine attaquante.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "severity",
+        "occurred_at",
+        "decoy_id",
+        "stream_id"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "maxLength": 64
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "occurred_at": {
+          "$ref": "#/$defs/rfc3339_us_z"
+        },
+        "decoy_id": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stream_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/uuid_v7"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

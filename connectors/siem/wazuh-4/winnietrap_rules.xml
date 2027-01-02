@@ -1,0 +1,71 @@
+<!--
+  WinnieTrap : règles de détection pour Wazuh 4.14.
+  Contrat lu : schema/siem/0.1 (wt.siem/0.1). Aucune règle ne déclenche de réponse active.
+  Identifiants 119700 à 119729 : à décaler s'ils sont déjà pris.
+-->
+<group name="winnietrap,">
+
+  <!-- Toute ligne WinnieTrap est gardée, même d'une nature encore inconnue. -->
+  <rule id="119700" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="schema_version">^wt.siem/0.1$</field>
+    <description>WinnieTrap : enregistrement $(record_kind)</description>
+  </rule>
+
+  <rule id="119701" level="3">
+    <if_sid>119700</if_sid>
+    <field name="record_kind">^event$</field>
+    <description>WinnieTrap : événement du leurre $(event.decoy.id)</description>
+  </rule>
+
+  <rule id="119702" level="3">
+    <if_sid>119701</if_sid>
+    <field name="event.event_kind">^input_error$</field>
+    <description>WinnieTrap : requête invalide ($(event.input_error.code)) sur $(event.decoy.id)</description>
+    <group>winnietrap_probe,</group>
+  </rule>
+
+  <rule id="119703" level="8">
+    <if_sid>119701</if_sid>
+    <field name="event.event_kind">^engine_error$</field>
+    <description>WinnieTrap : panne du leurre $(event.decoy.id) ($(event.engine_error.code))</description>
+    <group>winnietrap_health,</group>
+  </rule>
+
+  <!-- Attaque sans classe défensive connue : visible, sans être présentée comme un exploit. -->
+  <rule id="119704" level="10">
+    <if_sid>119701</if_sid>
+    <field name="event.rule_event.category">^attack$</field>
+    <description>WinnieTrap : requête malveillante $(event.rule_event.type) depuis $(event.source.ip) sur $(event.decoy.id)</description>
+    <group>winnietrap_attack,attack,</group>
+  </rule>
+
+  <rule id="119705" level="12">
+    <if_sid>119704</if_sid>
+    <field name="event.defense_classification">^exploit_attempt$</field>
+    <description>WinnieTrap : tentative d'exploitation $(event.rule_event.type) ($(event.rule.id)) depuis $(event.source.ip) sur $(event.decoy.id)</description>
+    <group>winnietrap_exploit,attack,</group>
+  </rule>
+
+  <rule id="119710" level="3">
+    <if_sid>119700</if_sid>
+    <field name="record_kind">^seal$</field>
+    <description>WinnieTrap : scellement du récepteur</description>
+    <group>winnietrap_seal,</group>
+  </rule>
+
+  <rule id="119711" level="8">
+    <if_sid>119700</if_sid>
+    <field name="record_kind">^alert$</field>
+    <description>WinnieTrap : alerte du récepteur ($(alert.code)) pour $(alert.decoy_id)</description>
+    <group>winnietrap_health,</group>
+  </rule>
+
+  <rule id="119712" level="12">
+    <if_sid>119711</if_sid>
+    <field name="alert.severity">^high$|^critical$</field>
+    <description>WinnieTrap : alerte grave du récepteur ($(alert.code)) pour $(alert.decoy_id)</description>
+    <group>winnietrap_health,</group>
+  </rule>
+
+</group>

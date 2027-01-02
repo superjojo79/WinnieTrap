@@ -247,6 +247,7 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 ├── playbooks/             # WT-P-xxxx (M1a+)
 ├── canaries/              # gabarits et manifestes de canaris (M4a+)
 ├── connectors/            # actionneurs : Microsoft, Entra/Azure, Wazuh, Fortinet (M3a+)
+│   └── siem/              # lecture de wt.siem/0.1 par un SIEM, sans action (T-031)
 ├── collectors/            # collecteurs d'interactions entrantes (M4+)
 ├── tools/
 │   ├── ci/                # scripts de CI testés (portée de la mutation)

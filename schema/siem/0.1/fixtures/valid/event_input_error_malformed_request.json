@@ -1,0 +1,49 @@
+{
+  "schema_version": "wt.siem/0.1",
+  "record_kind": "event",
+  "event": {
+    "schema_version": "wt.event/0.2",
+    "event_id": "018f3c2a-7b1e-7c3d-8a4b-5c6d7e8f9a0b",
+    "event_kind": "input_error",
+    "occurred_at": "2026-12-30T22:15:30.123456Z",
+    "emitted_at": "2026-12-30T22:15:30.123457Z",
+    "rule": null,
+    "decoy": {
+      "id": "decoy-wt-r-0001-lab",
+      "instance_id": "018f3c2a-7b1e-7c3d-8a4b-5c6d7e8f9a0c"
+    },
+    "environment": {
+      "backend": "podman_container",
+      "profile_id": "http-cleartext-apache-2-4-49-lab",
+      "profile_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "session_id": "018f3c2a-7b1e-7c3d-8a4b-5c6d7e8f9a0e",
+    "transport_evidence": {
+      "transport": "tcp",
+      "basis": "tcp_accept",
+      "accepted_at": "2026-12-30T22:15:30.100000Z",
+      "request_index": 1
+    },
+    "defense_classification": "not_eligible",
+    "source": {
+      "ip": "192.0.2.10",
+      "port": 54321
+    },
+    "input_error": {
+      "type": "input.error",
+      "category": "error",
+      "severity": "low",
+      "code": "malformed_request"
+    },
+    "integrity": {
+      "stream_id": "018f3c2a-7b1e-7c3d-8a4b-5c6d7e8f9a0d",
+      "sequence": 1,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "commitments": {
+        "source": "d5dcd054664e007dee493e90daf135ebfe65aa10200b65e25d2d699d5db46e04",
+        "capture": "6856c924a55eb14f385b666ac8ea019c2f6884c21250d51cf6919b61e03895f2"
+      },
+      "hash": "aface2ac45e66198beaa363799d683b2326285b2d443fa1183b5fdab973854ad"
+    }
+  }
+}

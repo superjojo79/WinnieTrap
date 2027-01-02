@@ -1,0 +1,114 @@
+{
+  "fixtures": [
+    {
+      "path": "valid/event_boundary_max_event.json",
+      "expected": "valid",
+      "reason": "projection de event/0.2/fixtures/valid/boundary_max_event.json"
+    },
+    {
+      "path": "valid/event_engine_error_with_session.json",
+      "expected": "valid",
+      "reason": "projection de event/0.2/fixtures/valid/engine_error_with_session.json"
+    },
+    {
+      "path": "valid/event_engine_error_without_session.json",
+      "expected": "valid",
+      "reason": "projection de event/0.2/fixtures/valid/engine_error_without_session.json"
+    },
+    {
+      "path": "valid/event_input_error_malformed_request.json",
+      "expected": "valid",
+      "reason": "projection de event/0.2/fixtures/valid/input_error_malformed_request.json"
+    },
+    {
+      "path": "valid/event_rule_event_code_injection_no_capture.json",
+      "expected": "valid",
+      "reason": "projection de event/0.2/fixtures/valid/rule_event_code_injection_no_capture.json"
+    },
+    {
+      "path": "valid/event_rule_event_ipv6_request_index_max.json",
+      "expected": "valid",
+      "reason": "projection de event/0.2/fixtures/valid/rule_event_ipv6_request_index_max.json"
+    },
+    {
+      "path": "valid/event_rule_event_path_traversal.json",
+      "expected": "valid",
+      "reason": "projection de event/0.2/fixtures/valid/rule_event_path_traversal.json"
+    },
+    {
+      "path": "valid/event_rule_event_unmatched.json",
+      "expected": "valid",
+      "reason": "projection de event/0.2/fixtures/valid/rule_event_unmatched.json"
+    },
+    {
+      "path": "valid/alert_heartbeat_missing.json",
+      "expected": "valid",
+      "reason": "leurre silencieux (ADR-0012 D11)"
+    },
+    {
+      "path": "valid/seal_minimal.json",
+      "expected": "valid",
+      "reason": "scellement ; contenu defini avec le recepteur"
+    },
+    {
+      "path": "invalid/event_with_capture.json",
+      "expected": "invalid",
+      "reason": "capture interdite au SIEM (ADR-0008 D7)"
+    },
+    {
+      "path": "invalid/event_source_with_salt.json",
+      "expected": "invalid",
+      "reason": "le sel permettrait de retrouver l'adresse apres effacement"
+    },
+    {
+      "path": "invalid/event_with_srcip.json",
+      "expected": "invalid",
+      "reason": "srcip declencherait une reponse active Wazuh"
+    },
+    {
+      "path": "invalid/root_with_srcip.json",
+      "expected": "invalid",
+      "reason": "srcip declencherait une reponse active Wazuh"
+    },
+    {
+      "path": "invalid/event_version_0_1.json",
+      "expected": "invalid",
+      "reason": "version 0.1 jamais exportee (ADR-0012 D10)"
+    },
+    {
+      "path": "invalid/event_missing_source.json",
+      "expected": "invalid",
+      "reason": "rule_event sans source"
+    },
+    {
+      "path": "invalid/kind_mismatch.json",
+      "expected": "invalid",
+      "reason": "nature et contenu incoherents"
+    },
+    {
+      "path": "invalid/kind_block_alert_reserved.json",
+      "expected": "invalid",
+      "reason": "reserve a M1a (T-011)"
+    },
+    {
+      "path": "invalid/raw_event_unwrapped.json",
+      "expected": "invalid",
+      "reason": "evenement brut, non projete"
+    },
+    {
+      "path": "invalid/alert_free_text.json",
+      "expected": "invalid",
+      "reason": "aucun texte libre"
+    },
+    {
+      "path": "invalid/alert_code_bad.json",
+      "expected": "invalid",
+      "reason": "code hors format"
+    },
+    {
+      "path": "invalid/seal_with_source.json",
+      "expected": "invalid",
+      "reason": "aucune adresse dans un scellement"
+    }
+  ]
+}
