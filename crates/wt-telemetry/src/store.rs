@@ -110,6 +110,17 @@ fn private_append(path: &Path) -> io::Result<File> {
     options.open(path)
 }
 
+/// Fichier de verrou. Windows refuse de verrouiller un fichier ouvert en ajout
+/// seul : il faut un acces en lecture et en ecriture.
+fn lock_file(path: &Path) -> io::Result<File> {
+    OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)
+}
+
 /// Rend durable la creation d'une entree du repertoire.
 pub(crate) fn sync_dir(path: &Path) -> io::Result<()> {
     if cfg!(unix) {
@@ -147,7 +158,7 @@ impl Store {
     /// est deja stocke arrete le demarrage.
     pub fn open(root: PathBuf, contract: EventContract, rules: KnownRules) -> Result<Self, String> {
         private_dir(&root).map_err(|error| error.to_string())?;
-        let lock = private_append(&root.join(LOCK_FILE)).map_err(|error| error.to_string())?;
+        let lock = lock_file(&root.join(LOCK_FILE)).map_err(|error| error.to_string())?;
         match lock.try_lock() {
             Ok(()) => {}
             Err(TryLockError::WouldBlock) => {
