@@ -236,7 +236,7 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 │   ├── wt-fingerprint/    # rendu octet-exact des réponses et profils (HTTP/1.x ordonné)
 │   ├── wt-engine/         # adaptateurs asynchrones : écoute HTTP, spool fsync, client sink, backend Podman, sink de test local
 │   ├── wt-gate/           # binaire `wt` : validate, gate mutation, deps (ne dépend jamais de wt-engine)
-│   ├── wt-telemetry/      # M0c : wt-relay et wt-receiver, TLS mutuel, hors de l'hôte du leurre (ADR-0012)
+│   ├── wt-telemetry/      # M0c : wt-receiver (réception et stockage ; mTLS, scellement et wt-relay à venir), hors de l'hôte du leurre (ADR-0012)
 │   └── wt-console/        # M1b : approbations ; M3a : supervision (processus séparé, rendu serveur sans JS)
 ├── rules/
 │   └── WT-R-0001/         # paquet : rule.json, README.md, fixtures/

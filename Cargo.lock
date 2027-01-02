@@ -1289,6 +1289,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "wt-telemetry"
+version = "0.1.0"
+dependencies = [
+ "httparse",
+ "mutants",
+ "serde_json",
+ "tokio",
+ "wt-core",
+]
+
+[[package]]
 name = "zerocopy"
 version = "0.8.66"
 source = "registry+https://github.com/rust-lang/crates.io-index"

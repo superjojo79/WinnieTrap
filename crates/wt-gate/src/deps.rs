@@ -517,12 +517,14 @@ fn allowed_direct(crate_name: &str) -> Option<(&'static [&'static str], &'static
         "httparse",
         "mutants",
     ];
+    const WT_TELEMETRY: &[&str] = &["wt-core", "serde_json", "httparse", "tokio", "mutants"];
     const NO_DEV: &[&str] = &[];
     match crate_name {
         "wt-core" => Some((WT_CORE, NO_DEV)),
         "wt-fingerprint" => Some((WT_FINGERPRINT, NO_DEV)),
         "wt-gate" => Some((WT_GATE, &["mutants"])),
         "wt-engine" => Some((WT_ENGINE, NO_DEV)),
+        "wt-telemetry" => Some((WT_TELEMETRY, NO_DEV)),
         _ => None,
     }
 }
@@ -1214,6 +1216,10 @@ mod tests {
         let (fingerprint_normal, fingerprint_dev) = allowed_direct("wt-fingerprint").unwrap();
         assert!(fingerprint_normal.contains(&"wt-core"));
         assert!(fingerprint_dev.is_empty());
+        let (telemetry_normal, telemetry_dev) = allowed_direct("wt-telemetry").unwrap();
+        assert!(telemetry_normal.contains(&"wt-core"));
+        assert!(!telemetry_normal.contains(&"wt-engine"));
+        assert!(telemetry_dev.is_empty());
         let (gate_normal, gate_dev) = allowed_direct("wt-gate").unwrap();
         assert!(gate_normal.contains(&"wt-fingerprint"));
         assert!(gate_normal.contains(&"jsonschema"));
