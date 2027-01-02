@@ -1237,6 +1237,7 @@ name = "wt-core"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "jsonschema",
  "mutants",
  "rand_chacha",
  "serde",
@@ -1285,6 +1286,17 @@ dependencies = [
  "serde_json",
  "wt-core",
  "wt-fingerprint",
+]
+
+[[package]]
+name = "wt-telemetry"
+version = "0.1.0"
+dependencies = [
+ "httparse",
+ "mutants",
+ "serde_json",
+ "tokio",
+ "wt-core",
 ]
 
 [[package]]

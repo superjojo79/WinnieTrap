@@ -2,17 +2,15 @@
 //! deduplication et ajout NDJSON synchronise avant accuse (ADR-0005 D14, D16,
 //! D17, D19).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
-use wt_core::events::EventEnvelope;
-use wt_core::{EventKind, INITIAL_PREV_HASH_HEX, RulePackage, envelope_hash, hex_lower, verify_v2};
+use wt_core::{BatchError, Chains, RulePackage, split_batch};
 
 use crate::error::{EngineError, Result};
-use crate::schema::{SchemaSet, ValidatedEvent, read_bounded_json};
+use crate::schema::{SchemaSet, read_bounded_json};
 use crate::sink_client::SinkAck;
 
 /// Taille maximale d'un corps de lot accepte (octets).
@@ -68,82 +66,6 @@ pub struct BatchAccepted {
     pub new_events: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct StoredEvent {
-    event_id: String,
-    hash: String,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-struct StreamState {
-    through_seq: u64,
-    events: BTreeMap<u64, StoredEvent>,
-    version: Option<String>,
-    sessions: BTreeMap<String, SessionTrack>,
-}
-
-/// Faits d'une session `wt.event/0.2` que ses evenements suivants respectent.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct SessionTrack {
-    ip: Option<Value>,
-    port: Option<Value>,
-    accepted_at: Option<Value>,
-    request_index: u64,
-    occurred_at: Option<Value>,
-}
-
-impl StreamState {
-    /// Refuse un flux qui melange les versions, ou une session dont la source
-    /// ou l'acceptation change, ou dont le rang de requete recule. Plusieurs
-    /// evenements d'une meme requete partagent son rang et son instant.
-    fn admit(&mut self, event: &ValidatedEvent) -> std::result::Result<(), &'static str> {
-        let version = &event.envelope.schema_version;
-        if self.version.get_or_insert_with(|| version.clone()) != version {
-            return Err("versions d'enveloppe melangees dans un flux");
-        }
-        let Some(id) = event.value.get("session_id").and_then(Value::as_str) else {
-            return Ok(());
-        };
-        let track = SessionTrack {
-            ip: event.value.pointer("/source/ip").cloned(),
-            port: event.value.pointer("/source/port").cloned(),
-            accepted_at: event
-                .value
-                .pointer("/transport_evidence/accepted_at")
-                .cloned(),
-            request_index: event
-                .value
-                .pointer("/transport_evidence/request_index")
-                .and_then(Value::as_u64)
-                .unwrap_or(0),
-            occurred_at: event.value.get("occurred_at").cloned(),
-        };
-        if let Some(previous) = self.sessions.get(id)
-            && (previous.ip != track.ip
-                || previous.port != track.port
-                || previous.accepted_at != track.accepted_at
-                || track.request_index < previous.request_index
-                // Les evenements d'une meme requete partagent son instant.
-                || (track.request_index == previous.request_index
-                    && track.occurred_at != previous.occurred_at))
-        {
-            return Err("session incoherente");
-        }
-        self.sessions.insert(id.to_owned(), track);
-        Ok(())
-    }
-
-    fn expected_prev(&self, sequence: u64) -> Option<String> {
-        if sequence <= 1 {
-            Some(INITIAL_PREV_HASH_HEX.to_owned())
-        } else {
-            self.events
-                .get(&sequence.saturating_sub(1))
-                .map(|event| event.hash.clone())
-        }
-    }
-}
-
 /// Magasin NDJSON du sink de test.
 pub struct SinkStore {
     schema: SchemaSet,
@@ -151,9 +73,7 @@ pub struct SinkStore {
     path: PathBuf,
     file: File,
     file_len: u64,
-    streams: BTreeMap<String, StreamState>,
-    seen_event_ids: BTreeSet<String>,
-    accepted_events: u64,
+    chains: Chains,
 }
 
 /// Charge les regles referencees depuis `--rules` et verifie leur schema.
@@ -274,9 +194,7 @@ impl SinkStore {
             path,
             file: read_only,
             file_len,
-            streams: BTreeMap::new(),
-            seen_event_ids: BTreeSet::new(),
-            accepted_events: 0,
+            chains: Chains::default(),
         };
         store.recover()?;
         store.file = file;
@@ -316,78 +234,13 @@ impl SinkStore {
                     "fichier NDJSON corrompu: ligne vide ou retour chariot isole",
                 ));
             }
-            let corrupt = |error: &str| {
-                EngineError::new(
-                    "sink",
-                    format!("fichier NDJSON corrompu ({error}): enveloppe invalide"),
-                )
-            };
-            let event = self.validate_envelope(content).map_err(corrupt)?;
-            let envelope = &event.envelope;
-            let stream_id = envelope.integrity.stream_id.clone();
-            let state = self.streams.entry(stream_id).or_default();
-            let sequence = envelope.integrity.sequence;
-            if sequence != state.through_seq.saturating_add(1) {
-                return Err(EngineError::new(
-                    "sink",
-                    "fichier NDJSON corrompu: sequence non consecutive",
-                ));
-            }
-            let expected_prev = state.expected_prev(sequence).ok_or_else(|| {
-                EngineError::new("sink", "fichier NDJSON corrompu: predecesseur absent")
-            })?;
-            if envelope.integrity.prev_hash != expected_prev {
-                return Err(EngineError::new(
-                    "sink",
-                    "fichier NDJSON corrompu: prev_hash incoherent",
-                ));
-            }
-            state.admit(&event).map_err(corrupt)?;
-            if !self.seen_event_ids.insert(envelope.event_id.clone()) {
-                return Err(EngineError::new(
-                    "sink",
-                    "fichier NDJSON corrompu: event_id duplique",
-                ));
-            }
-            state.events.insert(
-                sequence,
-                StoredEvent {
-                    event_id: envelope.event_id.clone(),
-                    hash: envelope.integrity.hash.clone(),
-                },
-            );
-            state.through_seq = sequence;
-            self.accepted_events = self.accepted_events.saturating_add(1);
+            self.chains
+                .replay(&self.schema.contract, content)
+                .map_err(|error| {
+                    EngineError::new("sink", format!("fichier NDJSON corrompu: {error}"))
+                })?;
         }
         Ok(())
-    }
-
-    fn validate_envelope(&self, line: &str) -> std::result::Result<ValidatedEvent, &'static str> {
-        let validated = self
-            .schema
-            .validate_event_line(line)
-            .map_err(|_| "schema ou registre invalide")?;
-        let envelope = &validated.envelope;
-        if let Some(rule) = envelope.rule.as_ref() {
-            let key = (rule.id.clone(), rule.version.clone());
-            if !self.rules.contains(&key) {
-                return Err("regle inconnue");
-            }
-        }
-        if envelope.event_kind == EventKind::RuleEvent && envelope.rule.is_none() {
-            return Err("rule_event sans reference de regle");
-        }
-        if envelope.schema_version == wt_core::EVENT_SCHEMA_VERSION_V2 {
-            verify_v2(&validated.value)?;
-        } else {
-            let typed: EventEnvelope = serde_json::from_value(validated.value.clone())
-                .map_err(|_| "version d'enveloppe non supportee")?;
-            let digest = envelope_hash(&typed).map_err(|_| "canonicalisation impossible")?;
-            if hex_lower(&digest) != typed.integrity.hash {
-                return Err("hash d'enveloppe incoherent");
-            }
-        }
-        Ok(validated)
     }
 
     /// Ingenere un lot NDJSON d'un seul flux. Tout ou rien : validation
@@ -399,94 +252,16 @@ impl SinkStore {
         if body.len() > MAX_BATCH_BODY_BYTES {
             return Err(StoreError::TooLarge("lot trop grand"));
         }
-        let text =
-            std::str::from_utf8(body).map_err(|_| StoreError::BadRequest("utf8 invalide"))?;
-        let Some(without_trailer) = text.strip_suffix('\n') else {
-            return Err(StoreError::BadRequest("lot sans saut de ligne final"));
-        };
-        if without_trailer.is_empty() {
-            return Err(StoreError::BadRequest("lot vide"));
-        }
-        let mut lines: Vec<&str> = Vec::new();
-        for raw in without_trailer.split('\n') {
-            if raw.is_empty() {
-                return Err(StoreError::BadRequest("ligne vide dans le lot"));
-            }
-            if raw.contains('\r') {
-                return Err(StoreError::BadRequest("retour chariot interdit"));
-            }
-            lines.push(raw);
-        }
-        if lines.len() > MAX_BATCH_EVENTS {
-            return Err(StoreError::TooLarge("trop d'evenements dans le lot"));
-        }
-        let mut trial_streams = self.streams.clone();
-        let mut trial_seen = self.seen_event_ids.clone();
-        let mut new_lines: Vec<String> = Vec::new();
-        let mut batch_stream: Option<String> = None;
-        let mut new_events: u64 = 0;
-        for line in &lines {
-            let event = self
-                .validate_envelope(line)
-                .map_err(StoreError::BadRequest)?;
-            let envelope = &event.envelope;
-            let stream_id = envelope.integrity.stream_id.clone();
-            match &batch_stream {
-                Some(expected) if expected != &stream_id => {
-                    return Err(StoreError::BadRequest("lot multi-flux"));
-                }
-                Some(_) => {}
-                None => batch_stream = Some(stream_id.clone()),
-            }
-            let sequence = envelope.integrity.sequence;
-            let state = trial_streams.entry(stream_id).or_default();
-            if sequence <= state.through_seq {
-                let Some(stored) = state.events.get(&sequence) else {
-                    return Err(StoreError::BadRequest("sequence acquittee absente"));
-                };
-                if stored.event_id != envelope.event_id || stored.hash != envelope.integrity.hash {
-                    return Err(StoreError::BadRequest("evenement deja acquitte divergent"));
-                }
-                let Some(expected_prev) = state.expected_prev(sequence) else {
-                    return Err(StoreError::BadRequest("predecesseur absent"));
-                };
-                if envelope.integrity.prev_hash != expected_prev {
-                    return Err(StoreError::BadRequest("prev_hash incoherent"));
-                }
-                continue;
-            }
-            if sequence != state.through_seq.saturating_add(1) {
-                return Err(StoreError::BadRequest("sequence non consecutive"));
-            }
-            let Some(expected_prev) = state.expected_prev(sequence) else {
-                return Err(StoreError::BadRequest("predecesseur absent"));
-            };
-            if envelope.integrity.prev_hash != expected_prev {
-                return Err(StoreError::BadRequest("prev_hash incoherent"));
-            }
-            state.admit(&event).map_err(StoreError::BadRequest)?;
-            if trial_seen.contains(&envelope.event_id) {
-                return Err(StoreError::BadRequest("event_id duplique"));
-            }
-            trial_seen.insert(envelope.event_id.clone());
-            state.events.insert(
-                sequence,
-                StoredEvent {
-                    event_id: envelope.event_id.clone(),
-                    hash: envelope.integrity.hash.clone(),
-                },
-            );
-            state.through_seq = sequence;
-            new_lines.push((*line).to_owned());
-            new_events = new_events.saturating_add(1);
-        }
-        let Some(stream_id) = batch_stream else {
-            return Err(StoreError::BadRequest("lot vide"));
-        };
-        let through_seq = trial_streams
-            .get(&stream_id)
-            .map(|state| state.through_seq)
-            .unwrap_or(0);
+        let lines = split_batch(body, MAX_BATCH_EVENTS).map_err(|error| match error {
+            BatchError::TooMany => StoreError::TooLarge("trop d'evenements dans le lot"),
+            BatchError::Invalid(code) => StoreError::BadRequest(code),
+        })?;
+        let plan = self
+            .chains
+            .plan(&self.schema.contract, &self.rules, &lines)
+            .map_err(StoreError::BadRequest)?;
+        let (stream_id, through_seq) = (plan.stream_id.clone(), plan.through_seq);
+        let new_events = plan.new_events();
         if new_events == 0 {
             return Ok(BatchAccepted {
                 ack: SinkAck::new(stream_id, through_seq, 0),
@@ -494,8 +269,8 @@ impl SinkStore {
             });
         }
         let mut payload: Vec<u8> = Vec::new();
-        for line in &new_lines {
-            payload.extend_from_slice(line.as_bytes());
+        for event in &plan.new_lines {
+            payload.extend_from_slice(event.line.as_bytes());
             payload.push(b'\n');
         }
         let payload_len = u64::try_from(payload.len()).unwrap_or(u64::MAX);
@@ -509,9 +284,7 @@ impl SinkStore {
             return Err(StoreError::Io(error.to_string()));
         }
         self.file_len = self.file_len.saturating_add(payload_len);
-        self.streams = trial_streams;
-        self.seen_event_ids = trial_seen;
-        self.accepted_events = self.accepted_events.saturating_add(new_events);
+        self.chains.commit(plan);
         Ok(BatchAccepted {
             ack: SinkAck::new(stream_id, through_seq, new_events),
             new_events,
@@ -520,12 +293,12 @@ impl SinkStore {
 
     /// Nombre cumule d'evenements acceptes.
     pub fn accepted_events(&self) -> u64 {
-        self.accepted_events
+        self.chains.accepted_events()
     }
 
     /// Nombre de flux connus.
     pub fn streams_count(&self) -> usize {
-        self.streams.len()
+        self.chains.streams_count()
     }
 
     /// Chemin du journal NDJSON.
@@ -647,6 +420,8 @@ pub(crate) fn seal_test_events(count: usize, stream_id: &str) -> Vec<String> {
 mod tests {
     use super::*;
     use wt_core::RuleRef;
+    use wt_core::events::EventEnvelope;
+    use wt_core::{envelope_hash, hex_lower};
 
     fn repo_root() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -1233,17 +1008,5 @@ mod tests {
             ))
         );
         assert_eq!(store.accepted_events(), 0);
-    }
-
-    #[test]
-    fn v2_events_of_one_request_share_their_time() {
-        let lines = seal_v2_events(&[(1, "127.0.0.1"), (1, "127.0.0.1")]);
-        let (store, _path) = setup("v2-same-rank");
-        let mut state = StreamState::default();
-        let first = store.validate_envelope(&lines[0]).unwrap();
-        state.admit(&first).unwrap();
-        let mut later = store.validate_envelope(&lines[1]).unwrap();
-        later.value["occurred_at"] = Value::from("2027-01-01T00:00:50.000000Z");
-        assert_eq!(state.admit(&later), Err("session incoherente"));
     }
 }

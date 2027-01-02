@@ -48,6 +48,7 @@ mod tests;
 
 pub mod canonical;
 pub mod capture;
+pub mod contract;
 pub mod events;
 pub mod events_v2;
 pub mod fingerprint;
@@ -55,12 +56,15 @@ pub mod hash;
 pub mod ids;
 pub mod interpreter;
 pub mod model;
+pub mod reception;
+pub mod registry;
 pub mod text;
 pub mod time;
 pub mod views;
 
 pub use canonical::{CanonicalError, canonicalize_json};
 pub use capture::{BoundedCapture, project_bytes};
+pub use contract::{EventContract, EventHeader, ValidatedEvent};
 pub use events::{
     Backend, CaptureValue, DecoyRef, EVENT_SCHEMA_VERSION, EngineErrorCode, EnvelopeMeta,
     Environment, EventCapture, EventChain, EventEnvelope, EventError, EventKind, EventPayload,
@@ -118,3 +122,9 @@ pub const MAX_RESPONSE_DEPTH: usize = 4;
 pub(crate) fn usz(value: u64) -> usize {
     usize::try_from(value).unwrap_or(usize::MAX)
 }
+
+pub use reception::{
+    BatchError, Chains, KnownRules, NewLine, Plan, SINK_ACK_SCHEMA, SinkAck, check_event,
+    split_batch,
+};
+pub use registry::{EventRegistry, RegistryEvent, ReservedEvent};

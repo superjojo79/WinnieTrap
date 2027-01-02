@@ -134,6 +134,7 @@ La pile est Rust, avec la toolchain `1.101.0` épinglée par `rust-toolchain.tom
 | `wt-fingerprint` | Présent | Rendu octet-exact HTTP/1.x et rendu des profils d’empreinte, sans dépendance asynchrone. |
 | `wt-engine` | Présent | Adaptateurs asynchrones : écoute HTTP, spool avec `fsync`, client sink HTTP/1.1 sur socket Unix, backend Podman minimal et sink de test. |
 | `wt-gate` | Présent | Binaire `wt` : validation, contrôle de mutation et contrôle des dépendances ; ne dépend jamais de `wt-engine`. |
+| `wt-telemetry` | Partiel | Binaire `wt-receiver` : réception et stockage des événements 0.2 sur socket Unix de test ; ni TLS ni scellement (ADR-0012, étape 1 sur 5). |
 | `wt-console` | M1b, non créé | Processus séparé d’approbation et de supervision, rendu serveur sans JavaScript. |
 | `winnietrap-decoy` | Présent | Point d’entrée du leurre M0. |
 | `wt-test-sink` | Présent | Banc de réception des événements pour les tests, pas un sink de production. |

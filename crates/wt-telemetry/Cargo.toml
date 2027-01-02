@@ -1,0 +1,27 @@
+[package]
+name = "wt-telemetry"
+description = "Recepteur d'evenements WinnieTrap, hors de l'hote du leurre (ADR-0012)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "wt-receiver"
+path = "src/bin/wt-receiver.rs"
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# ADR-0002 A-28 : activee seulement par cargo-mutants.
+mutants = ["dep:mutants"]
+
+[dependencies]
+wt-core = { path = "../wt-core" }
+serde_json.workspace = true
+httparse.workspace = true
+tokio.workspace = true
+mutants = { workspace = true, optional = true }
