@@ -123,9 +123,7 @@ fn complete_lines(path: &Path) -> io::Result<Vec<String>> {
         let mut aside = private_append(&path.with_extension("partial"))?;
         aside.write_all(tail)?;
         aside.sync_all()?;
-        let file = OpenOptions::new().write(true).open(path)?;
-        file.set_len(u64::try_from(end).unwrap_or(u64::MAX))?;
-        file.sync_all()?;
+        truncate(path, u64::try_from(end).unwrap_or(u64::MAX))?;
         eprintln!(
             "alerte : fin d'ecriture incomplete mise de cote : {}",
             path.display()
@@ -262,8 +260,8 @@ impl Store {
         let mut touched = Vec::new();
         let result = append_days(&self.root, &directory, &days, &mut touched);
         result.map_err(|error| {
-            for (file, length) in touched {
-                if file.set_len(length).and_then(|()| file.sync_all()).is_err() {
+            for (path, length) in touched {
+                if truncate(&path, length).is_err() {
                     eprintln!("alerte : lot partiel non retire, a verifier");
                 }
             }
@@ -272,11 +270,19 @@ impl Store {
     }
 }
 
+/// Ramene un fichier a `length`. Il faut un acces en ecriture : Windows
+/// refuse de raccourcir un fichier ouvert en ajout seul.
+fn truncate(path: &Path, length: u64) -> io::Result<()> {
+    let file = OpenOptions::new().write(true).open(path)?;
+    file.set_len(length)?;
+    file.sync_all()
+}
+
 fn append_days(
     root: &Path,
     directory: &Path,
     days: &BTreeMap<&str, Vec<u8>>,
-    touched: &mut Vec<(File, u64)>,
+    touched: &mut Vec<(PathBuf, u64)>,
 ) -> io::Result<()> {
     private_dir(directory)?;
     sync_dir(root)?;
@@ -284,7 +290,7 @@ fn append_days(
         let path = directory.join(format!("{day}.ndjson"));
         let mut file = private_append(&path)?;
         let length = file.metadata()?.len();
-        touched.push((file.try_clone()?, length));
+        touched.push((path, length));
         file.write_all(payload)?;
         file.sync_all()?;
     }
