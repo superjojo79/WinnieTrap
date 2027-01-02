@@ -20,6 +20,8 @@ Trois piliers :
 
 La crédibilité d’un leurre ne se limite pas à son comportement fautif : bannières, en-têtes, pages d’erreur, ressources par défaut, dialecte protocolaire et profil d’empreinte doivent rester cohérents. Une réponse imparfaite peut être acceptable ; une preuve perdue ou falsifiable est un défaut bloquant.
 
+Le [positionnement face aux honeypots et outils existants](docs/vision/positionnement.md) précise les comparaisons, les licences et les choix de réutilisation ou de refus.
+
 ## De la CVE à la réponse défensive
 
 ```text
