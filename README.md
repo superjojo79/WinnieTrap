@@ -35,7 +35,7 @@ CVE -> agent générateur + skill -> règle interprétable -> moteur -> leurre
 6. **Soumettre** une PR dédiée, accompagnée du rapport de gate et d’une revue humaine.
 7. **Exploiter** les événements selon des playbooks distincts : une règle ne déclenche jamais directement une action défensive.
 
-Le skill cible `cve-to-rule` reste à créer ; il est prévu au jalon M0b. Son absence ne doit pas être masquée par un lien vers un répertoire inexistant.
+Le skill [`cve-to-rule`](skills/cve-to-rule/SKILL.md) guide cette transformation, avec un exemple complet et une liste de contrôle.
 
 ## Concepts clés
 

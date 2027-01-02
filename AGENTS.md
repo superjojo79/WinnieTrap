@@ -19,7 +19,7 @@ Deux rôles d'agent, à ne pas confondre :
 | Rôle | Ce qu'il fait | Où sont ses instructions |
 | --- | --- | --- |
 | Agent de codage | Contribue au dépôt : moteur, schéma, connecteurs, playbooks, outillage, documentation. | Ce fichier. |
-| Agent générateur de règles | Transforme une CVE en règle candidate avec ses tests. | Ce fichier et le skill `cve-to-rule` (à créer, voir section 4). |
+| Agent générateur de règles | Transforme une CVE en règle candidate avec ses tests. | Ce fichier et le skill [`cve-to-rule`](skills/cve-to-rule/SKILL.md) (section 4). |
 
 ## 2. Invariants non négociables
 
@@ -120,7 +120,7 @@ Un connecteur validé contre un simulateur peut être fusionné et livré désac
 
 ## 4. Workflow de l'agent générateur de règles (CVE -> règle)
 
-Le skill vit à l'emplacement cible `skills/cve-to-rule/SKILL.md` (à créer au jalon M0b, ADR-0009). Il partage le schéma de règle avec le moteur et le gate : une seule source de vérité, pour que l'agent ne dérive jamais du contrat.
+Le skill est dans [`skills/cve-to-rule/SKILL.md`](skills/cve-to-rule/SKILL.md). Il partage le schéma de règle avec le moteur et le gate : une seule source de vérité, pour que l'agent ne dérive jamais du contrat.
 
 1. **Lire** le skill `cve-to-rule` et le schéma de règle courant.
 2. **Collecter** les sources : NVD/CVE, avis CNA et éditeur, correctif, PoC publics si disponibles. Citer chaque source (URL, date de consultation) et vérifier la licence de tout contenu réutilisé.
@@ -199,6 +199,8 @@ Règles de forme :
 | Campagne de calibration (laboratoire local uniquement, jamais en CI) | `powershell -ExecutionPolicy Bypass -File tools\fingerprint-lab\run-campaign.ps1 -RunId <id> -Rounds 3` ; réseau Podman `--internal`, aucune cible publique, sorties brutes hors suivi Git (répertoire ignoré du worktree, pas physiquement hors dépôt ; D27 non strictement satisfait) sous `deploy/podman/out/fingerprint-lab/<RunId>/`, nettoyage ciblé `wt-cal-*` uniquement ; voir `tools/fingerprint-lab/README.md` et `docs/guides/poste-windows-podman.md` |
 | Validation d'un rapport de calibration | `python3 tools/fingerprint-lab/validate-report.py --report-dir tools/fingerprint-lab/reports/T-012-2027-01-01` (hors-ligne, stdlib ; `--skip-raw` pour sauter le contrôle des sorties brutes absentes) |
 | Validation d'une règle | `cargo run -p wt-gate --locked --bin wt -- validate rules/WT-R-xxxx` |
+| Fixtures d'une règle | `python3 skills/cve-to-rule/scripts/sync_fixtures.py rules/WT-R-xxxx` (écrit les fixtures et leurs SHA-256) |
+| Résumé du schéma du skill | `python3 skills/cve-to-rule/scripts/schema_summary.py` après un changement du schéma ; `--check` en CI ; tests : `python3 skills/cve-to-rule/scripts/test_scripts.py` |
 
 Sur Windows, préfixer le `PATH` par `%USERPROFILE%\.cargo\bin` (rustup). WSL2 Ubuntu sert de second environnement de test ; la CI GitHub Actions est la référence d'acceptation (ubuntu-latest épinglée et matrice Windows).
 

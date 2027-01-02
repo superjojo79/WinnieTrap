@@ -2,3 +2,6 @@
 mutants.out*
 bom.cdx.json
 *.log
+
+# Bytecode Python
+__pycache__/
