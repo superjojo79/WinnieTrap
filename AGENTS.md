@@ -191,7 +191,7 @@ Règles de forme :
 | Build | `cargo build --workspace --locked` |
 | Tests unitaires | `cargo test --workspace --lib --locked` |
 | Tests d'intégration | `cargo test --workspace --test '*' --locked` |
-| Tests de mutation | `cargo mutants --workspace --cargo-arg=--locked --jobs <N>` (N = vCPU du runner, 4 en CI, avec `CARGO_BUILD_JOBS=2` et `RUST_TEST_THREADS=2`) puis `cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json` (passage complet). Sur un diff : voir le travail `mutation` de `.github/workflows/ci.yml` et `wt gate mutation-diff` (ADR-0010) |
+| Tests de mutation | `cargo mutants --workspace --cargo-arg=--locked --jobs <N>` (N = vCPU du runner, 4 en CI, avec `CARGO_BUILD_JOBS=2` et `RUST_TEST_THREADS=2`) puis `cargo run -p wt-gate --locked --bin wt -- gate mutation mutants.out/outcomes.json` (passage complet). Sous Linux, précéder `cargo mutants` de `ulimit -v 3145728` (D-059). Sur un diff : voir le travail `mutation` de `.github/workflows/ci.yml` et `wt gate mutation-diff` (ADR-0010) |
 | Portée de la mutation d'une PR | `bash tools/ci/mutation-scope.sh "$(git merge-base origin/master HEAD)" HEAD` ; tests : `bash tools/ci/mutation-scope-test.sh` |
 | SCA | `cargo deny check` et `cargo audit` |
 | Lint | `cargo fmt --all -- --check` et `cargo clippy --workspace --all-targets --locked -- -D warnings` |

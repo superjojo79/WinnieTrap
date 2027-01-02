@@ -290,6 +290,9 @@ jobs:
           if [ "${MODE}" = diff ]; then
             args+=(--in-diff "${RUNNER_TEMP}/pr.diff")
           fi
+          # Mémoire virtuelle bornée à 3 Gio par processus (D-059) : un mutant
+          # qui alloue sans fin échoue à l'allocation au lieu d'épuiser le runner.
+          ulimit -v 3145728
           cargo mutants "${args[@]}"
 
       - name: Évaluer la mutation (wt gate)
