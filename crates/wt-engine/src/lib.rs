@@ -52,5 +52,6 @@ pub mod sink;
 pub mod sink_client;
 pub mod sink_store;
 pub mod spool;
+pub mod tfo;
 
 pub use error::{EngineError, Result};

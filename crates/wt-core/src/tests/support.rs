@@ -76,6 +76,7 @@ pub fn meta() -> EnvelopeMeta {
             transport: Transport::Tcp,
             established: true,
         },
+        session: None,
     }
 }
 

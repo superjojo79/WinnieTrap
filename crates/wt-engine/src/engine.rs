@@ -8,17 +8,20 @@ use std::time::Instant;
 
 use tokio::sync::Mutex;
 use wt_core::{
-    Backend, DecoyRef, EngineErrorCode, EnvelopeMeta, Environment, EvalContext, Evaluation,
-    EvaluationOutcome, EventChain, EventPayload, PendingEvent, RenderEnv, Request, ResponsePlan,
-    RulePackage, RuleRef, SeededUuidV7, Source, Transport, derive_seed, evaluate, evaluate_initial,
-    pending_events,
+    Backend, DecoyRef, DefenseClassification, EngineErrorCode, EnvelopeMeta, Environment,
+    EvalContext, Evaluation, EvaluationOutcome, EventChain, EventPayload, PendingEvent, RenderEnv,
+    Request, ResponsePlan, RulePackage, RuleRef, Salts, SeededUuidV7, SessionMeta, Source,
+    Transport, derive_seed, evaluate, evaluate_initial, pending_events,
 };
+use wt_core::{Clock, IdSource};
 use wt_fingerprint::{
     ConnectionPolicy, HttpVersion, RenderError, RenderOptions, ResolvedProfile,
     default_resource_plan, render_response,
 };
 
 use crate::clock::SystemClock;
+use crate::entropy::read_os_salts;
+use crate::error::Result;
 use crate::schema::SchemaSet;
 use crate::spool::{AppendItem, Spool};
 
@@ -44,6 +47,17 @@ pub struct EngineParams {
     pub hostname: String,
     /// Port du profil.
     pub port: u16,
+    /// Version d'enveloppe emise.
+    pub event_version: EventVersion,
+}
+
+/// Version d'enveloppe emise par le leurre ; une seule par flux.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EventVersion {
+    /// `wt.event/0.1`, reserve au banc d'essai.
+    V01,
+    /// `wt.event/0.2`, exigee en exposition reelle.
+    V02,
 }
 
 struct ChainState {
@@ -57,15 +71,17 @@ pub struct SessionState {
     rule_state: String,
     requests_served: u64,
     started: Instant,
+    session_id: String,
+    accepted_micros: u64,
 }
 
 impl SessionState {
-    /// Ouvre une session dans l'etat initial de la regle.
-    pub fn new(rule: &RulePackage) -> Self {
-        Self {
-            rule_state: rule.initial_state().to_owned(),
-            requests_served: 0,
-            started: Instant::now(),
+    /// Faits de session de la requete en cours (apres son evaluation).
+    fn facts(&self) -> SessionMeta {
+        SessionMeta {
+            session_id: self.session_id.clone(),
+            accepted_micros: self.accepted_micros,
+            request_index: self.requests_served,
         }
     }
 
@@ -113,6 +129,9 @@ pub struct EngineRuntime {
     hostname: String,
     port: u16,
     delay_seed: [u8; 32],
+    event_version: EventVersion,
+    salts: fn() -> Result<Salts>,
+    session_ids: std::sync::Mutex<SeededUuidV7>,
     chain: Mutex<ChainState>,
 }
 
@@ -123,6 +142,7 @@ impl EngineRuntime {
         let limits = wt_core::EffectiveLimits::from_rule(&params.rule);
         let delay_seed = derive_seed(&params.seed, b"eval-delay");
         let ids_seed = derive_seed(&params.seed, b"event-ids");
+        let session_seed = derive_seed(&params.seed, b"session-ids");
         let backend = backend_from_profile(&params.resolved);
         let decoy_id = params.resolved.decoy_id.clone();
         let chain = EventChain::new(params.stream_id.clone());
@@ -141,10 +161,33 @@ impl EngineRuntime {
             hostname: params.hostname,
             port: params.port,
             delay_seed,
+            event_version: params.event_version,
+            salts: read_os_salts,
+            session_ids: std::sync::Mutex::new(SeededUuidV7::from_seed(session_seed)),
             chain: Mutex::new(ChainState {
                 chain,
                 ids: SeededUuidV7::from_seed(ids_seed),
             }),
+        }
+    }
+
+    /// Ouvre la session d'une connexion TCP qui vient d'etre acceptee, dans
+    /// l'etat initial de la regle.
+    pub fn open_session(&self) -> SessionState {
+        let accepted_micros = self.clock.epoch_micros();
+        // Le generateur reste utilisable apres une panique : il n'a pas
+        // d'invariant a proteger.
+        let session_id = self
+            .session_ids
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .next_id(accepted_micros.checked_div(1_000).unwrap_or(0));
+        SessionState {
+            rule_state: self.rule.initial_state().to_owned(),
+            requests_served: 0,
+            started: Instant::now(),
+            session_id,
+            accepted_micros,
         }
     }
 
@@ -176,9 +219,16 @@ impl EngineRuntime {
         evaluation.response.clone()
     }
 
-    /// Metadonnees d'enveloppe pour une source TCP donnee.
-    pub fn envelope_meta(&self, source_ip: String, source_port: u16) -> EnvelopeMeta {
+    /// Metadonnees d'enveloppe de la requete en cours d'une session, a
+    /// construire apres son evaluation.
+    pub fn envelope_meta(
+        &self,
+        source_ip: String,
+        source_port: u16,
+        session: &SessionState,
+    ) -> EnvelopeMeta {
         EnvelopeMeta {
+            session: Some(session.facts()),
             decoy: DecoyRef {
                 id: self.decoy_id.clone(),
                 instance_id: self.instance_id.clone(),
@@ -308,21 +358,14 @@ impl EngineRuntime {
         let mut schema_fatal = false;
         for event in pending {
             let mut attempt = trial.clone();
-            match attempt.seal(
-                &event,
-                meta,
-                occurred_micros,
-                self.clock.as_ref(),
-                &mut guard.ids,
-                self.limits.max_event_bytes,
-            ) {
+            match self.seal_line(&mut attempt, &event, meta, occurred_micros, &mut guard.ids) {
                 Ok(sealed) => {
                     let terminal = matches!(event.body, EventPayload::EngineError { .. });
-                    match self.schema.validate_event_line(&sealed.line) {
+                    match self.schema.validate_event_line(&sealed) {
                         Ok(_) => {
                             trial = attempt;
                             items.push(AppendItem {
-                                line: sealed.line,
+                                line: sealed,
                                 terminal,
                             });
                         }
@@ -346,7 +389,12 @@ impl EngineRuntime {
                         }
                     }
                 }
-                Err(_) => {
+                Err(SealFailure::Entropy) => {
+                    // Sans sel, aucun evenement 0.2 n'est effacable : fail-closed.
+                    schema_fatal = true;
+                    break;
+                }
+                Err(SealFailure::Event) => {
                     // Echec de scellement (trop grand/canonicalisation) :
                     // chaine inchangee, on emet engine.error internal_error.
                     match self.seal_engine_error(
@@ -394,23 +442,56 @@ impl EngineRuntime {
             version: self.rule.manifest.version.clone(),
         };
         let pending = PendingEvent::engine_error(Some(rule_ref), code);
-        let sealed = trial
-            .seal(
-                &pending,
-                meta,
-                occurred_micros,
-                self.clock.as_ref(),
-                ids,
-                self.limits.max_event_bytes,
-            )
+        let sealed = self
+            .seal_line(trial, &pending, meta, occurred_micros, ids)
             .ok()?;
-        match self.schema.validate_event_line(&sealed.line) {
+        match self.schema.validate_event_line(&sealed) {
             Ok(_) => Some(AppendItem {
-                line: sealed.line,
+                line: sealed,
                 terminal: true,
             }),
             Err(_) => None,
         }
+    }
+
+    /// Scelle un evenement dans la version du flux et rend sa ligne NDJSON.
+    fn seal_line(
+        &self,
+        chain: &mut EventChain,
+        pending: &PendingEvent,
+        meta: &EnvelopeMeta,
+        occurred_micros: u64,
+        ids: &mut SeededUuidV7,
+    ) -> std::result::Result<String, SealFailure> {
+        let clock = self.clock.as_ref();
+        let max = self.limits.max_event_bytes;
+        match self.event_version {
+            EventVersion::V01 => chain
+                .seal(pending, meta, occurred_micros, clock, ids, max)
+                .map(|sealed| sealed.line),
+            EventVersion::V02 => {
+                let salts = (self.salts)().map_err(|_| SealFailure::Entropy)?;
+                let classification = match &pending.body {
+                    EventPayload::RuleEvent(body) => {
+                        self.schema.registry_v2.classification(&body.event_type)
+                    }
+                    _ => DefenseClassification::NotEligible,
+                };
+                chain
+                    .seal_v2(
+                        pending,
+                        meta,
+                        classification,
+                        &salts,
+                        occurred_micros,
+                        clock,
+                        ids,
+                        max,
+                    )
+                    .map(|sealed| sealed.line)
+            }
+        }
+        .map_err(|_| SealFailure::Event)
     }
 
     /// Tente d'ajouter un `engine.error spool_failure` (reserve) apres un echec
@@ -442,6 +523,11 @@ impl EngineRuntime {
             }
         }
     }
+}
+
+enum SealFailure {
+    Entropy,
+    Event,
 }
 
 fn backend_from_profile(resolved: &ResolvedProfile) -> Backend {
@@ -521,6 +607,7 @@ mod tests {
             instance_id: "01900000-0000-7000-8000-0000000000bb".to_owned(),
             hostname: "web-intranet-01".to_owned(),
             port: 80,
+            event_version: EventVersion::V01,
         });
         Harness {
             runtime,
@@ -561,14 +648,18 @@ mod tests {
     fn evaluate_traversal_and_enqueue_valid_event() {
         let harness = harness("happy", 0);
         let request = traversal_request();
-        let mut session = SessionState::new(&harness.runtime.rule);
+        let mut session = harness.runtime.open_session();
         let evaluation = harness.runtime.evaluate(&request, &mut session);
         assert!(matches!(evaluation.outcome, EvaluationOutcome::Rule { .. }));
         assert_eq!(evaluation.response.status, 200);
         assert_eq!(session.requests_served(), 1);
         let plan = harness.runtime.effective_plan(&request, &evaluation);
         assert_eq!(plan.status, 200);
-        let meta = harness.runtime.envelope_meta("127.0.0.1".to_owned(), 40000);
+        let meta = harness.runtime.envelope_meta(
+            "127.0.0.1".to_owned(),
+            40000,
+            &harness.runtime.open_session(),
+        );
         let occurred = harness.runtime.clock.epoch_micros();
         let result = block_on(harness.runtime.enqueue(&evaluation, &meta, occurred));
         assert_eq!(result, EnqueueResult::Captured);
@@ -605,7 +696,7 @@ mod tests {
             transition.next = "done".to_owned();
         }
         let request = traversal_request();
-        let mut session = SessionState::new(&harness.runtime.rule);
+        let mut session = harness.runtime.open_session();
         let first = harness.runtime.evaluate(&request, &mut session);
         assert_eq!(first.response.status, 200);
         let second = harness.runtime.evaluate(&request, &mut session);
@@ -624,7 +715,7 @@ mod tests {
             &[("Host", "web-intranet-01")],
             b"",
         );
-        let mut session = SessionState::new(&harness.runtime.rule);
+        let mut session = harness.runtime.open_session();
         let evaluation = harness.runtime.evaluate(&request, &mut session);
         assert!(matches!(evaluation.outcome, EvaluationOutcome::Rule { .. }));
         let plan = harness.runtime.effective_plan(&request, &evaluation);
@@ -671,7 +762,11 @@ mod tests {
             version: "0.1.0".to_owned(),
         };
         let pending = PendingEvent::rule_event(rule_ref, &emission, None);
-        let meta = harness.runtime.envelope_meta("127.0.0.1".to_owned(), 40000);
+        let meta = harness.runtime.envelope_meta(
+            "127.0.0.1".to_owned(),
+            40000,
+            &harness.runtime.open_session(),
+        );
         let occurred = harness.runtime.clock.epoch_micros();
         let result = block_on(
             harness
@@ -706,9 +801,13 @@ mod tests {
         let harness = harness("chain", 0);
         let request =
             Request::structured("GET", "/", "HTTP/1.1", &[("Host", "web-intranet-01")], b"");
-        let meta = harness.runtime.envelope_meta("127.0.0.1".to_owned(), 40000);
+        let meta = harness.runtime.envelope_meta(
+            "127.0.0.1".to_owned(),
+            40000,
+            &harness.runtime.open_session(),
+        );
         let occurred = harness.runtime.clock.epoch_micros();
-        let mut session = SessionState::new(&harness.runtime.rule);
+        let mut session = harness.runtime.open_session();
         for _ in 0..3 {
             let evaluation = harness.runtime.evaluate(&request, &mut session);
             assert_eq!(
@@ -740,7 +839,7 @@ mod tests {
     fn input_error_is_enqueued_as_input_error_event() {
         let harness = harness("inputerr", 0);
         let request = Request::structured("FOO", "/", "HTTP/1.1", &[("Host", "a")], b"");
-        let mut session = SessionState::new(&harness.runtime.rule);
+        let mut session = harness.runtime.open_session();
         let evaluation = harness.runtime.evaluate(&request, &mut session);
         assert_eq!(
             evaluation.input_error(),
@@ -749,7 +848,11 @@ mod tests {
         let plan = harness.runtime.effective_plan(&request, &evaluation);
         assert_eq!(plan.status, 501);
         assert!(EngineRuntime::evaluation_forces_close(&evaluation));
-        let meta = harness.runtime.envelope_meta("127.0.0.1".to_owned(), 40000);
+        let meta = harness.runtime.envelope_meta(
+            "127.0.0.1".to_owned(),
+            40000,
+            &harness.runtime.open_session(),
+        );
         let occurred = harness.runtime.clock.epoch_micros();
         assert_eq!(
             block_on(harness.runtime.enqueue(&evaluation, &meta, occurred)),
@@ -777,7 +880,7 @@ mod tests {
         let harness = harness("limits", 0);
         let request =
             Request::structured("GET", "/", "HTTP/1.1", &[("Host", "web-intranet-01")], b"");
-        let mut session = SessionState::new(&harness.runtime.rule);
+        let mut session = harness.runtime.open_session();
         let max = harness.runtime.limits.max_requests_per_session;
         for _ in 0..max {
             let evaluation = harness.runtime.evaluate(&request, &mut session);
@@ -791,7 +894,7 @@ mod tests {
             }
         }
         assert!(harness.runtime.session_exhausted(&session));
-        let mut fresh = SessionState::new(&harness.runtime.rule);
+        let mut fresh = harness.runtime.open_session();
         let evaluation = harness.runtime.evaluate(&request, &mut fresh);
         fresh.started = Instant::now()
             .checked_sub(Duration::from_millis(
@@ -856,11 +959,12 @@ mod tests {
             instance_id: "01900000-0000-7000-8000-0000000000dd".to_owned(),
             hostname: "web-intranet-01".to_owned(),
             port: 80,
+            event_version: EventVersion::V01,
         });
         let request = traversal_request();
-        let mut session = SessionState::new(&runtime.rule);
+        let mut session = runtime.open_session();
         let evaluation = runtime.evaluate(&request, &mut session);
-        let meta = runtime.envelope_meta("127.0.0.1".to_owned(), 40000);
+        let meta = runtime.envelope_meta("127.0.0.1".to_owned(), 40000, &session);
         let occurred = runtime.clock.epoch_micros();
         let result = block_on(runtime.enqueue(&evaluation, &meta, occurred));
         assert_eq!(result, EnqueueResult::SpoolFailed);
@@ -898,6 +1002,65 @@ mod tests {
         assert!(text.starts_with("HTTP/1.1 503 Service Unavailable\r\n"));
         assert!(text.ends_with("\r\n\r\n"));
         assert!(text.contains("Connection: close\r\n"));
+        shutdown(harness);
+    }
+
+    /// Pire cas d'une attaque reconnue : cible, en-tete et corps au plus long.
+    /// L'enveloppe 0.2, plus longue, doit encore tenir dans la borne : sinon
+    /// un attaquant ferait perdre la capture de son attaque.
+    #[test]
+    fn worst_case_attack_still_fits_in_a_0_2_event() {
+        let mut harness = harness("worst-case", 60_000);
+        harness.runtime.event_version = EventVersion::V02;
+        let target = format!(
+            "/cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd?{}",
+            "\"".repeat(3_900)
+        );
+        let agent = "\"".repeat(1_024);
+        let body = vec![1u8; 8_192];
+        let request = Request::structured(
+            "GET",
+            &target,
+            "HTTP/1.1",
+            &[("Host", "web-intranet-01"), ("User-Agent", &agent)],
+            &body,
+        );
+        let mut session = harness.runtime.open_session();
+        let evaluation = harness.runtime.evaluate(&request, &mut session);
+        let meta = harness.runtime.envelope_meta(
+            "ffff:ffff:ffff:ffff:ffff:ffff:255.255.255.255".to_owned(),
+            65_535,
+            &session,
+        );
+        let occurred = harness.runtime.clock.epoch_micros();
+        let result = block_on(harness.runtime.enqueue(&evaluation, &meta, occurred));
+        assert_eq!(result, EnqueueResult::Captured);
+        let batch = block_on(harness.runtime.spool.next_batch(&[], 16, 100_000))
+            .unwrap()
+            .unwrap();
+        let line = &batch.entries[0].line;
+        let event = harness.runtime.schema.validate_event_line(line).unwrap();
+        assert_eq!(event.value["rule_event"]["type"], "wt.http.path_traversal");
+        println!("pire cas 0.2 : {} octets", line.len());
+        shutdown(harness);
+    }
+
+    #[test]
+    fn missing_salts_are_fail_closed() {
+        let mut harness = harness("no-salt", 60_000);
+        harness.runtime.event_version = EventVersion::V02;
+        harness.runtime.salts = || Err(crate::error::EngineError::new("entropy", "panne"));
+        let mut session = harness.runtime.open_session();
+        let evaluation = harness.runtime.evaluate(&traversal_request(), &mut session);
+        let meta = harness
+            .runtime
+            .envelope_meta("127.0.0.1".to_owned(), 40000, &session);
+        let occurred = harness.runtime.clock.epoch_micros();
+        let result = block_on(harness.runtime.enqueue(&evaluation, &meta, occurred));
+        assert_eq!(result, EnqueueResult::SchemaFatal);
+        // Le drapeau est pose par le fil du spool : l'instantane le synchronise.
+        block_on(harness.runtime.spool.snapshot()).unwrap();
+        assert!(harness.runtime.spool.is_saturated());
         shutdown(harness);
     }
 }

@@ -72,7 +72,7 @@ fn happy_path_traversal_response_and_chained_event() {
     assert_eq!(lines.len(), 1, "un evenement attendu: {lines:?}");
     let values = json_lines(&lines);
     let event = values.first().expect("valeur json");
-    assert_eq!(event["schema_version"], "wt.event/0.1");
+    assert_eq!(event["schema_version"], "wt.event/0.2");
     assert_eq!(event["event_kind"], "rule_event");
     let types = event_types(&lines);
     assert!(

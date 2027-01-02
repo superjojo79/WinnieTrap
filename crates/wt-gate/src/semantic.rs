@@ -39,7 +39,7 @@ pub struct EventRegistry {
     events: Vec<RegistryEvent>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 struct RegistryEvent {
     #[serde(rename = "type")]
     event_type: String,
@@ -1065,18 +1065,33 @@ fn check_rule_id(package: &RulePackage) -> Vec<Diagnostic> {
     out
 }
 
-/// Charge le registre d'evenements du depot.
+/// Charge le registre d'evenements du depot : celui de `wt.event/0.2`, exige
+/// en exposition reelle, apres avoir verifie qu'il reprend a l'identique chaque
+/// type du registre 0.1 encore emis par le banc d'essai.
 pub fn load_event_registry(repo_root: &Path) -> Result<EventRegistry, Diagnostic> {
-    let file = repo_root
-        .join("schema")
-        .join("event")
-        .join("0.1")
-        .join("registry.json");
-    let value = parse_strict_file(&file, "schema/event/0.1/registry.json")?;
+    let bench = load_registry_version(repo_root, "0.1")?;
+    let registry = load_registry_version(repo_root, "0.2")?;
+    match bench
+        .events
+        .iter()
+        .find(|event| !registry.events.contains(event))
+    {
+        Some(event) => Err(Diagnostic::new(
+            "E_REGISTRY",
+            "schema/event/0.2/registry.json",
+            format!("type 0.1 absent ou divergent en 0.2: {}", event.event_type),
+        )),
+        None => Ok(registry),
+    }
+}
+
+fn load_registry_version(repo_root: &Path, version: &str) -> Result<EventRegistry, Diagnostic> {
+    let name = format!("schema/event/{version}/registry.json");
+    let value = parse_strict_file(&repo_root.join(&name), &name)?;
     serde_json::from_value(value).map_err(|error| {
         Diagnostic::new(
             "E_REGISTRY",
-            "schema/event/0.1/registry.json",
+            &name,
             format!("registre d'evenements illisible: {error}"),
         )
     })

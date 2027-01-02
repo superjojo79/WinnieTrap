@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::canonical::{CanonicalError, canonicalize_json};
 use crate::capture::BoundedCapture;
+use crate::events_v2::SessionMeta;
 use crate::hash::{hex_lower, sha256_bytes};
 use crate::ids::{Clock, IdSource};
 use crate::interpreter::{Evaluation, EvaluationOutcome, RuleEventEmission};
@@ -468,6 +469,8 @@ pub struct EnvelopeMeta {
     pub environment: Environment,
     /// Source reseau.
     pub source: Source,
+    /// Faits de session (`wt.event/0.2` ; ignores en 0.1).
+    pub session: Option<SessionMeta>,
 }
 
 /// Erreur de scellement d'evenement.
@@ -482,6 +485,8 @@ pub enum EventError {
     },
     /// Erreur de canonicalisation.
     Canonical(CanonicalError),
+    /// Evenement 0.2 de regle ou d'entree sans session.
+    MissingSession,
 }
 
 impl Display for EventError {
@@ -491,6 +496,7 @@ impl Display for EventError {
                 write!(f, "evenement de {size} octets superieur a la borne {max}")
             }
             EventError::Canonical(error) => write!(f, "canonicalisation impossible : {error}"),
+            EventError::MissingSession => write!(f, "session absente d'un evenement 0.2"),
         }
     }
 }
@@ -517,6 +523,35 @@ pub fn envelope_hash(envelope: &EventEnvelope) -> Result<[u8; 32], CanonicalErro
     }
     let canonical = canonicalize_json(&value)?;
     Ok(sha256_bytes(canonical.as_bytes()))
+}
+
+/// Corps d'enveloppe d'un evenement : un seul des trois est present.
+pub(crate) fn error_bodies(
+    body: &EventPayload,
+) -> (Option<RuleEventBody>, Option<ErrorBody>, Option<ErrorBody>) {
+    match body {
+        EventPayload::RuleEvent(body) => (Some(body.clone()), None, None),
+        EventPayload::InputError { code } => (
+            None,
+            Some(ErrorBody {
+                event_type: "input.error".to_string(),
+                category: EventCategory::Error,
+                severity: Severity::Low,
+                code: code.code().to_string(),
+            }),
+            None,
+        ),
+        EventPayload::EngineError { code } => (
+            None,
+            None,
+            Some(ErrorBody {
+                event_type: "engine.error".to_string(),
+                category: EventCategory::Error,
+                severity: Severity::Medium,
+                code: code.code().to_string(),
+            }),
+        ),
+    }
 }
 
 /// Evenement scelle : enveloppe complete et sa ligne NDJSON (sans saut de ligne).
@@ -562,6 +597,12 @@ impl EventChain {
         hex_lower(&self.prev_hash)
     }
 
+    /// Avance la chaine apres un scellement reussi.
+    pub(crate) fn advance(&mut self, hash: [u8; 32]) {
+        self.next_sequence = self.next_sequence.saturating_add(1);
+        self.prev_hash = hash;
+    }
+
     /// Scelle un evenement : horodatages (`emitted_at = max(occurred, horloge)`),
     /// identifiant UUIDv7, hash canonique, verification de `max_event_bytes`,
     /// puis mise a jour de la chaine.
@@ -581,29 +622,7 @@ impl EventChain {
         let occurred_at = format_rfc3339_micros(occurred_micros);
         let emitted_at = format_rfc3339_micros(emitted_micros);
         let event_id = ids.next_id(emitted_micros.checked_div(1_000).unwrap_or(0));
-        let (rule_event, input_error, engine_error) = match &pending.body {
-            EventPayload::RuleEvent(body) => (Some(body.clone()), None, None),
-            EventPayload::InputError { code } => (
-                None,
-                Some(ErrorBody {
-                    event_type: "input.error".to_string(),
-                    category: EventCategory::Error,
-                    severity: Severity::Low,
-                    code: code.code().to_string(),
-                }),
-                None,
-            ),
-            EventPayload::EngineError { code } => (
-                None,
-                None,
-                Some(ErrorBody {
-                    event_type: "engine.error".to_string(),
-                    category: EventCategory::Error,
-                    severity: Severity::Medium,
-                    code: code.code().to_string(),
-                }),
-            ),
-        };
+        let (rule_event, input_error, engine_error) = error_bodies(&pending.body);
         let mut envelope = EventEnvelope {
             schema_version: EVENT_SCHEMA_VERSION.to_string(),
             event_id,
@@ -635,8 +654,7 @@ impl EventChain {
         if size > limit {
             return Err(EventError::TooLarge { size, max: limit });
         }
-        self.next_sequence = self.next_sequence.saturating_add(1);
-        self.prev_hash = hash;
+        self.advance(hash);
         Ok(SealedEvent { envelope, line })
     }
 }

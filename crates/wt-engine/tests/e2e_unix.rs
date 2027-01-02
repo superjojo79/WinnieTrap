@@ -215,7 +215,12 @@ fn happy_path_end_to_end_sink_health_and_dedup() {
     assert_eq!(lines.len(), 1, "evenement recu par le sink");
     let values = json_lines(&lines);
     let event = values.first().expect("evenement json");
-    assert_eq!(event["schema_version"], "wt.event/0.1");
+    assert_eq!(event["schema_version"], "wt.event/0.2");
+    assert_eq!(event["defense_classification"], "exploit_attempt");
+    assert_eq!(event["transport_evidence"]["basis"], "tcp_accept");
+    assert_eq!(event["transport_evidence"]["request_index"], 1);
+    assert_eq!(event["source"]["ip"], "127.0.0.1");
+    assert_ne!(event["source"]["salt"], event["capture"]["salt"]);
     assert_eq!(event["event_kind"], "rule_event");
     let types = event_types(&lines);
     assert!(types.iter().any(|kind| kind == "wt.http.path_traversal"));
@@ -485,6 +490,69 @@ fn decoy_restarts_after_purge_and_delivers_pending_event() {
         values[0]["integrity"]["stream_id"],
         values[1]["integrity"]["stream_id"]
     );
+    kill_child(&mut decoy);
+    kill_child(&mut sink);
+}
+
+#[test]
+fn bench_format_0_1_is_still_accepted_by_the_sink() {
+    let temp = TempDir::new("e2e-format-0-1");
+    let health_port = free_port();
+    let socket = temp.path.join("sink.sock");
+    let ndjson = temp.path.join("events.ndjson");
+    let decoy_port = free_port();
+    let mut sink = spawn_sink(&temp, health_port, &socket, &ndjson, None);
+    let extra = ["--event-version".to_owned(), "wt.event/0.1".to_owned()];
+    let mut decoy = ChildGuard::new(
+        decoy_command(&temp, decoy_port, &extra)
+            .spawn()
+            .expect("lancement leurre"),
+    );
+    assert!(
+        wait_ready(decoy_port, Duration::from_secs(20)),
+        "leurre non pret"
+    );
+    let response = send_raw(decoy_port, &fixture_raw("HP-001"));
+    assert_eq!(status_of(&response), 200);
+    let lines = wait_ndjson_lines(&ndjson, 1, Duration::from_secs(20));
+    let event = json_lines(&lines).pop().expect("evenement");
+    assert_eq!(event["schema_version"], "wt.event/0.1");
+    assert_eq!(event["source"]["established"], true);
+    assert!(event.get("session_id").is_none());
+    kill_child(&mut decoy);
+    kill_child(&mut sink);
+}
+
+#[test]
+fn events_of_one_connection_share_their_session() {
+    let temp = TempDir::new("e2e-session");
+    let health_port = free_port();
+    let socket = temp.path.join("sink.sock");
+    let ndjson = temp.path.join("events.ndjson");
+    let decoy_port = free_port();
+    let mut sink = spawn_sink(&temp, health_port, &socket, &ndjson, None);
+    let mut decoy = ChildGuard::new(
+        decoy_command(&temp, decoy_port, &[])
+            .spawn()
+            .expect("lancement leurre"),
+    );
+    assert!(
+        wait_ready(decoy_port, Duration::from_secs(20)),
+        "leurre non pret"
+    );
+    let mut stream =
+        std::net::TcpStream::connect(("127.0.0.1", decoy_port)).expect("connexion leurre");
+    for _ in 0..2 {
+        std::io::Write::write_all(&mut stream, &fixture_raw("HP-001")).expect("ecriture");
+    }
+    let lines = wait_ndjson_lines(&ndjson, 2, Duration::from_secs(20));
+    let events = json_lines(&lines);
+    assert_eq!(events.len(), 2, "les deux evenements acceptes par le sink");
+    assert_eq!(events[0]["session_id"], events[1]["session_id"]);
+    assert_eq!(events[0]["source"]["port"], events[1]["source"]["port"]);
+    assert_eq!(events[0]["transport_evidence"]["request_index"], 1);
+    assert_eq!(events[1]["transport_evidence"]["request_index"], 2);
+    drop(stream);
     kill_child(&mut decoy);
     kill_child(&mut sink);
 }

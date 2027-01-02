@@ -228,7 +228,7 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 ├── schema/
 │   ├── rule/0.1/          # rule.schema.json + exemples et fixtures de conformité
 │   ├── event/0.1/         # wt.event-0.1.schema.json (enveloppe NDJSON) + registre + fixtures
-│   ├── event/0.2/         # brouillon non implémenté (T-019), même disposition
+│   ├── event/0.2/         # enveloppe émise par défaut (T-019), même disposition
 │   ├── decoy/0.1/         # profile.schema.json (profil de leurre), registre de capacités, fixtures
 │   └── backend/0.1/       # descriptor.schema.json (descripteur de backend), fixtures
 ├── crates/

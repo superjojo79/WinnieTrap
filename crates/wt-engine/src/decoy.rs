@@ -1,4 +1,4 @@
-﻿//! Binome `winnietrap-decoy` : chargement/validation regle + profil + backend,
+//! Binome `winnietrap-decoy` : chargement/validation regle + profil + backend,
 //! serveur HTTP/1.x en clair, evaluation `wt-core`, spool durable, client
 //! sink et arret propre (ADR-0005 D7, D15-D19, ADR-0004).
 
@@ -26,6 +26,7 @@ use crate::http_wire::{ParseOutcome, ParsedRequest, incomplete_outcome, parse_ne
 use crate::schema::{SchemaSet, load_validated};
 use crate::sink_client::{SHUTDOWN_BUDGET_MS, SinkClient};
 use crate::spool::{Spool, SpoolConfig};
+use crate::tfo::{SYSCTL_PATH, check_listener_tcp_fast_open};
 
 /// Taille maximale d'un fragment de lecture TCP (octets).
 pub const READ_CHUNK_BYTES: usize = 8_192;
@@ -203,6 +204,7 @@ pub fn load_decoy(config: &DecoyConfig) -> Result<LoadedDecoy> {
         instance_id,
         hostname,
         port,
+        event_version: config.event_version,
     });
     Ok(LoadedDecoy {
         runtime: Arc::new(runtime),
@@ -299,6 +301,7 @@ async fn serve(
 
 /// Point d'entree du binaire `winnietrap-decoy`.
 pub async fn run_decoy(config: DecoyConfig) -> Result<()> {
+    check_listener_tcp_fast_open(config.event_version, Path::new(SYSCTL_PATH))?;
     let loaded = load_decoy(&config)?;
     let runtime = loaded.runtime;
     let spool_thread = loaded.spool_thread;
@@ -422,7 +425,7 @@ async fn handle_connection<S: AsyncRead + AsyncWrite + Unpin>(
     limits: ConnectionLimits,
     mut stop: watch::Receiver<bool>,
 ) {
-    let mut session = SessionState::new(&runtime.rule);
+    let mut session = runtime.open_session();
     let mut buffer: Vec<u8> = Vec::new();
     let mut chunk = [0u8; READ_CHUNK_BYTES];
     let session_deadline = deadline_after(Duration::from_millis(
@@ -520,9 +523,9 @@ async fn process_request(
         let bytes = runtime.render_neutral(503, version, parsed.head_only, &date);
         return Some((bytes, false));
     }
-    let meta = runtime.envelope_meta(peer.ip().to_string(), peer.port());
     let occurred = runtime.clock.epoch_micros();
     let evaluation = runtime.evaluate(&parsed.request, session);
+    let meta = runtime.envelope_meta(peer.ip().to_string(), peer.port(), session);
     let enqueue = runtime.enqueue(&evaluation, &meta, occurred).await;
     let date = runtime.clock.imf_fixdate();
     let version = EngineRuntime::response_http_version(&parsed.request.version);

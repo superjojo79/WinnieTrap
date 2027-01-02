@@ -1035,6 +1035,7 @@ fn meta_is_cloned_into_every_envelope() {
             transport: crate::events::Transport::Tcp,
             established: false,
         },
+        session: None,
     };
     let mut chain = EventChain::new("s");
     let clock = FixedClock::new(0);

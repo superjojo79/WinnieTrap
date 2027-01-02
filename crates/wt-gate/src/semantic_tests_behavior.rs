@@ -403,7 +403,31 @@ fn load_event_registry_covers_real_missing_strict_and_shape_errors() {
         "schema/event/0.1/registry.json",
         r#"{"events":[]}"#,
     );
+    let error = load_event_registry(&empty.path).unwrap_err();
+    assert_eq!(error.path, "schema/event/0.2/registry.json");
+    write_file(
+        &empty.path,
+        "schema/event/0.2/registry.json",
+        r#"{"events":[]}"#,
+    );
     assert!(load_event_registry(&empty.path).unwrap().events.is_empty());
+
+    let entry = r#"{"type":"t","kind":"rule_event","category":"probe","severity":"low"}"#;
+    let diverging = Temp::new("registry-diverging");
+    write_file(
+        &diverging.path,
+        "schema/event/0.1/registry.json",
+        &format!(r#"{{"events":[{entry}]}}"#),
+    );
+    for other in [
+        r#"{"events":[]}"#.to_owned(),
+        format!(r#"{{"events":[{}]}}"#, entry.replace("low", "high")),
+    ] {
+        write_file(&diverging.path, "schema/event/0.2/registry.json", &other);
+        let error = load_event_registry(&diverging.path).unwrap_err();
+        assert_eq!(error.code, "E_REGISTRY");
+        assert!(error.message.ends_with(": t"), "{error:?}");
+    }
 }
 
 #[test]

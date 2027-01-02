@@ -1244,9 +1244,12 @@ fn inspect_line(line: &str) -> std::result::Result<LineInfo, String> {
     let Some(object) = value.as_object() else {
         return Err("objet JSON attendu".to_owned());
     };
-    let schema_ok =
-        object.get("schema_version").and_then(Value::as_str) == Some(wt_core::EVENT_SCHEMA_VERSION);
-    if !schema_ok {
+    let known = [
+        wt_core::EVENT_SCHEMA_VERSION,
+        wt_core::EVENT_SCHEMA_VERSION_V2,
+    ];
+    let version = object.get("schema_version").and_then(Value::as_str);
+    if !version.is_some_and(|version| known.contains(&version)) {
         return Err("schema_version d'evenement inattendu".to_owned());
     }
     let event_kind = object

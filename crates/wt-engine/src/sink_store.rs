@@ -7,11 +7,12 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
+use serde_json::Value;
 use wt_core::events::EventEnvelope;
-use wt_core::{EventKind, INITIAL_PREV_HASH_HEX, RulePackage, envelope_hash, hex_lower};
+use wt_core::{EventKind, INITIAL_PREV_HASH_HEX, RulePackage, envelope_hash, hex_lower, verify_v2};
 
 use crate::error::{EngineError, Result};
-use crate::schema::{SchemaSet, read_bounded_json};
+use crate::schema::{SchemaSet, ValidatedEvent, read_bounded_json};
 use crate::sink_client::SinkAck;
 
 /// Taille maximale d'un corps de lot accepte (octets).
@@ -77,9 +78,56 @@ struct StoredEvent {
 struct StreamState {
     through_seq: u64,
     events: BTreeMap<u64, StoredEvent>,
+    version: Option<String>,
+    sessions: BTreeMap<String, SessionTrack>,
+}
+
+/// Faits d'une session `wt.event/0.2` que ses evenements suivants respectent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct SessionTrack {
+    ip: Option<Value>,
+    port: Option<Value>,
+    accepted_at: Option<Value>,
+    request_index: u64,
 }
 
 impl StreamState {
+    /// Refuse un flux qui melange les versions, ou une session dont la source
+    /// ou l'acceptation change, ou dont le rang de requete recule. Plusieurs
+    /// evenements d'une meme requete partagent son rang.
+    fn admit(&mut self, event: &ValidatedEvent) -> std::result::Result<(), &'static str> {
+        let version = &event.envelope.schema_version;
+        if self.version.get_or_insert_with(|| version.clone()) != version {
+            return Err("versions d'enveloppe melangees dans un flux");
+        }
+        let Some(id) = event.value.get("session_id").and_then(Value::as_str) else {
+            return Ok(());
+        };
+        let track = SessionTrack {
+            ip: event.value.pointer("/source/ip").cloned(),
+            port: event.value.pointer("/source/port").cloned(),
+            accepted_at: event
+                .value
+                .pointer("/transport_evidence/accepted_at")
+                .cloned(),
+            request_index: event
+                .value
+                .pointer("/transport_evidence/request_index")
+                .and_then(Value::as_u64)
+                .unwrap_or(0),
+        };
+        if let Some(previous) = self.sessions.get(id)
+            && (previous.ip != track.ip
+                || previous.port != track.port
+                || previous.accepted_at != track.accepted_at
+                || track.request_index < previous.request_index)
+        {
+            return Err("session incoherente");
+        }
+        self.sessions.insert(id.to_owned(), track);
+        Ok(())
+    }
+
     fn expected_prev(&self, sequence: u64) -> Option<String> {
         if sequence <= 1 {
             Some(INITIAL_PREV_HASH_HEX.to_owned())
@@ -263,12 +311,14 @@ impl SinkStore {
                     "fichier NDJSON corrompu: ligne vide ou retour chariot isole",
                 ));
             }
-            let envelope = self.validate_envelope(content).map_err(|error| {
+            let corrupt = |error: &str| {
                 EngineError::new(
                     "sink",
                     format!("fichier NDJSON corrompu ({error}): enveloppe invalide"),
                 )
-            })?;
+            };
+            let event = self.validate_envelope(content).map_err(corrupt)?;
+            let envelope = &event.envelope;
             let stream_id = envelope.integrity.stream_id.clone();
             let state = self.streams.entry(stream_id).or_default();
             let sequence = envelope.integrity.sequence;
@@ -287,6 +337,7 @@ impl SinkStore {
                     "fichier NDJSON corrompu: prev_hash incoherent",
                 ));
             }
+            state.admit(&event).map_err(corrupt)?;
             if !self.seen_event_ids.insert(envelope.event_id.clone()) {
                 return Err(EngineError::new(
                     "sink",
@@ -306,15 +357,12 @@ impl SinkStore {
         Ok(())
     }
 
-    fn validate_envelope(&self, line: &str) -> std::result::Result<EventEnvelope, &'static str> {
+    fn validate_envelope(&self, line: &str) -> std::result::Result<ValidatedEvent, &'static str> {
         let validated = self
             .schema
             .validate_event_line(line)
             .map_err(|_| "schema ou registre invalide")?;
-        let envelope = validated.envelope;
-        if envelope.schema_version != wt_core::EVENT_SCHEMA_VERSION {
-            return Err("version d'enveloppe non supportee");
-        }
+        let envelope = &validated.envelope;
         if let Some(rule) = envelope.rule.as_ref() {
             let key = (rule.id.clone(), rule.version.clone());
             if !self.rules.contains(&key) {
@@ -324,11 +372,17 @@ impl SinkStore {
         if envelope.event_kind == EventKind::RuleEvent && envelope.rule.is_none() {
             return Err("rule_event sans reference de regle");
         }
-        let digest = envelope_hash(&envelope).map_err(|_| "canonicalisation impossible")?;
-        if hex_lower(&digest) != envelope.integrity.hash {
-            return Err("hash d'enveloppe incoherent");
+        if envelope.schema_version == wt_core::EVENT_SCHEMA_VERSION_V2 {
+            verify_v2(&validated.value)?;
+        } else {
+            let typed: EventEnvelope = serde_json::from_value(validated.value.clone())
+                .map_err(|_| "version d'enveloppe non supportee")?;
+            let digest = envelope_hash(&typed).map_err(|_| "canonicalisation impossible")?;
+            if hex_lower(&digest) != typed.integrity.hash {
+                return Err("hash d'enveloppe incoherent");
+            }
         }
-        Ok(envelope)
+        Ok(validated)
     }
 
     /// Ingenere un lot NDJSON d'un seul flux. Tout ou rien : validation
@@ -367,9 +421,10 @@ impl SinkStore {
         let mut batch_stream: Option<String> = None;
         let mut new_events: u64 = 0;
         for line in &lines {
-            let envelope = self
+            let event = self
                 .validate_envelope(line)
                 .map_err(StoreError::BadRequest)?;
+            let envelope = &event.envelope;
             let stream_id = envelope.integrity.stream_id.clone();
             match &batch_stream {
                 Some(expected) if expected != &stream_id => {
@@ -404,6 +459,7 @@ impl SinkStore {
             if envelope.integrity.prev_hash != expected_prev {
                 return Err(StoreError::BadRequest("prev_hash incoherent"));
             }
+            state.admit(&event).map_err(StoreError::BadRequest)?;
             if trial_seen.contains(&envelope.event_id) {
                 return Err(StoreError::BadRequest("event_id duplique"));
             }
@@ -504,6 +560,7 @@ pub(crate) fn test_meta() -> wt_core::events::EnvelopeMeta {
             transport: Transport::Tcp,
             established: true,
         },
+        session: None,
     }
 }
 
@@ -1006,5 +1063,132 @@ mod tests {
         fs::create_dir_all(&empty).unwrap();
         assert!(load_rules(&empty, &schema).is_err());
         let _ = fs::remove_dir_all(&empty);
+    }
+
+    const STREAM_V2: &str = "01900000-0000-7000-8000-0000000000c2";
+
+    /// Scelle des erreurs d'entree 0.2 d'une meme session, une par rang donne.
+    fn seal_v2_events(requests: &[(u64, &str)]) -> Vec<String> {
+        let requests: Vec<_> = requests
+            .iter()
+            .map(|&(index, ip)| (index, ip, 40_000, 1_798_761_500_000_000))
+            .collect();
+        seal_v2_session(&requests)
+    }
+
+    fn seal_v2_session(requests: &[(u64, &str, u16, u64)]) -> Vec<String> {
+        use wt_core::{
+            DefenseClassification, EventChain, InputErrorCode, PendingEvent, Salts, SeededUuidV7,
+            SessionMeta,
+        };
+
+        let clock = crate::clock::FixedClock {
+            epoch_micros: 1_798_761_600_000_000,
+            monotonic_ms: 10,
+        };
+        let mut chain = EventChain::new(STREAM_V2);
+        let mut ids = SeededUuidV7::from_seed([6u8; 32]);
+        requests
+            .iter()
+            .map(|&(request_index, ip, port, accepted_micros)| {
+                let mut meta = test_meta();
+                meta.source.ip = ip.to_owned();
+                meta.source.port = port;
+                meta.session = Some(SessionMeta {
+                    session_id: "01900000-0000-7000-8000-000000000001".to_owned(),
+                    accepted_micros,
+                    request_index,
+                });
+                let salts = Salts {
+                    source: [1; 32],
+                    capture: [2; 32],
+                };
+                chain
+                    .seal_v2(
+                        &PendingEvent::input_error(None, InputErrorCode::MalformedRequest, None),
+                        &meta,
+                        DefenseClassification::NotEligible,
+                        &salts,
+                        1_798_761_600_000_000,
+                        &clock,
+                        &mut ids,
+                        16_384,
+                    )
+                    .unwrap()
+                    .line
+            })
+            .collect()
+    }
+
+    #[test]
+    fn v2_session_is_accepted_and_survives_recovery() {
+        let (mut store, path) = setup("v2-session");
+        // Deux evenements d'une meme requete partagent son rang.
+        let lines = seal_v2_events(&[(1, "127.0.0.1"), (1, "127.0.0.1"), (2, "127.0.0.1")]);
+        assert_eq!(store.ingest_batch(&body_of(&lines)).unwrap().new_events, 3);
+        drop(store);
+        let rules = load_rules(&repo_root().join("rules"), &schema_set()).unwrap();
+        let reopened = SinkStore::open(path, schema_set(), rules).unwrap();
+        assert_eq!(reopened.accepted_events(), 3);
+    }
+
+    #[test]
+    fn v2_incoherent_session_is_refused() {
+        for (name, requests) in [
+            ("backwards", [(2, "127.0.0.1"), (1, "127.0.0.1")]),
+            ("source", [(1, "127.0.0.1"), (2, "127.0.0.2")]),
+        ] {
+            let (mut store, _path) = setup(&format!("v2-session-{name}"));
+            let lines = seal_v2_events(&requests);
+            assert_eq!(
+                store.ingest_batch(&body_of(&lines)),
+                Err(StoreError::BadRequest("session incoherente")),
+                "{name}"
+            );
+            assert_eq!(store.accepted_events(), 0);
+        }
+    }
+
+    #[test]
+    fn v2_session_keeps_its_port_and_accept_time() {
+        let first = (1, "127.0.0.1", 40_000, 1_798_761_500_000_000);
+        for (name, second) in [
+            ("port", (2, "127.0.0.1", 40_001, 1_798_761_500_000_000)),
+            ("accept", (2, "127.0.0.1", 40_000, 1_798_761_500_000_001)),
+        ] {
+            let (mut store, _path) = setup(&format!("v2-session-{name}"));
+            assert_eq!(
+                store.ingest_batch(&body_of(&seal_v2_session(&[first, second]))),
+                Err(StoreError::BadRequest("session incoherente")),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn v2_tampering_and_mixed_versions_are_refused() {
+        let (mut store, _path) = setup("v2-tamper");
+        let lines = seal_v2_events(&[(1, "127.0.0.1")]);
+        let altered = vec![lines[0].replace("\"ip\":\"127.0.0.1\"", "\"ip\":\"127.0.0.9\"")];
+        assert_eq!(
+            store.ingest_batch(&body_of(&altered)),
+            Err(StoreError::BadRequest("engagement de section incoherent"))
+        );
+        let classified = vec![lines[0].replace("not_eligible", "exploit_attempt")];
+        assert_eq!(
+            store.ingest_batch(&body_of(&classified)),
+            Err(StoreError::BadRequest("schema ou registre invalide"))
+        );
+        // Le meme flux commence en 0.1 : la 0.2 y est refusee.
+        store
+            .ingest_batch(&body_of(&seal_test_events(1, STREAM_V2)))
+            .unwrap();
+        let mixed = seal_v2_events(&[(1, "127.0.0.1"), (2, "127.0.0.1")]);
+        let mut state = store.streams.get(STREAM_V2).cloned().unwrap();
+        let event = store.validate_envelope(&mixed[1]).unwrap();
+        assert_eq!(
+            state.admit(&event),
+            Err("versions d'enveloppe melangees dans un flux")
+        );
     }
 }
