@@ -1,8 +1,9 @@
 use std::fs;
 use std::path::Path;
 
-use super::{DAY, DAY_ONE, STREAM, body, open, scratch, seal};
-use crate::store::{MAX_BATCH_BYTES, MAX_BATCH_EVENTS, Refusal, is_stream_id, sync_dir};
+use super::{DAY, DAY_ONE, STREAM, body, open, repo, scratch, seal};
+use crate::config::load_contract;
+use crate::store::{MAX_BATCH_BYTES, MAX_BATCH_EVENTS, Refusal, Store, is_stream_id, sync_dir};
 
 fn day_file(root: &Path, day: &str) -> String {
     fs::read_to_string(root.join(STREAM).join(format!("{day}.ndjson"))).unwrap_or_default()
@@ -31,6 +32,7 @@ fn events_are_filed_by_stream_and_day_and_survive_a_restart() {
         assert_eq!(mode(&root.join(STREAM).join("2027-01-01.ndjson")), 0o600);
     }
 
+    drop(store);
     let mut store = open(&root).unwrap();
     assert_eq!(store.accepted_events(), 3);
     let again = store.ingest(&body(&lines)).unwrap();
@@ -77,7 +79,8 @@ fn refused_batches_write_nothing() {
         Err(Refusal::Rejected("version d'enveloppe refusee"))
     );
     assert_eq!(store.accepted_events(), 0);
-    assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
+    // Seul le verrou existe.
+    assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
     let _ = fs::remove_dir_all(root);
 }
 
@@ -214,5 +217,77 @@ fn a_missing_store_is_created_private_and_sync_reports_errors() {
         assert_eq!(mode, 0o700);
         assert!(sync_dir(&root.join("absent")).is_err());
     }
+    let _ = fs::remove_dir_all(root);
+}
+
+/// Une coupure pendant l'ecriture laisse un debut du lot, quel que soit
+/// l'ordre des jours : chaque coupure possible doit redemarrer.
+#[test]
+fn a_cut_batch_spanning_days_out_of_order_still_restarts() {
+    let lines = seal(STREAM, &[DAY_ONE + DAY, DAY_ONE, DAY_ONE + DAY], 1);
+    let root = scratch("segments");
+    let mut store = open(&root).unwrap();
+    store.ingest(&body(&lines)).unwrap();
+    let second_day = root.join(STREAM).join("2027-01-02.ndjson");
+    assert_eq!(
+        fs::read_to_string(&second_day).unwrap(),
+        format!("{}\n{}\n", lines[0], lines[2])
+    );
+    drop(store);
+    // Coupure apres le deuxieme troncon.
+    fs::write(&second_day, format!("{}\n", lines[0])).unwrap();
+    assert_eq!(open(&root).unwrap().accepted_events(), 2);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_failed_later_segment_removes_the_earlier_ones() {
+    let lines = seal(STREAM, &[DAY_ONE, DAY_ONE + DAY, DAY_ONE], 1);
+    let root = scratch("rollback-order");
+    let mut store = open(&root).unwrap();
+    fs::create_dir_all(root.join(STREAM).join("2027-01-02.ndjson")).unwrap();
+    assert_eq!(store.ingest(&body(&lines)).unwrap_err().status(), 503);
+    assert_eq!(day_file(&root, "2027-01-01"), "");
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_batch_that_cannot_be_removed_suspends_writes() {
+    let lines = seal(STREAM, &[DAY_ONE], 1);
+    let root = scratch("stuck");
+    let mut store = open(&root).unwrap();
+    let failure = || Err(std::io::Error::other("panne"));
+    // Rien a retirer, ou retrait reussi : les ecritures continuent.
+    assert_eq!(store.settle(Ok(()), &[]), Ok(()));
+    assert!(store.settle(failure(), &[]).is_err());
+    assert!(
+        store
+            .settle(failure(), &[(root.join("absent"), 0)])
+            .is_err()
+    );
+    assert_eq!(store.ingest(&body(&lines)).unwrap_err().status(), 503);
+    assert_eq!(store.accepted_events(), 0);
+    drop(store);
+    assert_eq!(
+        open(&root).unwrap().ingest(&body(&lines)).unwrap().accepted,
+        1
+    );
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn one_receiver_per_store_and_a_rule_upgrade_does_not_block_restart() {
+    let lines = seal(STREAM, &[DAY_ONE], 1);
+    let root = scratch("lock");
+    let mut store = open(&root).unwrap();
+    store.ingest(&body(&lines)).unwrap();
+    let error = open(&root).err().unwrap();
+    assert!(error.contains("deja ouvert"), "{error}");
+    drop(store);
+    // Redemarrage apres changement de version de la regle.
+    let rules = [("WT-R-0001".to_owned(), "99.0.0".to_owned())].into();
+    let schema = load_contract(&repo().join("schema")).unwrap();
+    let store = Store::open(root.clone(), schema, rules).unwrap();
+    assert_eq!(store.accepted_events(), 1);
     let _ = fs::remove_dir_all(root);
 }

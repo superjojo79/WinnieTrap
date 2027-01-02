@@ -4,7 +4,7 @@
 //! demarrage.
 
 use std::collections::BTreeMap;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
@@ -56,7 +56,15 @@ pub struct Store {
     contract: EventContract,
     rules: KnownRules,
     chains: Chains,
+    /// Vrai quand un lot partiel n'a pas pu etre retire : plus rien n'est ecrit
+    /// avant un redemarrage, qui le mettra de cote ou refusera le stockage.
+    stuck: bool,
+    /// Verrou exclusif du repertoire, tenu tant que le stockage est ouvert.
+    _lock: File,
 }
+
+/// Fichier de verrou, seule entree admise a la racine hors des flux.
+const LOCK_FILE: &str = ".lock";
 
 /// Jour `AAAA-MM-JJ` d'une date d'occurrence, seul admis comme nom de fichier.
 fn day_of(occurred_at: &str) -> Option<&str> {
@@ -138,13 +146,23 @@ impl Store {
     /// Ouvre le repertoire et rejoue chaque flux. Toute incoherence de ce qui
     /// est deja stocke arrete le demarrage.
     pub fn open(root: PathBuf, contract: EventContract, rules: KnownRules) -> Result<Self, String> {
+        private_dir(&root).map_err(|error| error.to_string())?;
+        let lock = private_append(&root.join(LOCK_FILE)).map_err(|error| error.to_string())?;
+        match lock.try_lock() {
+            Ok(()) => {}
+            Err(TryLockError::WouldBlock) => {
+                return Err("stockage deja ouvert par un autre recepteur".to_owned());
+            }
+            Err(TryLockError::Error(error)) => return Err(error.to_string()),
+        }
         let mut store = Self {
             root,
             contract,
             rules,
             chains: Chains::default(),
+            stuck: false,
+            _lock: lock,
         };
-        private_dir(&store.root).map_err(|error| error.to_string())?;
         store.recover()?;
         Ok(store)
     }
@@ -157,6 +175,9 @@ impl Store {
                 .file_name()
                 .and_then(|name| name.to_str())
                 .unwrap_or("");
+            if name == LOCK_FILE {
+                continue;
+            }
             if !stream.is_dir() || !is_stream_id(name) {
                 return Err(format!("entree inattendue: {}", stream.display()));
             }
@@ -199,7 +220,7 @@ impl Store {
             }
             for line in lines.values() {
                 self.chains
-                    .replay(&self.contract, &self.rules, line)
+                    .replay(&self.contract, line)
                     .map_err(|error| format!("flux {name} incoherent: {error}"))?;
             }
         }
@@ -242,27 +263,47 @@ impl Store {
         Ok(ack)
     }
 
-    /// Ecrit par jour puis synchronise ; en cas d'echec, chaque fichier touche
-    /// retrouve sa longueur.
-    fn write(&self, stream_id: &str, lines: &[NewLine]) -> Result<(), Refusal> {
+    /// Ecrit dans l'ordre des sequences, un troncon par suite de meme jour,
+    /// chacun synchronise avant le suivant : une coupure laisse toujours un
+    /// debut de lot, jamais un trou.
+    fn write(&mut self, stream_id: &str, lines: &[NewLine]) -> Result<(), Refusal> {
+        if self.stuck {
+            return Err(Refusal::Unavailable("lot partiel non retire".to_owned()));
+        }
         if !is_stream_id(stream_id) {
             return Err(Refusal::Rejected("identifiant de flux invalide"));
         }
-        let mut days: BTreeMap<&str, Vec<u8>> = BTreeMap::new();
+        let mut segments: Vec<(&str, Vec<u8>)> = Vec::new();
         for line in lines {
             let day =
                 day_of(&line.occurred_at).ok_or(Refusal::Rejected("date d'occurrence invalide"))?;
-            let payload = days.entry(day).or_default();
-            payload.extend_from_slice(line.line.as_bytes());
-            payload.push(b'\n');
+            if segments.last().is_none_or(|(last, _)| *last != day) {
+                segments.push((day, Vec::new()));
+            }
+            if let Some((_, payload)) = segments.last_mut() {
+                payload.extend_from_slice(line.line.as_bytes());
+                payload.push(b'\n');
+            }
         }
         let directory = self.root.join(stream_id);
         let mut touched = Vec::new();
-        let result = append_days(&self.root, &directory, &days, &mut touched);
+        let result = append_segments(&self.root, &directory, &segments, &mut touched);
+        self.settle(result, &touched)
+    }
+
+    /// Apres un echec, retire ce qui a ete ecrit, du plus recent au plus
+    /// ancien.
+    pub(crate) fn settle(
+        &mut self,
+        result: io::Result<()>,
+        touched: &[(PathBuf, u64)],
+    ) -> Result<(), Refusal> {
         result.map_err(|error| {
-            for (path, length) in touched {
-                if truncate(&path, length).is_err() {
-                    eprintln!("alerte : lot partiel non retire, a verifier");
+            for (path, length) in touched.iter().rev() {
+                if truncate(path, *length).is_err() {
+                    eprintln!("alerte : lot partiel non retire, ecritures suspendues");
+                    self.stuck = true;
+                    break;
                 }
             }
             Refusal::Unavailable(error.to_string())
@@ -278,21 +319,22 @@ fn truncate(path: &Path, length: u64) -> io::Result<()> {
     file.sync_all()
 }
 
-fn append_days(
+fn append_segments(
     root: &Path,
     directory: &Path,
-    days: &BTreeMap<&str, Vec<u8>>,
+    segments: &[(&str, Vec<u8>)],
     touched: &mut Vec<(PathBuf, u64)>,
 ) -> io::Result<()> {
     private_dir(directory)?;
     sync_dir(root)?;
-    for (day, payload) in days {
+    for (day, payload) in segments {
         let path = directory.join(format!("{day}.ndjson"));
         let mut file = private_append(&path)?;
         let length = file.metadata()?.len();
         touched.push((path, length));
         file.write_all(payload)?;
         file.sync_all()?;
+        sync_dir(directory)?;
     }
-    sync_dir(directory)
+    Ok(())
 }

@@ -130,21 +130,21 @@ fn check_event_verifies_rule_and_integrity() {
     let v1 = seal_v1(STREAM, 1).remove(0);
     let v2 = seal_v2(STREAM, &[(1, 40_000, NOW)], 1).remove(0);
     for line in [&v1, &v2] {
-        check_event(&contract, &known(), line).unwrap();
+        check_event(&contract, Some(&known()), line).unwrap();
         assert_eq!(
-            check_event(&contract, &KnownRules::new(), line).unwrap_err(),
+            check_event(&contract, Some(&KnownRules::new()), line).unwrap_err(),
             "regle inconnue"
         );
     }
     assert_eq!(
-        check_event(&contract, &known(), "{}").unwrap_err(),
+        check_event(&contract, Some(&known()), "{}").unwrap_err(),
         "schema ou registre invalide"
     );
     assert_eq!(
-        check_event(&contract, &known(), &v1.replace("40000", "40001")).unwrap_err(),
+        check_event(&contract, Some(&known()), &v1.replace("40000", "40001")).unwrap_err(),
         "hash d'enveloppe incoherent"
     );
-    assert!(check_event(&contract, &known(), &v2.replace("40000", "40001")).is_err());
+    assert!(check_event(&contract, Some(&known()), &v2.replace("40000", "40001")).is_err());
 }
 
 #[test]
@@ -175,7 +175,7 @@ fn plan_changes_nothing_until_commit_and_dedups() {
         .unwrap();
     assert_eq!((replayed.through_seq, replayed.new_events()), (3, 0));
     assert_eq!(
-        chains.replay(&contract, &known(), &lines[0]),
+        chains.replay(&contract, &lines[0]),
         Err("sequence non consecutive")
     );
 }
@@ -206,7 +206,7 @@ fn plan_refuses_breaks_in_the_chain() {
         "prev_hash incoherent"
     );
     let mut chains = Chains::default();
-    chains.replay(&contract, &known(), &forked[0]).unwrap();
+    chains.replay(&contract, &forked[0]).unwrap();
     assert_eq!(
         chains.plan(&contract, &known(), &[&twin[0]]).unwrap_err(),
         "evenement deja acquitte divergent"
@@ -220,7 +220,7 @@ fn the_same_event_id_with_another_content_is_refused() {
     // Meme graine, donc meme event_id ; seul le contenu change.
     let other = seal_v2(STREAM, &[(1, 40_001, NOW)], 1);
     let mut chains = Chains::default();
-    chains.replay(&contract, &known(), &first[0]).unwrap();
+    chains.replay(&contract, &first[0]).unwrap();
     assert_eq!(
         chains.plan(&contract, &known(), &[&other[0]]).unwrap_err(),
         "evenement deja acquitte divergent"
@@ -238,9 +238,9 @@ fn an_event_id_is_unique_across_streams_and_batches() {
         1,
     );
     let mut chains = Chains::default();
-    chains.replay(&contract, &known(), &first[0]).unwrap();
+    chains.replay(&contract, &first[0]).unwrap();
     assert_eq!(
-        chains.replay(&contract, &known(), &second[0]),
+        chains.replay(&contract, &second[0]),
         Err("event_id duplique")
     );
     let pair = seal_v2(STREAM, &[(1, 40_000, NOW), (2, 40_000, NOW)], 2);
@@ -342,4 +342,66 @@ fn the_ack_follows_its_contract() {
             "accepted": 2
         })
     );
+}
+
+#[test]
+fn only_the_compact_serialization_is_accepted() {
+    let contract = contract();
+    let v1 = seal_v1(STREAM, 1).remove(0);
+    let v2 = seal_v2(STREAM, &[(1, 40_000, NOW)], 1).remove(0);
+    for line in [&v1, &v2] {
+        for altered in [
+            // La derniere valeur l'emporte a la lecture : verdict inchange.
+            line.replacen(
+                "\"event_id\":",
+                "\"event_kind\":\"input_error\",\"event_id\":",
+                1,
+            ),
+            line.replacen(",\"integrity\":", " ,\"integrity\":", 1),
+        ] {
+            assert_ne!(&altered, line);
+            assert_eq!(
+                contract.validate_line(&altered).unwrap_err(),
+                "ligne non canonique"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_rule_is_checked_on_reception_not_on_replay() {
+    let contract = contract();
+    let line = seal_v2(STREAM, &[(1, 40_000, NOW)], 1).remove(0);
+    let mut chains = Chains::default();
+    assert_eq!(
+        chains
+            .plan(&contract, &KnownRules::new(), &[&line])
+            .unwrap_err(),
+        "regle inconnue"
+    );
+    chains.replay(&contract, &line).unwrap();
+    check_event(&contract, None, &line).unwrap();
+}
+
+#[test]
+fn a_session_and_a_chain_are_followed_across_batches() {
+    let contract = contract();
+    let lines = seal_v2(
+        STREAM,
+        &[(2, 40_000, NOW), (3, 40_000, NOW), (1, 40_000, NOW)],
+        1,
+    );
+    let mut chains = Chains::default();
+    for line in &lines[..2] {
+        chains.replay(&contract, line).unwrap();
+    }
+    assert_eq!(
+        chains.plan(&contract, &known(), &[&lines[2]]).unwrap_err(),
+        "session incoherente"
+    );
+    // Les deux premiers restent connus apres fusion des lots.
+    let plan = chains
+        .plan(&contract, &known(), &refs(&lines[..2]))
+        .unwrap();
+    assert_eq!((plan.through_seq, plan.new_events()), (2, 0));
 }

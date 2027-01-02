@@ -4,6 +4,7 @@
 
 use std::io;
 use std::os::unix::fs::{FileTypeExt, PermissionsExt};
+use std::os::unix::net::UnixStream as StdUnixStream;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,11 +23,19 @@ pub const MAX_HEAD_BYTES: usize = 8_192;
 /// Delai total de lecture d'une requete.
 pub const READ_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// Attente apres un echec d'`accept`.
+const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
+
 /// Ouvre la socket en acces proprietaire et groupe. Seule une socket
-/// abandonnee est remplacee.
+/// abandonnee, que personne n'ecoute, est remplacee.
 pub fn bind(path: &Path) -> io::Result<UnixListener> {
     match std::fs::symlink_metadata(path) {
-        Ok(metadata) if metadata.file_type().is_socket() => std::fs::remove_file(path)?,
+        Ok(metadata) if metadata.file_type().is_socket() => {
+            if StdUnixStream::connect(path).is_ok() {
+                return Err(io::Error::other("un autre processus ecoute cette socket"));
+            }
+            std::fs::remove_file(path)?;
+        }
         Ok(_) => return Err(io::Error::other("le chemin existe et n'est pas une socket")),
         // Chemin absent ; toute autre anomalie fera echouer l'ouverture.
         Err(_) => {}
@@ -45,7 +54,15 @@ pub async fn serve(listener: UnixListener, store: Arc<Mutex<Store>>) -> io::Resu
             .acquire_owned()
             .await
             .map_err(io::Error::other)?;
-        let (stream, _) = listener.accept().await?;
+        // Une erreur passagere (descripteurs epuises) n'arrete pas la reception.
+        let stream = match listener.accept().await {
+            Ok((stream, _)) => stream,
+            Err(error) => {
+                eprintln!("alerte : connexion non acceptee : {error}");
+                tokio::time::sleep(ACCEPT_BACKOFF).await;
+                continue;
+            }
+        };
         let store = store.clone();
         tokio::spawn(async move {
             handle(stream, &store).await;

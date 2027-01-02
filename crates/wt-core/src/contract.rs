@@ -3,6 +3,8 @@
 //! sont fournis deja lus : ce module ne fait aucune E/S.
 
 use jsonschema::Validator;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::events::EVENT_SCHEMA_VERSION;
@@ -40,6 +42,23 @@ fn check_schema(validator: &Validator, value: &Value) -> Result<(), String> {
     Err(format!(
         "evenement: validation echouee ({count} erreur(s)), premiere a {path}: {first}"
     ))
+}
+
+/// Type la valeur et exige que la ligne recue soit sa serialisation compacte :
+/// sinon une cle repetee ou des espaces, ignores a la lecture, seraient
+/// stockes sans etre couverts par l'empreinte.
+fn canonical<T>(value: &Value, line: &str) -> Result<EventHeader, String>
+where
+    T: DeserializeOwned + Serialize,
+    EventHeader: From<T>,
+{
+    let typed: T = serde_json::from_value(value.clone())
+        .map_err(|error| format!("enveloppe typee invalide: {error}"))?;
+    let written = serde_json::to_string(&typed).map_err(|error| error.to_string())?;
+    if written != line {
+        return Err("ligne non canonique".to_owned());
+    }
+    Ok(EventHeader::from(typed))
 }
 
 impl EventContract {
@@ -92,15 +111,10 @@ impl EventContract {
             (&self.event, &self.registry)
         };
         check_schema(validator, &value)?;
-        let typed = |error| format!("enveloppe typee invalide: {error}");
         let envelope = if second {
-            EventHeader::from(
-                serde_json::from_value::<EventEnvelopeV2>(value.clone()).map_err(typed)?,
-            )
+            canonical::<EventEnvelopeV2>(&value, line)?
         } else {
-            EventHeader::from(
-                serde_json::from_value::<EventEnvelope>(value.clone()).map_err(typed)?,
-            )
+            canonical::<EventEnvelope>(&value, line)?
         };
         Self::check_registry(registry, &envelope, &value)?;
         if second {

@@ -168,7 +168,9 @@ fn only_an_abandoned_socket_is_replaced() {
     let root = scratch("srv-bind");
     run(async {
         let path = root.join("rx.sock");
-        drop(bind(&path).unwrap());
+        let live = bind(&path).unwrap();
+        assert!(bind(&path).is_err());
+        drop(live);
         drop(bind(&path).unwrap());
         let file = root.join("fichier");
         fs::write(&file, b"precieux").unwrap();

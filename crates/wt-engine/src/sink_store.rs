@@ -235,7 +235,7 @@ impl SinkStore {
                 ));
             }
             self.chains
-                .replay(&self.schema.contract, &self.rules, content)
+                .replay(&self.schema.contract, content)
                 .map_err(|error| {
                     EngineError::new("sink", format!("fichier NDJSON corrompu: {error}"))
                 })?;

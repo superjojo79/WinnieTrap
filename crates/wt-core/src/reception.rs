@@ -89,17 +89,18 @@ pub fn split_batch(body: &[u8], max_events: usize) -> Result<Vec<&str>, BatchErr
 }
 
 /// Controle complet d'une ligne seule : schema, registre, regle connue,
-/// empreinte d'enveloppe ou engagements.
+/// empreinte d'enveloppe ou engagements. `rules` vaut `None` a la relecture :
+/// une regle mise a jour ne doit pas invalider l'historique.
 pub fn check_event(
     contract: &EventContract,
-    rules: &KnownRules,
+    rules: Option<&KnownRules>,
     line: &str,
 ) -> Result<ValidatedEvent, &'static str> {
     let validated = contract
         .validate_line(line)
         .map_err(|_| "schema ou registre invalide")?;
     let envelope = &validated.envelope;
-    if let Some(rule) = envelope.rule.as_ref() {
+    if let (Some(rules), Some(rule)) = (rules, envelope.rule.as_ref()) {
         let key = (rule.id.clone(), rule.version.clone());
         if !rules.contains(&key) {
             return Err("regle inconnue");
@@ -124,7 +125,7 @@ struct StoredEvent {
     hash: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Default)]
 struct StreamState {
     through_seq: u64,
     events: BTreeMap<u64, StoredEvent>,
@@ -146,7 +147,7 @@ impl StreamState {
     /// Refuse un flux qui melange les versions, ou une session dont la source
     /// ou l'acceptation change, ou dont le rang de requete recule. Plusieurs
     /// evenements d'une meme requete partagent son rang et son instant.
-    fn admit(&mut self, event: &ValidatedEvent) -> std::result::Result<(), &'static str> {
+    fn admit(&mut self, base: Option<&Self>, event: &ValidatedEvent) -> Result<(), &'static str> {
         let version = &event.envelope.schema_version;
         if self.version.get_or_insert_with(|| version.clone()) != version {
             return Err("versions d'enveloppe melangees dans un flux");
@@ -168,7 +169,11 @@ impl StreamState {
                 .unwrap_or(0),
             occurred_at: event.value.get("occurred_at").cloned(),
         };
-        if let Some(previous) = self.sessions.get(id)
+        let previous = self
+            .sessions
+            .get(id)
+            .or_else(|| base.and_then(|base| base.sessions.get(id)));
+        if let Some(previous) = previous
             && (previous.ip != track.ip
                 || previous.port != track.port
                 || previous.accepted_at != track.accepted_at
@@ -183,13 +188,40 @@ impl StreamState {
         Ok(())
     }
 
-    /// Ajoute l'evenement suivant du flux. Rend `false` si l'evenement est
-    /// deja acquis a l'identique.
-    fn append(&mut self, event: &ValidatedEvent) -> Result<bool, &'static str> {
+    /// Ce qu'un lot ajoute a un flux : reprend sa position, sans copier son
+    /// historique.
+    fn delta(base: Option<&Self>) -> Self {
+        Self {
+            through_seq: base.map_or(0, |base| base.through_seq),
+            version: base.and_then(|base| base.version.clone()),
+            ..Self::default()
+        }
+    }
+
+    fn event<'a>(&'a self, base: Option<&'a Self>, sequence: u64) -> Option<&'a StoredEvent> {
+        self.events
+            .get(&sequence)
+            .or_else(|| base.and_then(|base| base.events.get(&sequence)))
+    }
+
+    fn merge(&mut self, delta: Self) {
+        self.through_seq = delta.through_seq;
+        self.version = delta.version;
+        self.events.extend(delta.events);
+        self.sessions.extend(delta.sessions);
+    }
+
+    /// Ajoute au delta l'evenement suivant du flux. Rend `false` si
+    /// l'evenement est deja acquis a l'identique.
+    fn append(
+        &mut self,
+        base: Option<&Self>,
+        event: &ValidatedEvent,
+    ) -> Result<bool, &'static str> {
         let envelope = &event.envelope;
         let sequence = envelope.integrity.sequence;
         if sequence <= self.through_seq {
-            let Some(stored) = self.events.get(&sequence) else {
+            let Some(stored) = self.event(base, sequence) else {
                 return Err("sequence acquittee absente");
             };
             if stored.event_id != envelope.event_id || stored.hash != envelope.integrity.hash {
@@ -198,7 +230,7 @@ impl StreamState {
         } else if sequence != self.through_seq.saturating_add(1) {
             return Err("sequence non consecutive");
         }
-        let Some(expected_prev) = self.expected_prev(sequence) else {
+        let Some(expected_prev) = self.expected_prev(base, sequence) else {
             return Err("predecesseur absent");
         };
         if envelope.integrity.prev_hash != expected_prev {
@@ -207,7 +239,7 @@ impl StreamState {
         if sequence <= self.through_seq {
             return Ok(false);
         }
-        self.admit(event)?;
+        self.admit(base, event)?;
         self.events.insert(
             sequence,
             StoredEvent {
@@ -219,12 +251,11 @@ impl StreamState {
         Ok(true)
     }
 
-    fn expected_prev(&self, sequence: u64) -> Option<String> {
+    fn expected_prev(&self, base: Option<&Self>, sequence: u64) -> Option<String> {
         if sequence <= 1 {
             Some(INITIAL_PREV_HASH_HEX.to_owned())
         } else {
-            self.events
-                .get(&sequence.saturating_sub(1))
+            self.event(base, sequence.saturating_sub(1))
                 .map(|event| event.hash.clone())
         }
     }
@@ -286,13 +317,22 @@ impl Chains {
         rules: &KnownRules,
         lines: &[&str],
     ) -> Result<Plan, &'static str> {
+        self.examine(contract, Some(rules), lines)
+    }
+
+    fn examine(
+        &self,
+        contract: &EventContract,
+        rules: Option<&KnownRules>,
+        lines: &[&str],
+    ) -> Result<Plan, &'static str> {
         let mut plan: Option<Plan> = None;
         let mut batch_ids = BTreeSet::new();
         for line in lines {
             let event = check_event(contract, rules, line)?;
             let stream_id = &event.envelope.integrity.stream_id;
             let plan = plan.get_or_insert_with(|| {
-                let state = self.streams.get(stream_id).cloned().unwrap_or_default();
+                let state = StreamState::delta(self.streams.get(stream_id));
                 Plan {
                     stream_id: stream_id.clone(),
                     through_seq: state.through_seq,
@@ -304,7 +344,8 @@ impl Chains {
             if &plan.stream_id != stream_id {
                 return Err("lot multi-flux");
             }
-            if !plan.state.append(&event)? {
+            let base = self.streams.get(stream_id);
+            if !plan.state.append(base, &event)? {
                 continue;
             }
             let event_id = &event.envelope.event_id;
@@ -330,18 +371,16 @@ impl Chains {
     pub fn commit(&mut self, plan: Plan) {
         self.accepted_events = self.accepted_events.saturating_add(plan.new_events());
         self.seen_event_ids.extend(plan.ids);
-        self.streams.insert(plan.stream_id, plan.state);
+        self.streams
+            .entry(plan.stream_id)
+            .or_default()
+            .merge(plan.state);
     }
 
     /// Rejoue une ligne deja stockee, dans l'ordre de son flux. Une ligne
     /// repetee est une corruption.
-    pub fn replay(
-        &mut self,
-        contract: &EventContract,
-        rules: &KnownRules,
-        line: &str,
-    ) -> Result<(), &'static str> {
-        let plan = self.plan(contract, rules, &[line])?;
+    pub fn replay(&mut self, contract: &EventContract, line: &str) -> Result<(), &'static str> {
+        let plan = self.examine(contract, None, &[line])?;
         if plan.new_lines.is_empty() {
             return Err("sequence non consecutive");
         }
