@@ -144,7 +144,12 @@ jobs:
         env:
           CARGO_BUILD_JOBS: "2"
           RUST_TEST_THREADS: "2"
-        run: cargo mutants --workspace --cargo-arg=--locked --jobs 4
+        run: |
+          set -euo pipefail
+          # Mémoire virtuelle bornée à 3 Gio par processus (D-059) : un mutant
+          # qui alloue sans fin échoue à l'allocation au lieu d'épuiser le runner.
+          ulimit -v 3145728
+          cargo mutants --workspace --cargo-arg=--locked --jobs 4
 
       - name: Évaluer le seuil de mutation (wt gate mutation)
         run: |
