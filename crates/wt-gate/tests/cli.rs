@@ -382,7 +382,7 @@ fn gate_deps_reports_active_graph_and_out_of_graph_information() {
     assert_eq!(report["boundary_violations"].as_array().unwrap().len(), 0);
     assert_eq!(report["diagnostics"].as_array().unwrap().len(), 0);
     let members = report["workspace_members"].as_array().unwrap();
-    assert_eq!(members.len(), 4);
+    assert_eq!(members.len(), 5);
     assert!(
         members
             .iter()
