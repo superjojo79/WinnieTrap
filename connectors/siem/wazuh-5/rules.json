@@ -1,0 +1,147 @@
+[
+  {
+    "metadata": {
+      "title": "WinnieTrap : tentative d'exploitation sur {{observer.name}}",
+      "author": "WinnieTrap",
+      "date": "2027-01-02",
+      "modified": "2027-01-02",
+      "description": "Requête satisfaisant la condition d'exploitation d'une CVE émulée.",
+      "documentation": "",
+      "references": [
+        "https://github.com/superjojo79/WinnieTrap"
+      ],
+      "supports": []
+    },
+    "enabled": true,
+    "status": "experimental",
+    "level": "high",
+    "logsource": {
+      "product": "winnietrap"
+    },
+    "falsepositives": [
+      "Scanner de vulnérabilités autorisé"
+    ],
+    "detection": {
+      "condition": "selection",
+      "selection": {
+        "event.module": "winnietrap",
+        "event.reason": "exploit_attempt"
+      }
+    },
+    "tags": [
+      "attack.initial-access",
+      "attack.t1190"
+    ],
+    "mitre": {
+      "tactic": {
+        "id": [
+          "TA0001"
+        ],
+        "name": [
+          "Initial Access"
+        ]
+      },
+      "technique": {
+        "id": [
+          "T1190"
+        ],
+        "name": [
+          "Exploit Public-Facing Application"
+        ]
+      }
+    }
+  },
+  {
+    "metadata": {
+      "title": "WinnieTrap : requête malveillante sur {{observer.name}}",
+      "author": "WinnieTrap",
+      "date": "2027-01-02",
+      "modified": "2027-01-02",
+      "description": "Requête reconnue comme malveillante, sans exploiter la CVE émulée.",
+      "documentation": "",
+      "references": [
+        "https://github.com/superjojo79/WinnieTrap"
+      ],
+      "supports": []
+    },
+    "enabled": true,
+    "status": "experimental",
+    "level": "medium",
+    "logsource": {
+      "product": "winnietrap"
+    },
+    "falsepositives": [
+      "Scanner de vulnérabilités autorisé"
+    ],
+    "detection": {
+      "condition": "selection",
+      "selection": {
+        "event.module": "winnietrap",
+        "event.reason": "malicious_request_matched"
+      }
+    },
+    "tags": []
+  },
+  {
+    "metadata": {
+      "title": "WinnieTrap : panne du leurre {{observer.name}}",
+      "author": "WinnieTrap",
+      "date": "2027-01-02",
+      "modified": "2027-01-02",
+      "description": "Erreur interne du leurre : la collecte peut être interrompue.",
+      "documentation": "",
+      "references": [
+        "https://github.com/superjojo79/WinnieTrap"
+      ],
+      "supports": []
+    },
+    "enabled": true,
+    "status": "experimental",
+    "level": "medium",
+    "logsource": {
+      "product": "winnietrap"
+    },
+    "falsepositives": [
+      "Scanner de vulnérabilités autorisé"
+    ],
+    "detection": {
+      "condition": "selection",
+      "selection": {
+        "event.module": "winnietrap",
+        "event.action": "engine.error"
+      }
+    },
+    "tags": []
+  },
+  {
+    "metadata": {
+      "title": "WinnieTrap : alerte du récepteur ({{event.action}})",
+      "author": "WinnieTrap",
+      "date": "2027-01-02",
+      "modified": "2027-01-02",
+      "description": "Alerte émise par le récepteur, leurre silencieux par exemple.",
+      "documentation": "",
+      "references": [
+        "https://github.com/superjojo79/WinnieTrap"
+      ],
+      "supports": []
+    },
+    "enabled": true,
+    "status": "experimental",
+    "level": "high",
+    "logsource": {
+      "product": "winnietrap"
+    },
+    "falsepositives": [
+      "Scanner de vulnérabilités autorisé"
+    ],
+    "detection": {
+      "condition": "selection",
+      "selection": {
+        "event.module": "winnietrap",
+        "event.provider": "alert"
+      }
+    },
+    "tags": []
+  }
+]

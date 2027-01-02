@@ -1,0 +1,16 @@
+{
+  "metadata": {
+    "title": "winnietrap",
+    "author": "WinnieTrap",
+    "date": "2027-01-02",
+    "modified": "2027-01-02",
+    "description": "Lecture des lignes wt.siem/0.1. Aucune réponse active.",
+    "documentation": "",
+    "references": [
+      "https://github.com/superjojo79/WinnieTrap"
+    ],
+    "supports": []
+  },
+  "category": "security",
+  "enabled": true
+}
