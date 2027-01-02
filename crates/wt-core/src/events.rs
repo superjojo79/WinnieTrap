@@ -1,4 +1,4 @@
-﻿//! Enveloppe d'evenement `wt.event/0.1` (ADR-0005 D9-D11) : construction a
+//! Enveloppe d'evenement `wt.event/0.1` (ADR-0005 D9-D11) : construction a
 //! partir d'une horloge et d'une source d'identifiants injectees,
 //! canonicalisation, hash SHA-256 et chainage par flux.
 
@@ -428,6 +428,34 @@ impl PendingEvent {
             rule,
             body: EventPayload::EngineError { code },
             capture: None,
+        }
+    }
+}
+
+impl PendingEvent {
+    /// Allege un evenement trop long pour sa borne : vide la capture derivee la
+    /// plus lourde en JSON, marquee tronquee, sa taille et son SHA-256
+    /// d'origine conserves. Les octets bruts, seuls a faire foi (ADR-0005 D11),
+    /// ne sont pas touches. Rend `false` s'il n'y a plus rien a vider.
+    pub fn shed_capture(&mut self) -> bool {
+        let heaviest = self.capture.iter_mut().flat_map(|capture| {
+            capture
+                .captures
+                .iter_mut()
+                .filter(|item| !item.value.is_empty())
+        });
+        match heaviest.max_by_key(|item| {
+            serde_json::Value::from(item.value.as_str())
+                .to_string()
+                .len()
+        }) {
+            Some(item) => {
+                item.value.clear();
+                item.stored_bytes = 0;
+                item.truncated = true;
+                true
+            }
+            None => false,
         }
     }
 }

@@ -1379,4 +1379,27 @@ mod tests {
                 .is_err()
         );
     }
+
+    /// Les controles livres (schema, registre puis `verify_v2`) rendent le
+    /// verdict attendu sur chaque fixture du contrat 0.2.
+    #[test]
+    fn shipped_checks_agree_with_every_0_2_fixture() {
+        let set = SchemaSet::load(&schema_root()).unwrap();
+        let root = schema_root().join("event/0.2/fixtures");
+        let index = read_bounded_json(&root.join("index.json"), "index").unwrap();
+        for fixture in index["fixtures"].as_array().unwrap() {
+            let path = fixture["path"].as_str().unwrap();
+            let value = read_bounded_json(&root.join(path), "fixture").unwrap();
+            // La fixture est indentee : la reception lit une ligne compacte
+            // dont `schema_version` est la premiere cle.
+            let text = std::fs::read_to_string(root.join(path)).unwrap();
+            let envelope: Option<EventEnvelopeV2> = serde_json::from_str(&text).ok();
+            let line = envelope
+                .as_ref()
+                .map(|envelope| serde_json::to_string(envelope).unwrap());
+            let accepted = line.is_some_and(|line| set.validate_event_line(&line).is_ok())
+                && wt_core::verify_v2(&value).is_ok();
+            assert_eq!(accepted, fixture["expected"] == "valid", "{path}");
+        }
+    }
 }

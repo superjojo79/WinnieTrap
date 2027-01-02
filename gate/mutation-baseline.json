@@ -20,7 +20,7 @@
     "reviewer": "orchestrateur (D-045, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/decoy.rs:372:5: replace wait_for_signal -> Result<()> with Ok(())",
+    "id": "crates/wt-engine/src/decoy.rs:410:5: replace wait_for_signal -> Result<()> with Ok(())",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : ce corps appartient à la branche `#[cfg(not(unix))]`, absente de la compilation Linux ; le remplacement par Ok(()) supprimerait l'attente Ctrl-C sous Windows mais la branche Windows est compilée et couverte par les tests CLI Windows. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-045, 2026-12-31)"
   },

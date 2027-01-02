@@ -232,6 +232,21 @@ pub fn verify_v2(event: &Value) -> Result<(), &'static str> {
     if salt("source").is_some() && salt("source") == salt("capture") {
         return Err("sel partage entre sections");
     }
+    let captures = event.pointer("/capture/captures").and_then(Value::as_array);
+    for item in event
+        .pointer("/capture/raw")
+        .into_iter()
+        .chain(captures.into_iter().flatten())
+    {
+        let size = |key: &str| item.get(key).and_then(Value::as_u64);
+        let (Some(observed), Some(stored)) = (size("observed_bytes"), size("stored_bytes")) else {
+            return Err("troncature incoherente");
+        };
+        let truncated = item.get("truncated").and_then(Value::as_bool);
+        if stored > observed || truncated != Some(observed > stored) {
+            return Err("troncature incoherente");
+        }
+    }
     // Format fixe RFC 3339 a six decimales : l'ordre des chaines est celui des dates.
     let time = |pointer: &str| event.pointer(pointer).and_then(Value::as_str);
     let occurred = time("/occurred_at");

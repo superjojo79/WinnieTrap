@@ -71,9 +71,13 @@ En plus de ceux de 0.1 (taille, ordre des clés, tailles et troncature, continui
 2. type, catégorie, sévérité et classe identiques au registre ; type réservé refusé ;
 3. `accepted_at` ≤ `occurred_at` ≤ `emitted_at` ;
 4. sels différents entre les deux sections ;
-5. dans une session, `source` et `accepted_at` constants et `request_index` jamais décroissant : plusieurs événements d'une même requête partagent son rang.
+5. dans une session, `source` et `accepted_at` constants et `request_index` jamais décroissant : plusieurs événements d'une même requête partagent son rang et son `occurred_at`.
 
 Les points 1 à 4 sont vérifiés événement par événement. Le point 5 et la continuité de la chaîne portent sur un flux : le sink les vérifie.
+
+## Événement trop long
+
+Un événement qui dépasse `max_event_bytes` perd ses captures dérivées (`captures[]`), la plus lourde d'abord : valeur vide, `stored_bytes` à 0, `truncated: true`, taille et SHA-256 d'origine conservés. Le type, la classe et les octets bruts restent. Vaut aussi en 0.1.
 
 ## Compatibilité avec 0.1
 

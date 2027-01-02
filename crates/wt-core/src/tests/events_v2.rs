@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 use super::support::{FixedClock, RecordingIds, meta};
 use crate::capture::project_bytes;
 use crate::events::{
-    EngineErrorCode, EnvelopeMeta, EventChain, EventError, InputErrorCode, PendingEvent,
+    CaptureValue, EngineErrorCode, EnvelopeMeta, EventChain, EventError, InputErrorCode,
+    PendingEvent,
 };
 use crate::events_v2::{
     DefenseClassification, Salts, SealedEventV2, SessionMeta, section_commitment, skeleton_hash,
@@ -194,6 +195,22 @@ fn verify_v2_refuses_a_shared_salt_and_disordered_dates() {
 }
 
 #[test]
+fn verify_v2_refuses_incoherent_truncation() {
+    for (key, value) in [
+        ("truncated", json!(true)),
+        ("stored_bytes", json!(4)),
+        ("observed_bytes", Value::Null),
+    ] {
+        let mut event = sealed_value();
+        event["capture"]["raw"][key] = value;
+        let commitment = section_commitment("capture", &event["capture"]).unwrap();
+        event["integrity"]["commitments"]["capture"] = json!(commitment);
+        rehash(&mut event);
+        assert_eq!(verify_v2(&event), Err("troncature incoherente"), "{key}");
+    }
+}
+
+#[test]
 fn dates_never_precede_the_accept() {
     let mut chain = EventChain::new("s");
     let sealed = seal(&mut chain, &input_error(), &session_meta(), 0, 16_384).unwrap();
@@ -295,4 +312,40 @@ fn verify_v2_agrees_with_the_schema_fixtures() {
         }
     }
     assert!(accepted >= 8);
+}
+
+#[test]
+fn shed_capture_empties_the_heaviest_json_value_first() {
+    let value = |id: &str, value: &str| CaptureValue {
+        id: id.to_owned(),
+        encoding: "utf8_lossy".to_owned(),
+        value: value.to_owned(),
+        observed_bytes: 9,
+        stored_bytes: 9,
+        truncated: false,
+        sha256: "0".repeat(64),
+    };
+    let mut pending = input_error();
+    let capture = pending.capture.as_mut().unwrap();
+    let raw = capture.raw.clone();
+    // Quatre octets de controle pesent plus en JSON que dix lettres.
+    capture.captures = vec![
+        value("letters", "aaaaaaaaaa"),
+        value("control", "\u{1}\u{1}\u{1}\u{1}"),
+    ];
+    for emptied in [1, 0] {
+        assert!(pending.shed_capture());
+        let capture = pending.capture.as_ref().unwrap();
+        let item = &capture.captures[emptied];
+        assert_eq!(
+            (item.value.as_str(), item.stored_bytes, item.truncated),
+            ("", 0, true),
+            "{}",
+            item.id
+        );
+        assert_eq!((item.observed_bytes, item.sha256.len()), (9, 64));
+        assert_eq!(capture.raw, raw);
+    }
+    assert!(!pending.shed_capture());
+    assert!(!PendingEvent::engine_error(None, EngineErrorCode::SpoolFailure).shed_capture());
 }

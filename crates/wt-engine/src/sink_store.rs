@@ -89,12 +89,13 @@ struct SessionTrack {
     port: Option<Value>,
     accepted_at: Option<Value>,
     request_index: u64,
+    occurred_at: Option<Value>,
 }
 
 impl StreamState {
     /// Refuse un flux qui melange les versions, ou une session dont la source
     /// ou l'acceptation change, ou dont le rang de requete recule. Plusieurs
-    /// evenements d'une meme requete partagent son rang.
+    /// evenements d'une meme requete partagent son rang et son instant.
     fn admit(&mut self, event: &ValidatedEvent) -> std::result::Result<(), &'static str> {
         let version = &event.envelope.schema_version;
         if self.version.get_or_insert_with(|| version.clone()) != version {
@@ -115,12 +116,16 @@ impl StreamState {
                 .pointer("/transport_evidence/request_index")
                 .and_then(Value::as_u64)
                 .unwrap_or(0),
+            occurred_at: event.value.get("occurred_at").cloned(),
         };
         if let Some(previous) = self.sessions.get(id)
             && (previous.ip != track.ip
                 || previous.port != track.port
                 || previous.accepted_at != track.accepted_at
-                || track.request_index < previous.request_index)
+                || track.request_index < previous.request_index
+                // Les evenements d'une meme requete partagent son instant.
+                || (track.request_index == previous.request_index
+                    && track.occurred_at != previous.occurred_at))
         {
             return Err("session incoherente");
         }
@@ -1166,7 +1171,7 @@ mod tests {
     }
 
     #[test]
-    fn v2_tampering_and_mixed_versions_are_refused() {
+    fn v2_tampering_is_refused() {
         let (mut store, _path) = setup("v2-tamper");
         let lines = seal_v2_events(&[(1, "127.0.0.1")]);
         let altered = vec![lines[0].replace("\"ip\":\"127.0.0.1\"", "\"ip\":\"127.0.0.9\"")];
@@ -1179,16 +1184,66 @@ mod tests {
             store.ingest_batch(&body_of(&classified)),
             Err(StoreError::BadRequest("schema ou registre invalide"))
         );
-        // Le meme flux commence en 0.1 : la 0.2 y est refusee.
-        store
-            .ingest_batch(&body_of(&seal_test_events(1, STREAM_V2)))
+    }
+
+    #[test]
+    fn a_continuous_chain_cannot_change_version() {
+        use wt_core::{
+            DefenseClassification, EventChain, InputErrorCode, PendingEvent, Salts, SeededUuidV7,
+            SessionMeta,
+        };
+
+        let clock = crate::clock::FixedClock {
+            epoch_micros: 1_798_761_600_000_000,
+            monotonic_ms: 10,
+        };
+        let mut chain = EventChain::new(STREAM_V2);
+        let mut ids = SeededUuidV7::from_seed([6u8; 32]);
+        let mut meta = test_meta();
+        let pending = PendingEvent::input_error(None, InputErrorCode::MalformedRequest, None);
+        let first = chain
+            .seal(&pending, &meta, 0, &clock, &mut ids, 16_384)
             .unwrap();
-        let mixed = seal_v2_events(&[(1, "127.0.0.1"), (2, "127.0.0.1")]);
-        let mut state = store.streams.get(STREAM_V2).cloned().unwrap();
-        let event = store.validate_envelope(&mixed[1]).unwrap();
+        meta.session = Some(SessionMeta {
+            session_id: "01900000-0000-7000-8000-000000000001".to_owned(),
+            accepted_micros: 1_798_761_500_000_000,
+            request_index: 1,
+        });
+        let salts = Salts {
+            source: [1; 32],
+            capture: [2; 32],
+        };
+        let second = chain
+            .seal_v2(
+                &pending,
+                &meta,
+                DefenseClassification::NotEligible,
+                &salts,
+                1_798_761_600_000_000,
+                &clock,
+                &mut ids,
+                16_384,
+            )
+            .unwrap();
+        let (mut store, _path) = setup("v2-mixed");
         assert_eq!(
-            state.admit(&event),
-            Err("versions d'enveloppe melangees dans un flux")
+            store.ingest_batch(&body_of(&[first.line, second.line])),
+            Err(StoreError::BadRequest(
+                "versions d'enveloppe melangees dans un flux"
+            ))
         );
+        assert_eq!(store.accepted_events(), 0);
+    }
+
+    #[test]
+    fn v2_events_of_one_request_share_their_time() {
+        let lines = seal_v2_events(&[(1, "127.0.0.1"), (1, "127.0.0.1")]);
+        let (store, _path) = setup("v2-same-rank");
+        let mut state = StreamState::default();
+        let first = store.validate_envelope(&lines[0]).unwrap();
+        state.admit(&first).unwrap();
+        let mut later = store.validate_envelope(&lines[1]).unwrap();
+        later.value["occurred_at"] = Value::from("2027-01-01T00:00:50.000000Z");
+        assert_eq!(state.admit(&later), Err("session incoherente"));
     }
 }

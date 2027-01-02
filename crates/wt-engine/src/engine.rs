@@ -9,9 +9,9 @@ use std::time::Instant;
 use tokio::sync::Mutex;
 use wt_core::{
     Backend, DecoyRef, DefenseClassification, EngineErrorCode, EnvelopeMeta, Environment,
-    EvalContext, Evaluation, EvaluationOutcome, EventChain, EventPayload, PendingEvent, RenderEnv,
-    Request, ResponsePlan, RulePackage, RuleRef, Salts, SeededUuidV7, SessionMeta, Source,
-    Transport, derive_seed, evaluate, evaluate_initial, pending_events,
+    EvalContext, Evaluation, EvaluationOutcome, EventChain, EventError, EventPayload, PendingEvent,
+    RenderEnv, Request, ResponsePlan, RulePackage, RuleRef, Salts, SeededUuidV7, SessionMeta,
+    Source, Transport, derive_seed, evaluate, evaluate_initial, pending_events,
 };
 use wt_core::{Clock, IdSource};
 use wt_fingerprint::{
@@ -394,7 +394,7 @@ impl EngineRuntime {
                     schema_fatal = true;
                     break;
                 }
-                Err(SealFailure::Event) => {
+                Err(SealFailure::Event | SealFailure::TooLarge) => {
                     // Echec de scellement (trop grand/canonicalisation) :
                     // chaine inchangee, on emet engine.error internal_error.
                     match self.seal_engine_error(
@@ -454,8 +454,30 @@ impl EngineRuntime {
         }
     }
 
-    /// Scelle un evenement dans la version du flux et rend sa ligne NDJSON.
+    /// Scelle un evenement dans la version du flux et rend sa ligne NDJSON. Un
+    /// evenement trop long perd ses captures derivees une a une : l'attaque,
+    /// sa classe et ses octets bruts restent.
     fn seal_line(
+        &self,
+        chain: &mut EventChain,
+        pending: &PendingEvent,
+        meta: &EnvelopeMeta,
+        occurred_micros: u64,
+        ids: &mut SeededUuidV7,
+    ) -> std::result::Result<String, SealFailure> {
+        let mut pending = pending.clone();
+        let mut sealed = self.try_seal_line(chain, &pending, meta, occurred_micros, ids);
+        // Boucle bornee : une regle declare au plus 32 captures (ADR-0001 D19).
+        for _ in 0..32 {
+            if !matches!(sealed, Err(SealFailure::TooLarge)) || !pending.shed_capture() {
+                break;
+            }
+            sealed = self.try_seal_line(chain, &pending, meta, occurred_micros, ids);
+        }
+        sealed
+    }
+
+    fn try_seal_line(
         &self,
         chain: &mut EventChain,
         pending: &PendingEvent,
@@ -491,7 +513,10 @@ impl EngineRuntime {
                     .map(|sealed| sealed.line)
             }
         }
-        .map_err(|_| SealFailure::Event)
+        .map_err(|error| match error {
+            EventError::TooLarge { .. } => SealFailure::TooLarge,
+            _ => SealFailure::Event,
+        })
     }
 
     /// Tente d'ajouter un `engine.error spool_failure` (reserve) apres un echec
@@ -528,6 +553,7 @@ impl EngineRuntime {
 enum SealFailure {
     Entropy,
     Event,
+    TooLarge,
 }
 
 fn backend_from_profile(resolved: &ResolvedProfile) -> Backend {
@@ -1005,44 +1031,61 @@ mod tests {
         shutdown(harness);
     }
 
-    /// Pire cas d'une attaque reconnue : cible, en-tete et corps au plus long.
-    /// L'enveloppe 0.2, plus longue, doit encore tenir dans la borne : sinon
-    /// un attaquant ferait perdre la capture de son attaque.
+    /// Une attaque bourree de caracteres qui s'allongent en JSON (`%01`
+    /// decode, guillemets) depasse la borne : elle doit rester une attaque.
     #[test]
-    fn worst_case_attack_still_fits_in_a_0_2_event() {
-        let mut harness = harness("worst-case", 60_000);
-        harness.runtime.event_version = EventVersion::V02;
-        let target = format!(
-            "/cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd?{}",
-            "\"".repeat(3_900)
-        );
-        let agent = "\"".repeat(1_024);
-        let body = vec![1u8; 8_192];
-        let request = Request::structured(
-            "GET",
-            &target,
-            "HTTP/1.1",
-            &[("Host", "web-intranet-01"), ("User-Agent", &agent)],
-            &body,
-        );
-        let mut session = harness.runtime.open_session();
-        let evaluation = harness.runtime.evaluate(&request, &mut session);
-        let meta = harness.runtime.envelope_meta(
-            "ffff:ffff:ffff:ffff:ffff:ffff:255.255.255.255".to_owned(),
-            65_535,
-            &session,
-        );
-        let occurred = harness.runtime.clock.epoch_micros();
-        let result = block_on(harness.runtime.enqueue(&evaluation, &meta, occurred));
-        assert_eq!(result, EnqueueResult::Captured);
-        let batch = block_on(harness.runtime.spool.next_batch(&[], 16, 100_000))
-            .unwrap()
-            .unwrap();
-        let line = &batch.entries[0].line;
-        let event = harness.runtime.schema.validate_event_line(line).unwrap();
-        assert_eq!(event.value["rule_event"]["type"], "wt.http.path_traversal");
-        println!("pire cas 0.2 : {} octets", line.len());
-        shutdown(harness);
+    fn an_oversized_attack_keeps_its_class_and_raw_bytes() {
+        for version in [EventVersion::V01, EventVersion::V02] {
+            let mut harness = harness("oversized", 60_000);
+            harness.runtime.event_version = version;
+            let target = format!(
+                "/cgi-bin/{}{}/.%2e/.%2e/.%2e/.%2e/.%2e/etc/passwd",
+                "\"".repeat(600),
+                "%01".repeat(1_100)
+            );
+            let agent = "\"".repeat(512);
+            let request = Request::structured(
+                "GET",
+                &target,
+                "HTTP/1.1",
+                &[("Host", "web-intranet-01"), ("User-Agent", &agent)],
+                b"",
+            );
+            let mut session = harness.runtime.open_session();
+            let evaluation = harness.runtime.evaluate(&request, &mut session);
+            let meta = harness.runtime.envelope_meta(
+                "ffff:ffff:ffff:ffff:ffff:ffff:255.255.255.255".to_owned(),
+                65_535,
+                &session,
+            );
+            let occurred = harness.runtime.clock.epoch_micros();
+            let result = block_on(harness.runtime.enqueue(&evaluation, &meta, occurred));
+            assert_eq!(result, EnqueueResult::Captured);
+            let batch = block_on(harness.runtime.spool.next_batch(&[], 16, 100_000))
+                .unwrap()
+                .unwrap();
+            let line = &batch.entries[0].line;
+            let event = harness.runtime.schema.validate_event_line(line).unwrap();
+            assert_eq!(event.value["rule_event"]["type"], "wt.http.path_traversal");
+            if version == EventVersion::V02 {
+                assert_eq!(event.value["defense_classification"], "exploit_attempt");
+                wt_core::verify_v2(&event.value).unwrap();
+            }
+            assert!(
+                !event.value["capture"]["raw"]["value"]
+                    .as_str()
+                    .unwrap()
+                    .is_empty()
+            );
+            let captures = event.value["capture"]["captures"].as_array().unwrap();
+            assert!(captures.iter().any(|item| item["value"] == ""
+                && item["truncated"] == true
+                && item["stored_bytes"] == 0
+                && item["observed_bytes"].as_u64() > Some(0)));
+            // Seul ce qui depasse est retire.
+            assert!(captures.iter().any(|item| item["value"] != ""));
+            shutdown(harness);
+        }
     }
 
     #[test]
