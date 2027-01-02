@@ -1,0 +1,305 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workspaceName": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]"
+    },
+    "eventRetentionDays": {
+      "type": "int",
+      "defaultValue": 60,
+      "allowedValues": [
+        30,
+        60
+      ],
+      "metadata": {
+        "description": "60 pendant M0c, puis 30 (ADR-0008 D5)"
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2022-10-01",
+      "name": "[concat(parameters('workspaceName'), '/WinnieTrap_CL')]",
+      "properties": {
+        "plan": "Analytics",
+        "retentionInDays": "[parameters('eventRetentionDays')]",
+        "totalRetentionInDays": "[parameters('eventRetentionDays')]",
+        "schema": {
+          "name": "WinnieTrap_CL",
+          "columns": [
+            {
+              "name": "TimeGenerated",
+              "type": "datetime"
+            },
+            {
+              "name": "RecordKind",
+              "type": "string"
+            },
+            {
+              "name": "EventId",
+              "type": "string"
+            },
+            {
+              "name": "EventKind",
+              "type": "string"
+            },
+            {
+              "name": "EventType",
+              "type": "string"
+            },
+            {
+              "name": "Severity",
+              "type": "string"
+            },
+            {
+              "name": "DefenseClassification",
+              "type": "string"
+            },
+            {
+              "name": "Code",
+              "type": "string"
+            },
+            {
+              "name": "RuleId",
+              "type": "string"
+            },
+            {
+              "name": "RuleVersion",
+              "type": "string"
+            },
+            {
+              "name": "DecoyId",
+              "type": "string"
+            },
+            {
+              "name": "SessionId",
+              "type": "string"
+            },
+            {
+              "name": "SourceIp",
+              "type": "string"
+            },
+            {
+              "name": "SourcePort",
+              "type": "int"
+            },
+            {
+              "name": "StreamId",
+              "type": "string"
+            },
+            {
+              "name": "Sequence",
+              "type": "long"
+            },
+            {
+              "name": "AttackTechniques",
+              "type": "dynamic"
+            },
+            {
+              "name": "RawData",
+              "type": "string"
+            },
+            {
+              "name": "Computer",
+              "type": "string"
+            },
+            {
+              "name": "FilePath",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2022-10-01",
+      "name": "[concat(parameters('workspaceName'), '/WinnieTrapSeal_CL')]",
+      "properties": {
+        "plan": "Analytics",
+        "retentionInDays": 365,
+        "totalRetentionInDays": 365,
+        "schema": {
+          "name": "WinnieTrapSeal_CL",
+          "columns": [
+            {
+              "name": "TimeGenerated",
+              "type": "datetime"
+            },
+            {
+              "name": "RawData",
+              "type": "string"
+            },
+            {
+              "name": "Computer",
+              "type": "string"
+            },
+            {
+              "name": "FilePath",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Insights/dataCollectionRules",
+      "apiVersion": "2022-06-01",
+      "name": "winnietrap",
+      "location": "[parameters('location')]",
+      "kind": "Linux",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspaceName'), 'WinnieTrap_CL')]",
+        "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspaceName'), 'WinnieTrapSeal_CL')]"
+      ],
+      "properties": {
+        "streamDeclarations": {
+          "Custom-WinnieTrapLine": {
+            "columns": [
+              {
+                "name": "TimeGenerated",
+                "type": "datetime"
+              },
+              {
+                "name": "RawData",
+                "type": "string"
+              },
+              {
+                "name": "Computer",
+                "type": "string"
+              },
+              {
+                "name": "FilePath",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "dataSources": {
+          "logFiles": [
+            {
+              "name": "winnietrap",
+              "streams": [
+                "Custom-WinnieTrapLine"
+              ],
+              "filePatterns": [
+                "/var/lib/wt-receiver/export/winnietrap.ndjson"
+              ],
+              "format": "text",
+              "settings": {
+                "text": {
+                  "recordStartTimestampFormat": "ISO 8601"
+                }
+              }
+            }
+          ]
+        },
+        "destinations": {
+          "logAnalytics": [
+            {
+              "name": "workspace",
+              "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+            }
+          ]
+        },
+        "dataFlows": [
+          {
+            "streams": [
+              "Custom-WinnieTrapLine"
+            ],
+            "destinations": [
+              "workspace"
+            ],
+            "transformKql": "source | extend d = parse_json(RawData) | extend e = d.event, a = d.alert, RecordKind = tostring(d.record_kind) | where RecordKind != 'seal' | extend occurred = case(isnotempty(tostring(e.occurred_at)), todatetime(tostring(e.occurred_at)), isnotempty(tostring(a.occurred_at)), todatetime(tostring(a.occurred_at)), TimeGenerated) | project TimeGenerated = occurred, RecordKind, EventId = tostring(e.event_id), EventKind = tostring(e.event_kind), EventType = case(isnotempty(tostring(e.rule_event.type)), tostring(e.rule_event.type), isnotempty(tostring(e.input_error.type)), tostring(e.input_error.type), tostring(e.engine_error.type)), Severity = case(isnotempty(tostring(e.rule_event.severity)), tostring(e.rule_event.severity), isnotempty(tostring(e.input_error.severity)), tostring(e.input_error.severity), isnotempty(tostring(e.engine_error.severity)), tostring(e.engine_error.severity), tostring(a.severity)), DefenseClassification = tostring(e.defense_classification), Code = case(isnotempty(tostring(e.input_error.code)), tostring(e.input_error.code), isnotempty(tostring(e.engine_error.code)), tostring(e.engine_error.code), tostring(a.code)), RuleId = tostring(e.rule.id), RuleVersion = tostring(e.rule.version), DecoyId = case(isnotempty(tostring(e.decoy.id)), tostring(e.decoy.id), tostring(a.decoy_id)), SessionId = tostring(e.session_id), SourceIp = tostring(e.source.ip), SourcePort = toint(e.source.port), StreamId = case(isnotempty(tostring(e.integrity.stream_id)), tostring(e.integrity.stream_id), tostring(a.stream_id)), Sequence = tolong(e.integrity.sequence), AttackTechniques = e.rule_event.attack, RawData, Computer, FilePath",
+            "outputStream": "Custom-WinnieTrap_CL"
+          },
+          {
+            "streams": [
+              "Custom-WinnieTrapLine"
+            ],
+            "destinations": [
+              "workspace"
+            ],
+            "transformKql": "source | extend d = parse_json(RawData) | where tostring(d.record_kind) == 'seal' | project TimeGenerated, RawData, Computer, FilePath",
+            "outputStream": "Custom-WinnieTrapSeal_CL"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "apiVersion": "2023-02-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/5b0c3c1e-7c0e-4b8e-9d55-0a4f3f0b7a01')]",
+      "kind": "Scheduled",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspaceName'), 'WinnieTrap_CL')]"
+      ],
+      "properties": {
+        "displayName": "WinnieTrap : tentative d'exploitation",
+        "description": "Requête satisfaisant la condition d'exploitation d'une CVE émulée.",
+        "severity": "High",
+        "enabled": true,
+        "query": "WinnieTrap_CL | where ingestion_time() > ago(5m) | where DefenseClassification == 'exploit_attempt'",
+        "queryFrequency": "PT5M",
+        "queryPeriod": "P1D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionDuration": "PT1H",
+        "suppressionEnabled": false,
+        "tactics": [
+          "InitialAccess"
+        ],
+        "techniques": [
+          "T1190"
+        ],
+        "eventGroupingSettings": {
+          "aggregationKind": "AlertPerResult"
+        },
+        "entityMappings": [
+          {
+            "entityType": "IP",
+            "fieldMappings": [
+              {
+                "identifier": "Address",
+                "columnName": "SourceIp"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "apiVersion": "2023-02-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/5b0c3c1e-7c0e-4b8e-9d55-0a4f3f0b7a02')]",
+      "kind": "Scheduled",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspaceName'), 'WinnieTrap_CL')]"
+      ],
+      "properties": {
+        "displayName": "WinnieTrap : panne du leurre ou alerte du récepteur",
+        "description": "La collecte peut être interrompue.",
+        "severity": "Medium",
+        "enabled": true,
+        "query": "WinnieTrap_CL | where ingestion_time() > ago(5m) | where RecordKind == 'alert' or EventKind == 'engine_error'",
+        "queryFrequency": "PT5M",
+        "queryPeriod": "P1D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionDuration": "PT1H",
+        "suppressionEnabled": false,
+        "tactics": [],
+        "techniques": [],
+        "eventGroupingSettings": {
+          "aggregationKind": "AlertPerResult"
+        }
+      }
+    }
+  ]
+}
