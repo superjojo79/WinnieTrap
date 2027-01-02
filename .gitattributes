@@ -4,5 +4,7 @@ rules/*/fixtures/* -text
 # Fichiers verrouilles par SHA-256 : memes octets sous Windows et Linux.
 rules/*/rule.json text eol=lf
 decoys/*/profile.json text eol=lf
+skills/cve-to-rule/** text eol=lf
 crates/wt-fingerprint/tests/golden/* text eol=lf
 tools/fingerprint-lab/** text eol=lf
+skills/cve-to-rule/example/rules/*/fixtures/* -text

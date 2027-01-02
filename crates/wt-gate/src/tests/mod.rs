@@ -5,5 +5,6 @@ mod mutation_diff;
 mod profile_helpers;
 mod profile_semantics;
 mod schema;
+mod skill_example;
 mod support;
 mod validate;

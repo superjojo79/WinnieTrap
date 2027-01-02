@@ -75,6 +75,12 @@ jobs:
       - name: Tester le choix de portée de la mutation
         run: bash tools/ci/mutation-scope-test.sh
 
+      - name: Skill cve-to-rule (dérive du schéma et scripts)
+        run: |
+          set -euo pipefail
+          python3 skills/cve-to-rule/scripts/schema_summary.py --check
+          python3 skills/cve-to-rule/scripts/test_scripts.py
+
       - name: Clippy (warnings bloquants)
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
