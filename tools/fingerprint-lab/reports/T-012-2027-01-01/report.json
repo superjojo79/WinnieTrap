@@ -24,18 +24,19 @@
     ],
     "detail": "Rapport de relecture independante rendu le 2027-01-01 par un agent distinct en lecture seule (Amazon Ergo 1.0, effort high) : corrections requises avant fusion (B1-B3, I1-I5). Cet avis ne vaut pas acceptation ; le verdict not_claimed est confirme, T-012 n'est pas clos et l'exception M0 est maintenue."
   },
+  "hash_correction_2027_01_02": {"reason": "Empreintes d'origine calculees sur une copie Windows en CRLF ; recalculees sur les octets versionnes (LF).", "original": {"rule.json": "96564b3c5a876898ef12123a908014361f6d6d6eeb5b124d127e5afa4ea6c582", "profile.json": "18e72bdb097824efd0d39328d4b447760ea4e4a0459bbddeb7af3d09d26f96d2", "manifest.json": "3c56693f726c727d8f0e59cc4df2476402a14cccf9da6e7ce4ced3af2f6fa8ea"}},
   "quadruplet": {
     "rule": {
       "id": "WT-R-0001",
       "version": "0.3.2",
       "path": "rules/WT-R-0001/rule.json",
-      "sha256": "96564b3c5a876898ef12123a908014361f6d6d6eeb5b124d127e5afa4ea6c582"
+      "sha256": "2e6ce09b622db7bedd50b04592d19e9977739387a55a95929a82c18bcaa1c343"
     },
     "profile": {
       "profile_id": "http-cleartext-apache-2-4-49-lab",
       "version": "0.1.0",
       "path": "decoys/apache-2.4.49/profile.json",
-      "sha256": "18e72bdb097824efd0d39328d4b447760ea4e4a0459bbddeb7af3d09d26f96d2",
+      "sha256": "d0ba8546f93c8ed963e585de5cc4971c2e61df1edba011a33c48761d13fc3375",
       "resolved_profile_path": "crates/wt-fingerprint/tests/golden/apache_resolved_profile.json",
       "profile_digest": "b9094ea3af6b5081738a3b031fd9b917c1bcb46820cfef1d610aba7896eae647"
     },
@@ -49,7 +50,7 @@
     },
     "probe_manifest": {
       "path": "tools/fingerprint-lab/manifest.json",
-      "sha256": "3c56693f726c727d8f0e59cc4df2476402a14cccf9da6e7ce4ced3af2f6fa8ea"
+      "sha256": "12c9ba841e7b4e90f077ab7908bbf8f5b44c1230a10e6c4737ae9b382e69db5d"
     }
   },
   "fidelity_target": "not_claimed",
@@ -1296,11 +1297,12 @@
       "wt_cal_images": [],
       "published_ports": []
     },
-    "preserved_resources": "Conteneurs non-wt-cal preserves (moderndoc-postgres-1, moderndoc-mailpit-1, issue-55-outillage-demo-keycloak-1/mailpit-1/greenmail-1, recette-eid-mailpit-1/postgres-1/keycloak-1, moderndoc-keycloak-1); images non-wt-cal non supprimees par le script de campagne, a l'exception des deux images signalees dans l'erratum; images residuelles non etiquetees debian:<none> et curlimages/curl:<none> toujours presentes; aucun podman system prune, aucun reset de machine.",
+    "preserved_resources": "Conteneurs non-wt-cal preserves (noms retirés du dépôt public); images non-wt-cal non supprimees par le script de campagne, a l'exception des deux images signalees dans l'erratum; images residuelles non etiquetees debian:<none> et curlimages/curl:<none> toujours presentes; aucun podman system prune, aucun reset de machine.",
     "evidence": "cleanup-final.txt (SHA-256 dans artifacts), cleanup.json brut hors suivi Git (repertoire ignore du worktree), network.inspect.json.",
     "erratum": "Revue orchestrateur 2027-01-01: suppression manuelle hors perimetre de nginx:alpine et curlimages/curl:8.16.0; etat anterieur non prouve par les journaux; aucune autre ressource Podman modifiee apres constat; aucune restauration/suppression/prune depuis; decision proprietaire et audit requis (issue #65).",
-    "owner_decision_required": true,
-    "owner_decision_status": "required_not_granted",
+    "owner_decision_required": false,
+    "owner_decision_status": "delegated_recorded_2027-01-02",
+    "owner_decision_note": "Décision du 2027-01-02, prise par Claude (Opus 5.6) sur délégation du propriétaire pour la PR #66 : incident pris en acte, pas de restauration des deux images (publiques, à retélécharger au besoin), pas d'audit complémentaire. Voir #65.",
     "owner_decision_issue": "#65"
   },
   "offline_validation": {
@@ -1315,10 +1317,10 @@
     "p0f-summary.json": "75af4b32a9662c5435e1ad2768ef308c1d51c29c8b84b527cedea7d8752ff7b8",
     "nmap-raw-fields.json": "9f17965442b8d92c303b3661d2d57c79a8a78b085c91b3adb8dad60135fb305a",
     "backend-descriptor.json": "3c65576a6840833b7db371f39ce0c22c74b5417a8043cf918c10053644982690",
-    "cleanup-final.txt": "63e31f7bf29c8fe9e14ce14e12085d5819e6bbe65f0e38345a9cfc8ac51e53f1",
-    "manifest.json": "3c56693f726c727d8f0e59cc4df2476402a14cccf9da6e7ce4ced3af2f6fa8ea",
-    "rule.json": "96564b3c5a876898ef12123a908014361f6d6d6eeb5b124d127e5afa4ea6c582",
-    "profile.json": "18e72bdb097824efd0d39328d4b447760ea4e4a0459bbddeb7af3d09d26f96d2",
+    "cleanup-final.txt": "d94d76464689c4da6918aaa5985f72b46a44245b5628982c59fef8941812eec8",
+    "manifest.json": "12c9ba841e7b4e90f077ab7908bbf8f5b44c1230a10e6c4737ae9b382e69db5d",
+    "rule.json": "2e6ce09b622db7bedd50b04592d19e9977739387a55a95929a82c18bcaa1c343",
+    "profile.json": "d0ba8546f93c8ed963e585de5cc4971c2e61df1edba011a33c48761d13fc3375",
     "resolved_profile.json": "b9094ea3af6b5081738a3b031fd9b917c1bcb46820cfef1d610aba7896eae647"
   },
   "proposed_agents_changes": [
@@ -1396,7 +1398,7 @@
       "number": 63,
       "title": "Outillage fingerprint-lab : normalisation, rapport reproductible, validateur et garde-fous de nettoyage",
       "url": "https://github.com/superjojo79/WinnieTrap/issues/63",
-      "scope": "Reste a traiter : generation scriptee du rapport et des livrables, validateur semantique, normalisation/champs nmap/p0f, localisation brute D27, dependances iproute2/unzip non epinglees, documentation. Points deja traites dans la PR #8 : faux OK du validateur, exigence de 3 manches, p0f vide refuse, garde-fous de campagne, erratum de nettoyage."
+      "scope": "Reste a traiter : generation scriptee du rapport et des livrables, validateur semantique, normalisation/champs nmap/p0f, localisation brute D27, dependances iproute2/unzip non epinglees, documentation. Points deja traites dans la PR #66 : faux OK du validateur, exigence de 3 manches, p0f vide refuse, garde-fous de campagne, erratum de nettoyage."
     },
     {
       "number": 64,
@@ -1408,10 +1410,10 @@
       "number": 65,
       "title": "Incident de nettoyage T-012 : decision proprietaire et audit des images hors perimetre",
       "url": "https://github.com/superjojo79/WinnieTrap/issues/65",
-      "scope": "Incident B1 (suppression manuelle hors perimetre de nginx:alpine et curlimages/curl:8.16.0) : decision proprietaire et audit requis ; bloque la fusion de la PR #8 tant que la decision n'est pas tracee."
+      "scope": "Incident B1 (suppression manuelle hors perimetre de nginx:alpine et curlimages/curl:8.16.0) : decision proprietaire et audit requis ; bloque la fusion de la PR #66 tant que la decision n'est pas tracee."
     }
   ],
-  "orchestrator_decision": "Six issues de suivi #59 a #64 creees/mises a jour, plus l'issue #65 sur l'incident de nettoyage B1 (decision proprietaire et audit requis). La relecture independante, la validation hors-ligne, les conventions AGENTS et le maintien de l'exception M0 sont traites dans la PR #8. Corrections de la relecture en cours dans la PR #8 : B1 non resolue et bloquante (#65), B2 rapport intermediaire non reproductible/T-012 non clos, B3 garde-fous renforces, I1-I5 corriges ou renvoyes a #63. L'exception M0 reste en vigueur, T-012 n'est pas cloture et aucune fusion de la PR #8 n'a lieu sans decision proprietaire.",
+  "orchestrator_decision": "Six issues de suivi #59 a #64 creees/mises a jour, plus l'issue #65 sur l'incident de nettoyage B1 (decision proprietaire et audit requis). La relecture independante, la validation hors-ligne, les conventions AGENTS et le maintien de l'exception M0 sont traites dans la PR #66. Corrections de la relecture en cours dans la PR #66 : B1 non resolue et bloquante (#65), B2 rapport intermediaire non reproductible/T-012 non clos, B3 garde-fous renforces, I1-I5 corriges ou renvoyes a #63. L'exception M0 reste en vigueur, T-012 n'est pas cloture et aucune fusion de la PR #66 n'a lieu sans decision proprietaire.",
   "fidelity_target_source": "manifest.fidelity.target de rules/WT-R-0001/rule.json et decoys/apache-2.4.49/profile.json",
   "campaign_objective_level": "automated_surface"
 }

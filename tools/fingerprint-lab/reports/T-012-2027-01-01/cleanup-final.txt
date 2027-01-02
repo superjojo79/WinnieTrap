@@ -16,12 +16,4 @@ localhost/winnietrap-decoy:m0 2e2c00ed9c1e
 docker.io/library/debian:<none> 362aa3ebc333
 docker.io/curlimages/curl:<none> 088d92e7f62d
 ## Conteneurs non-wt-cal preserves
-moderndoc-postgres-1 Exited (0) 292 years ago
-moderndoc-mailpit-1 Exited (0) 292 years ago
-issue-55-outillage-demo-keycloak-1 Exited (0) 292 years ago
-issue-55-outillage-demo-mailpit-1 Exited (0) 7 weeks ago
-issue-55-outillage-demo-greenmail-1 Exited (143) 6 weeks ago
-recette-eid-mailpit-1 Exited (0) 292 years ago
-recette-eid-postgres-1 Exited (0) 292 years ago
-recette-eid-keycloak-1 Exited (0) 292 years ago
-moderndoc-keycloak-1 Exited (143) 5 days ago
+9 conteneurs arretes, sans lien avec la campagne (noms retires du depot public le 2027-01-02)

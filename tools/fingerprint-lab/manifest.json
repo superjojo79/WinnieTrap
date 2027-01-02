@@ -8,13 +8,13 @@
                                     "id":  "WT-R-0001",
                                     "version":  "0.3.2",
                                     "path":  "rules/WT-R-0001/rule.json",
-                                    "sha256":  "96564b3c5a876898ef12123a908014361f6d6d6eeb5b124d127e5afa4ea6c582"
+                                    "sha256":  "2e6ce09b622db7bedd50b04592d19e9977739387a55a95929a82c18bcaa1c343"
                                 },
                        "profile":  {
                                        "profile_id":  "http-cleartext-apache-2-4-49-lab",
                                        "version":  "0.1.0",
                                        "path":  "decoys/apache-2.4.49/profile.json",
-                                       "sha256":  "18e72bdb097824efd0d39328d4b447760ea4e4a0459bbddeb7af3d09d26f96d2",
+                                       "sha256":  "d0ba8546f93c8ed963e585de5cc4971c2e61df1edba011a33c48761d13fc3375",
                                        "resolved_profile_path":  "crates/wt-fingerprint/tests/golden/apache_resolved_profile.json",
                                        "resolved_profile_sha256":  "b9094ea3af6b5081738a3b031fd9b917c1bcb46820cfef1d610aba7896eae647",
                                        "profile_digest":  "b9094ea3af6b5081738a3b031fd9b917c1bcb46820cfef1d610aba7896eae647",
@@ -32,11 +32,11 @@
     "locked_inputs":  [
                           {
                               "path":  "rules/WT-R-0001/rule.json",
-                              "sha256":  "96564b3c5a876898ef12123a908014361f6d6d6eeb5b124d127e5afa4ea6c582"
+                              "sha256":  "2e6ce09b622db7bedd50b04592d19e9977739387a55a95929a82c18bcaa1c343"
                           },
                           {
                               "path":  "decoys/apache-2.4.49/profile.json",
-                              "sha256":  "18e72bdb097824efd0d39328d4b447760ea4e4a0459bbddeb7af3d09d26f96d2"
+                              "sha256":  "d0ba8546f93c8ed963e585de5cc4971c2e61df1edba011a33c48761d13fc3375"
                           },
                           {
                               "path":  "crates/wt-fingerprint/tests/golden/apache_resolved_profile.json",

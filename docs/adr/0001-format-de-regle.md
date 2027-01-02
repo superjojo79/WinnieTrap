@@ -1,7 +1,7 @@
 # 0001 — Format normatif d'une règle
 
 - Date : 2026-12-30
-- Statut : Accepté (orchestrateur, 2026-12-30, après revue croisée T-008 et arbitrage A-01 à A-54)
+- Statut : Accepté (orchestrateur, 2026-12-30, après revue croisée T-008 et arbitrage A-01 à A-54) ; confirmé par le propriétaire du dépôt le 2027-01-01 (#11)
 - Décideur : orchestrateur (mandat du 2026-12-30)
 - Rédacteur : agent `adr_rule_format` (DeepSeek V4.1 Flash 1214)
 - Relecture : revue croisée T-008 du 2026-12-30, corrections intégrées le 2026-12-30
