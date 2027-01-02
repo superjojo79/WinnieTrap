@@ -1237,6 +1237,7 @@ name = "wt-core"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "jsonschema",
  "mutants",
  "rand_chacha",
  "serde",

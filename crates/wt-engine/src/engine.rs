@@ -494,9 +494,11 @@ impl EngineRuntime {
             EventVersion::V02 => {
                 let salts = (self.salts)().map_err(|_| SealFailure::Entropy)?;
                 let classification = match &pending.body {
-                    EventPayload::RuleEvent(body) => {
-                        self.schema.registry_v2.classification(&body.event_type)
-                    }
+                    EventPayload::RuleEvent(body) => self
+                        .schema
+                        .contract
+                        .registry_v2
+                        .classification(&body.event_type),
                     _ => DefenseClassification::NotEligible,
                 };
                 chain

@@ -314,8 +314,8 @@ fn version_warning(version: EventVersion) -> Option<&'static str> {
 /// chaque attaque deviendrait `engine.error schema_violation`.
 fn check_rule_types(rule: &RulePackage, schema: &SchemaSet, version: EventVersion) -> Result<()> {
     let registry = match version {
-        EventVersion::V01 => &schema.registry,
-        EventVersion::V02 => &schema.registry_v2,
+        EventVersion::V01 => &schema.contract.registry,
+        EventVersion::V02 => &schema.contract.registry_v2,
     };
     match rule
         .telemetry

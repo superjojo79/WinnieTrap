@@ -12,18 +12,17 @@ use std::time::Duration;
 
 use rand_chacha::ChaCha12Rng;
 use rand_chacha::rand_core::{Rng, SeedableRng};
-use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 
 use wt_core::derive_seed;
+
+pub use wt_core::{SINK_ACK_SCHEMA, SinkAck};
 
 use crate::spool::{BATCH_MAX_BYTES, BATCH_MAX_EVENTS, Spool, SpoolEntry};
 
 #[cfg(not(unix))]
 use hyper as _;
 
-/// Version de l'accuse de reception du sink.
-pub const SINK_ACK_SCHEMA: &str = "wt.sink.ack/0.1";
 /// Delai de connexion (ms).
 pub const CONNECT_TIMEOUT_MS: u64 = 1_000;
 /// Delai de requete (ms).
@@ -44,41 +43,6 @@ pub const JITTER_MAX_PER_MILLE: u64 = 1_200;
 pub const ACK_BODY_MAX_BYTES: usize = 65_536;
 /// Budget d'arret du client (ms).
 pub const SHUTDOWN_BUDGET_MS: u64 = 3_000;
-
-/// Accuse de reception unique emis par le sink apres ecriture durable.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SinkAck {
-    /// Version du contrat d'accuse.
-    pub schema_version: String,
-    /// Flux accuse.
-    pub stream_id: String,
-    /// Derniere sequence durablement acceptee.
-    pub through_seq: u64,
-    /// Nombre d'evenements nouvellement acceptes dans ce lot.
-    pub accepted: u64,
-}
-
-impl SinkAck {
-    /// Construit un accuse conforme `wt.sink.ack/0.1`.
-    pub fn new(stream_id: String, through_seq: u64, accepted: u64) -> Self {
-        Self {
-            schema_version: SINK_ACK_SCHEMA.to_owned(),
-            stream_id,
-            through_seq,
-            accepted,
-        }
-    }
-
-    /// Serialisation JSON compacte.
-    pub fn to_json(&self) -> String {
-        serde_json::to_string(self).unwrap_or_else(|_| {
-            format!(
-                "{{\"schema_version\":\"{SINK_ACK_SCHEMA}\",\"stream_id\":\"\",\"through_seq\":0,\"accepted\":0}}"
-            )
-        })
-    }
-}
 
 /// Analyse un corps d'accuse ; `None` si non conforme.
 pub fn parse_ack(body: &[u8]) -> Option<SinkAck> {

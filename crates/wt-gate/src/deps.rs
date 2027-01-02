@@ -487,6 +487,7 @@ fn allowed_direct(crate_name: &str) -> Option<(&'static [&'static str], &'static
         "base64",
         "uuid",
         "rand_chacha",
+        "jsonschema",
         "mutants",
     ];
     const WT_FINGERPRINT: &[&str] = &["wt-core", "serde", "serde_json", "mutants"];
