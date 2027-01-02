@@ -169,3 +169,15 @@ Consultées le 2026-12-31.
 8. Autorité de protection des données (Belgique), [décision 01/2019](https://www.AutoriteProtectionDonnees.be/publications/decision-n-01-2019-du-16-janvier-2019.pdf), point 7. À remplacer par la liste du pays de déploiement.
 
 Documents internes : [AGENTS.md](../../AGENTS.md) §2 (invariants 6, 9, 14) et §8 ; [ADR-0003](0003-posture-et-garde-fous.md) D10 ; [ADR-0005](0005-decoupage-et-m0.md) D9 à D18 ; [ADR-0006](0006-console.md) D38 ; [ADR-0009](0009-jalons-intermediaires.md) D8 à D17 ; [plan](../plan.md) D-022, D-037.
+
+## Précision du 2027-01-02 (D-058)
+
+Décision du propriétaire, en réponse à la question posée dans le fil de travail. Le texte d'origine n'est pas réécrit ; ce point n'y était pas fixé.
+
+Le **journal d'effacement** (D9) complète la fiche par magasin de D7 :
+
+| Contenu | Durée | Accès | Chiffrement | Effacement | Sauvegarde |
+| --- | --- | --- | --- | --- | --- |
+| Flux, plage de séquences, sections, motif codé, date et acteur ; aucune adresse, aucun contenu capturé | 12 mois à partir de la date de l'effacement | Équipe de sécurité, auditeur | Volume chiffré | Automatique, par tranches complètes, dernier scellement conservé (comme D10) | Séparée (D11), même durée |
+
+Un événement est toujours supprimé avant la preuve de son effacement : son ossature expire 12 mois après `occurred_at`, et l'effacement est postérieur à cette date. Après une restauration, les ossatures échues sont supprimées avant toute vérification. L'acteur peut être un membre du personnel : cette donnée sert à l'imputabilité, avec la même durée.

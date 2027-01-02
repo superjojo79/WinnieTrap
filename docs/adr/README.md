@@ -56,4 +56,4 @@ Les ADR 0001 à 0007 avaient été acceptés par un agent. Le propriétaire les 
 
 ## Décisions hors ADR
 
-Le suivi des tâches et les décisions d'orchestration D-001 à D-057 vivent dans [docs/plan.md](../plan.md). Les ADR acceptés priment sur ces décisions en cas de contradiction ; une décision D qui précise un ADR le cite.
+Le suivi des tâches et les décisions d'orchestration D-001 à D-058 vivent dans [docs/plan.md](../plan.md). Les ADR acceptés priment sur ces décisions en cas de contradiction ; une décision D qui précise un ADR le cite.
