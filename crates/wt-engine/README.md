@@ -16,8 +16,12 @@ winnietrap-decoy --rule <dir rule.json> --decoy <dir profile.json> \
   [--spool-reserve-bytes N] [--spool-reserve-events N] \
   [--replay-retention-ms N] [--worker-threads 1..=8] \
   [--max-connections N] [--max-connections-per-source N] \
-  [--request-timeout-ms N] [--write-timeout-ms N]
+  [--request-timeout-ms N] [--write-timeout-ms N] \
+  [--event-version wt.event/0.2|wt.event/0.1]
 ```
+
+`--event-version` vaut `wt.event/0.2` par defaut. La 0.1 est reservee au banc
+d'essai ([compatibilite](../../schema/event/0.2/README.md#compatibilité-avec-01)).
 
 Toutes les options listees sont obligatoires sauf celles entre crochets. La
 validation est stricte au demarrage (schema JSON local sans reseau, coherence

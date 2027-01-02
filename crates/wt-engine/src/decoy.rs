@@ -1,4 +1,4 @@
-﻿//! Binome `winnietrap-decoy` : chargement/validation regle + profil + backend,
+//! Binome `winnietrap-decoy` : chargement/validation regle + profil + backend,
 //! serveur HTTP/1.x en clair, evaluation `wt-core`, spool durable, client
 //! sink et arret propre (ADR-0005 D7, D15-D19, ADR-0004).
 
@@ -20,12 +20,13 @@ use crate::admission::{ConnectionLimits, SourceQuota};
 use crate::backend::BackendDescriptor;
 use crate::clock::unix_millis_now;
 use crate::config::DecoyConfig;
-use crate::engine::{EngineParams, EngineRuntime, EnqueueResult, SessionState};
+use crate::engine::{EngineParams, EngineRuntime, EnqueueResult, EventVersion, SessionState};
 use crate::error::{EngineError, Result};
 use crate::http_wire::{ParseOutcome, ParsedRequest, incomplete_outcome, parse_next};
 use crate::schema::{SchemaSet, load_validated};
 use crate::sink_client::{SHUTDOWN_BUDGET_MS, SinkClient};
 use crate::spool::{Spool, SpoolConfig};
+use crate::tfo::{SYSCTL_PATH, check_listener_tcp_fast_open};
 
 /// Taille maximale d'un fragment de lecture TCP (octets).
 pub const READ_CHUNK_BYTES: usize = 8_192;
@@ -203,7 +204,9 @@ pub fn load_decoy(config: &DecoyConfig) -> Result<LoadedDecoy> {
         instance_id,
         hostname,
         port,
+        event_version: config.event_version,
     });
+    check_rule_types(&runtime.rule, &runtime.schema, config.event_version)?;
     Ok(LoadedDecoy {
         runtime: Arc::new(runtime),
         spool_thread,
@@ -297,8 +300,46 @@ async fn serve(
     }
 }
 
+/// Avertissement de demarrage pour la version reservee au banc d'essai.
+fn version_warning(version: EventVersion) -> Option<&'static str> {
+    match version {
+        EventVersion::V01 => Some(
+            "avertissement : wt.event/0.1 est reserve au banc d'essai, jamais a une exposition reelle",
+        ),
+        EventVersion::V02 => None,
+    }
+}
+
+/// Refuse une regle dont un type manque au registre de la version emise :
+/// chaque attaque deviendrait `engine.error schema_violation`.
+fn check_rule_types(rule: &RulePackage, schema: &SchemaSet, version: EventVersion) -> Result<()> {
+    let registry = match version {
+        EventVersion::V01 => &schema.registry,
+        EventVersion::V02 => &schema.registry_v2,
+    };
+    match rule
+        .telemetry
+        .events
+        .iter()
+        .find(|event| registry.find(&event.event_type).is_none())
+    {
+        Some(event) => Err(EngineError::new(
+            "schema",
+            format!(
+                "type {} absent du registre de la version d'evenement choisie",
+                event.event_type
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+
 /// Point d'entree du binaire `winnietrap-decoy`.
 pub async fn run_decoy(config: DecoyConfig) -> Result<()> {
+    check_listener_tcp_fast_open(config.event_version, Path::new(SYSCTL_PATH))?;
+    if let Some(warning) = version_warning(config.event_version) {
+        eprintln!("{warning}");
+    }
     let loaded = load_decoy(&config)?;
     let runtime = loaded.runtime;
     let spool_thread = loaded.spool_thread;
@@ -422,7 +463,7 @@ async fn handle_connection<S: AsyncRead + AsyncWrite + Unpin>(
     limits: ConnectionLimits,
     mut stop: watch::Receiver<bool>,
 ) {
-    let mut session = SessionState::new(&runtime.rule);
+    let mut session = runtime.open_session();
     let mut buffer: Vec<u8> = Vec::new();
     let mut chunk = [0u8; READ_CHUNK_BYTES];
     let session_deadline = deadline_after(Duration::from_millis(
@@ -520,9 +561,9 @@ async fn process_request(
         let bytes = runtime.render_neutral(503, version, parsed.head_only, &date);
         return Some((bytes, false));
     }
-    let meta = runtime.envelope_meta(peer.ip().to_string(), peer.port());
     let occurred = runtime.clock.epoch_micros();
     let evaluation = runtime.evaluate(&parsed.request, session);
+    let meta = runtime.envelope_meta(peer.ip().to_string(), peer.port(), session);
     let enqueue = runtime.enqueue(&evaluation, &meta, occurred).await;
     let date = runtime.clock.imf_fixdate();
     let version = EngineRuntime::response_http_version(&parsed.request.version);
@@ -663,5 +704,23 @@ mod tests {
         assert!(!has_delay(0));
         assert!(has_delay(1));
         assert!(has_delay(250));
+    }
+
+    #[test]
+    fn a_rule_type_unknown_to_the_chosen_registry_is_refused() {
+        let schema = SchemaSet::load(&repo_root().join("schema")).unwrap();
+        let (mut rule, _) = load_rule_profile();
+        for version in [EventVersion::V01, EventVersion::V02] {
+            assert!(check_rule_types(&rule, &schema, version).is_ok());
+        }
+        rule.telemetry.events[0].event_type = "wt.http.code_injection".to_owned();
+        assert!(check_rule_types(&rule, &schema, EventVersion::V01).is_err());
+        assert!(check_rule_types(&rule, &schema, EventVersion::V02).is_ok());
+    }
+
+    #[test]
+    fn only_the_bench_format_is_warned_about() {
+        assert!(version_warning(EventVersion::V01).is_some_and(|text| text.contains("0.1")));
+        assert_eq!(version_warning(EventVersion::V02), None);
     }
 }

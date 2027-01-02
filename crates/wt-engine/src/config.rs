@@ -9,7 +9,10 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::time::Duration;
 
+use wt_core::{EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_V2};
+
 use crate::admission::ConnectionLimits;
+use crate::engine::EventVersion;
 use crate::entropy::parse_seed_hex;
 use crate::error::{EngineError, Result};
 
@@ -74,6 +77,8 @@ pub struct DecoyConfig {
     pub worker_threads: usize,
     /// Bornes appliquees aux connexions entrantes.
     pub connections: ConnectionLimits,
+    /// Version d'enveloppe emise (`wt.event/0.2` par defaut).
+    pub event_version: EventVersion,
 }
 
 /// Configuration du sink de test `wt-test-sink`.
@@ -100,7 +105,8 @@ const DECOY_REQUIRED: [&str; 7] = [
     "--sink-socket",
     "--seed",
 ];
-const DECOY_OPTIONAL: [&str; 10] = [
+const DECOY_OPTIONAL: [&str; 11] = [
+    "--event-version",
     "--spool-bytes",
     "--spool-events",
     "--spool-reserve-bytes",
@@ -261,6 +267,19 @@ fn connection_limits(map: &mut BTreeMap<String, String>) -> Result<ConnectionLim
     })
 }
 
+/// Absente, la version est la 0.2 : la 0.1 doit etre demandee, pour le banc
+/// d'essai seulement.
+fn event_version(value: Option<String>) -> Result<EventVersion> {
+    match value.as_deref() {
+        None | Some(EVENT_SCHEMA_VERSION_V2) => Ok(EventVersion::V02),
+        Some(EVENT_SCHEMA_VERSION) => Ok(EventVersion::V01),
+        Some(_) => Err(EngineError::new(
+            "cli",
+            format!("--event-version: {EVENT_SCHEMA_VERSION} ou {EVENT_SCHEMA_VERSION_V2}"),
+        )),
+    }
+}
+
 impl DecoyConfig {
     /// Analyse les arguments du leurre.
     pub fn from_args(args: &[String]) -> Result<Self> {
@@ -308,6 +327,7 @@ impl DecoyConfig {
             ));
         }
         let connections = connection_limits(&mut map)?;
+        let event_version = event_version(map.remove("--event-version"))?;
         if spool_bytes == 0 || spool_events == 0 {
             return Err(EngineError::new(
                 "cli",
@@ -347,6 +367,7 @@ impl DecoyConfig {
             replay_retention_ms,
             worker_threads,
             connections,
+            event_version,
         })
     }
 
@@ -714,5 +735,25 @@ mod tests {
         retention.push(MAX_REPLAY_RETENTION_MS.to_string());
         let config = DecoyConfig::from_args(&retention).unwrap();
         assert_eq!(config.replay_retention_ms, MAX_REPLAY_RETENTION_MS);
+    }
+
+    #[test]
+    fn event_version_defaults_to_0_2_and_0_1_must_be_asked() {
+        let parsed = DecoyConfig::from_args(&valid_decoy_args()).unwrap();
+        assert_eq!(parsed.event_version, EventVersion::V02);
+        for (value, expected) in [
+            ("wt.event/0.1", EventVersion::V01),
+            ("wt.event/0.2", EventVersion::V02),
+        ] {
+            let mut list = valid_decoy_args();
+            list.extend(args(&["--event-version", value]));
+            assert_eq!(
+                DecoyConfig::from_args(&list).unwrap().event_version,
+                expected
+            );
+        }
+        let mut list = valid_decoy_args();
+        list.extend(args(&["--event-version", "wt.event/0.3"]));
+        assert!(DecoyConfig::from_args(&list).is_err());
     }
 }

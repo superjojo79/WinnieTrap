@@ -1,6 +1,6 @@
 # Enveloppe d'événement WinnieTrap 0.2 (`wt.event/0.2`)
 
-> **Brouillon, non implémenté (T-019).** Le moteur, le sink et le gate utilisent toujours [0.1](../0.1/README.md). Cette version est figée quand sa mise en œuvre est fusionnée en M0b ; elle peut être corrigée jusque-là. Les sections effaçables découlent de l'[ADR-0008](../../../docs/adr/0008-conservation-et-effacement.md), **accepté le 2027-01-01** : si son D8 change par amendement, ce schéma change aussi.
+> **Mis en œuvre (T-019, [#47](https://github.com/superjojo79/WinnieTrap/issues/47)).** Le moteur émet cette version par défaut ; le sink et le gate l'acceptent. Les sections effaçables découlent de l'[ADR-0008](../../../docs/adr/0008-conservation-et-effacement.md), **accepté le 2027-01-01** : si son D8 change par amendement, ce schéma change aussi.
 
 Contrat fixé par l'ADR-0005 D15 et l'ADR-0003 D6. Seules les différences avec 0.1 sont décrites ici ; le reste est inchangé.
 
@@ -22,7 +22,7 @@ Contrat fixé par l'ADR-0005 D15 et l'ADR-0003 D6. Seules les différences avec 
 | `integrity.commitments` | absent | `{source, capture}` : empreinte de chaque section, ou `null` si elle est absente |
 | `integrity.hash` | toute l'enveloppe, sauf `hash` | l'enveloppe sans `hash`, `source` ni `capture` |
 | `rule` | facultatif | clé obligatoire, `null` admis hors `rule_event` |
-| Type `wt.http.code_injection` | absent | ajouté, proposé pour `WT-R-0002` |
+| Type `wt.http.code_injection` | absent | ajouté pour `WT-R-0002` |
 
 Un événement 0.1 ne se convertit pas en 0.2 : il lui manque la session et la preuve de transport. Les deux versions ne cohabitent jamais dans un même flux, et 0.1 n'est pas admis en exposition réelle.
 
@@ -71,11 +71,24 @@ En plus de ceux de 0.1 (taille, ordre des clés, tailles et troncature, continui
 2. type, catégorie, sévérité et classe identiques au registre ; type réservé refusé ;
 3. `accepted_at` ≤ `occurred_at` ≤ `emitted_at` ;
 4. sels différents entre les deux sections ;
-5. dans une session, `source` et `accepted_at` constants et `request_index` strictement croissant.
+5. dans une session, `source` et `accepted_at` constants et `request_index` jamais décroissant : plusieurs événements d'une même requête partagent son rang et son `occurred_at`.
 
-Le test actuel couvre les points 1 à 4, événement par événement. Le point 5 et la continuité de la chaîne portent sur plusieurs événements : ils relèvent du récepteur.
+Les points 1 à 4 sont vérifiés événement par événement. Le point 5 et la continuité de la chaîne portent sur un flux : le sink les vérifie.
 
-## Reste à faire à la mise en œuvre
+## Événement trop long
 
-- Types Rust, moteur, sink et gate ; sélection du registre par version ; désactivation vérifiée de TCP Fast Open.
-- Confirmer `wt.http.code_injection` avec la CVE de `WT-R-0002` ([#10](https://github.com/superjojo79/WinnieTrap/issues/10)).
+Un événement qui dépasse `max_event_bytes` perd ses captures dérivées (`captures[]`), la plus lourde d'abord : valeur vide, `stored_bytes` à 0, `truncated: true`, taille et SHA-256 d'origine conservés. Le type, la classe et les octets bruts restent. Vaut aussi en 0.1.
+
+## Compatibilité avec 0.1
+
+- `winnietrap-decoy --event-version` choisit la version. Absente, c'est `wt.event/0.2`. La 0.1 doit être demandée et reste réservée au banc d'essai : aucune exposition réelle en 0.1.
+- Le sink et le spool lisent les deux versions. Le sink refuse qu'un flux les mélange et refuse une version inconnue.
+- Il n'y a pas de conversion : un flux 0.1 reste 0.1.
+
+## TCP Fast Open
+
+Le leurre n'active jamais l'option sur sa socket. En 0.2, sous Linux, il lit `net.ipv4.tcp_fastopen` au démarrage et refuse de démarrer si le réglage l'active sur toute écoute (bits `0x2` et `0x400`) ou s'il est illisible. Un changement après le démarrage n'est pas vu.
+
+## Reste à faire
+
+- Effacement des sections au stockage : récepteur, [#48](https://github.com/superjojo79/WinnieTrap/issues/48). Le sink de test n'efface rien et exige les deux sections et leurs engagements.

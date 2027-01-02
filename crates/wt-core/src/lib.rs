@@ -11,6 +11,7 @@
 //! - [`interpreter`] : interpreteur pur d'une requete HTTP normalisee ;
 //! - [`capture`] : captures bornees (troncature, budget, SHA-256) ;
 //! - [`events`] : enveloppe `wt.event/0.1`, chainage, scellement ;
+//! - [`events_v2`] : enveloppe `wt.event/0.2`, sections effacables ;
 //! - [`canonical`] : canonicalisation JSON (sous-ensemble RFC 8785) ;
 //! - [`fingerprint`] : environnement de rendu des pages d'erreur, digest de profil ;
 //! - [`hash`], [`text`], [`time`], [`ids`] : primitives pures.
@@ -48,6 +49,7 @@ mod tests;
 pub mod canonical;
 pub mod capture;
 pub mod events;
+pub mod events_v2;
 pub mod fingerprint;
 pub mod hash;
 pub mod ids;
@@ -64,6 +66,11 @@ pub use events::{
     Environment, EventCapture, EventChain, EventEnvelope, EventError, EventKind, EventPayload,
     INITIAL_PREV_HASH_HEX, InputErrorCode, Integrity, PendingEvent, RawCapture, RuleEventBody,
     RuleRef, SealedEvent, Source, Transport, envelope_hash, pending_events,
+};
+pub use events_v2::{
+    CaptureSection, Commitments, DefenseClassification, EVENT_SCHEMA_VERSION_V2, EventEnvelopeV2,
+    IntegrityV2, Salts, SealedEventV2, SessionMeta, SourceSection, TransportBasis,
+    TransportEvidence, section_commitment, skeleton_hash, verify_v2,
 };
 pub use fingerprint::{RenderEnv, canonical_profile_digest, profile_digest};
 pub use hash::{

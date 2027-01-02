@@ -49,7 +49,7 @@
       "severity": "high",
       "defense_classification": "exploit_attempt",
       "attack_techniques_allowed": true,
-      "description": "Requête portant du code ou une commande destinés à être exécutés par le produit émulé, selon la condition d'une règle. Reçue et archivée inerte, jamais exécutée. Type proposé pour WT-R-0002, à confirmer avec le choix de la CVE (issue 10)."
+      "description": "Requête portant du code ou une commande destinés à être exécutés par le produit émulé, selon la condition d'une règle. Reçue et archivée inerte, jamais exécutée. Type retenu pour WT-R-0002 (CVE-2017-9841)."
     },
     {
       "type": "wt.http.unmatched",

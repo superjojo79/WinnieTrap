@@ -1,6 +1,8 @@
 //! Entropie du moteur : lecture unique de la graine OS et analyse de la graine
 //! configuree (ADR-0002 D12, ADR-0005 D13/D14).
 
+use wt_core::Salts;
+
 use crate::error::{EngineError, Result};
 
 /// Longueur hexadecimale exacte d'une graine (32 octets).
@@ -15,6 +17,15 @@ pub fn read_os_seed() -> Result<[u8; 32]> {
     getrandom::fill(&mut seed)
         .map_err(|error| EngineError::new("entropy", format!("lecture OS impossible: {error}")))?;
     Ok(seed)
+}
+
+/// Tire les deux sels d'un evenement `wt.event/0.2` du generateur du systeme,
+/// jamais de la graine du leurre.
+pub fn read_os_salts() -> Result<Salts> {
+    Ok(Salts {
+        source: read_os_seed()?,
+        capture: read_os_seed()?,
+    })
 }
 
 /// Analyse une graine de 64 caracteres hexadecimaux minuscules (`0-9a-f`).

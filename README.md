@@ -46,7 +46,7 @@ Le skill cible `cve-to-rule` reste à créer ; il est prévu au jalon M0b. Son a
 | Profil de leurre | Données décrivant l’empreinte, le backend et le déploiement d’un leurre, sans héritage implicite. |
 | Moteur | Interpréteur des règles et adaptateurs réseau ; il ne charge ni code ni script fourni par une règle. |
 | Leurres | Services synthétiques exposés dans un environnement autorisé et isolé. |
-| Événement | Enveloppe canonisée `wt.event/0.1`, transportée en NDJSON, avec identité, horodatage, corrélation et intégrité. |
+| Événement | Enveloppe canonisée `wt.event/0.2` (0.1 réservée au banc d'essai), transportée en NDJSON, avec identité, horodatage, corrélation et intégrité. |
 | Canari de détection | Artefact synthétique déposé sur un actif réel ; son utilisation produit un signal à haute fidélité. |
 | Collecteur entrant | Capteur passif sur infrastructure dédiée, qui reçoit et journalise sans relayer ni désérialiser les données reçues. |
 | Playbook | Politique reliant des événements à des décisions de réponse, avec approbation lorsque nécessaire. |

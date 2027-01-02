@@ -1,4 +1,4 @@
-﻿//! Chargement strict des schemas JSON (rule, profile, event, backend) et du
+//! Chargement strict des schemas JSON (rule, profile, event, backend) et du
 //! registre d'evenements, validation locale sans reseau (ADR-0002 D23,
 //! ADR-0005 D9-D12, D14).
 
@@ -8,9 +8,10 @@ use std::path::Path;
 use jsonschema::Validator;
 use serde::Deserialize;
 use serde_json::Value;
+use wt_core::events::{ErrorBody, Integrity, RuleEventBody, RuleRef};
 use wt_core::{
-    AttackTechnique, EVENT_SCHEMA_VERSION, EventCategory, EventEnvelope, EventKind,
-    MAX_EVENT_BYTES_CAP, Severity,
+    AttackTechnique, DefenseClassification, EVENT_SCHEMA_VERSION, EVENT_SCHEMA_VERSION_V2,
+    EventCategory, EventEnvelope, EventEnvelopeV2, EventKind, MAX_EVENT_BYTES_CAP, Severity,
 };
 
 use crate::error::{EngineError, Result};
@@ -25,9 +26,14 @@ pub const PROFILE_SCHEMA_REL: &str = "decoy/0.1/profile.schema.json";
 pub const EVENT_SCHEMA_REL: &str = "event/0.1/wt.event-0.1.schema.json";
 /// Chemin relatif du registre d'evenements.
 pub const REGISTRY_REL: &str = "event/0.1/registry.json";
+/// Chemin relatif du schema d'enveloppe 0.2.
+pub const EVENT_V2_SCHEMA_REL: &str = "event/0.2/wt.event-0.2.schema.json";
+/// Chemin relatif du registre d'evenements 0.2.
+pub const REGISTRY_V2_REL: &str = "event/0.2/registry.json";
 /// Chemin relatif du schema de descripteur de backend.
 pub const BACKEND_SCHEMA_REL: &str = "backend/0.1/descriptor.schema.json";
 /// Format attendu du registre.
+const REGISTRY_SCHEMA_V2: &str = "wt.event.registry/0.2";
 pub const REGISTRY_SCHEMA: &str = "wt.event.registry/0.1";
 /// Format attendu du schema de regle.
 pub const RULE_SCHEMA_VERSION: &str = "wt.rule/0.1";
@@ -50,6 +56,9 @@ pub struct RegistryEvent {
     pub attack_techniques_allowed: bool,
     /// Description.
     pub description: String,
+    /// Classe defensive (registre 0.2 uniquement).
+    #[serde(default)]
+    pub defense_classification: Option<DefenseClassification>,
     /// Codes fermes (evenements d'erreur uniquement).
     #[serde(default)]
     pub codes: Vec<String>,
@@ -70,7 +79,7 @@ pub struct ReservedEvent {
     pub reason: String,
 }
 
-/// Registre d'evenements `wt.event.registry/0.1`.
+/// Registre d'evenements `wt.event.registry/0.1` ou `0.2`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EventRegistry {
@@ -96,6 +105,9 @@ pub struct EventRegistry {
     pub severities: Vec<String>,
     /// Frameworks ATT&CK admis.
     pub attack_frameworks: Vec<String>,
+    /// Classes defensives admises (registre 0.2 uniquement).
+    #[serde(default)]
+    pub defense_classifications: Vec<DefenseClassification>,
     /// Types d'evenements declares.
     pub events: Vec<RegistryEvent>,
     /// Types reserves (non emis en 0.1).
@@ -116,26 +128,49 @@ impl EventRegistry {
         self.events.iter().find(|event| event.kind == kind)
     }
 
-    fn validate_consistency(&self) -> Result<()> {
-        if self.registry_schema != REGISTRY_SCHEMA {
+    /// Classe defensive d'un type ; `not_eligible` si le registre n'en dit rien.
+    pub fn classification(&self, event_type: &str) -> DefenseClassification {
+        self.find(event_type)
+            .and_then(|event| event.defense_classification)
+            .unwrap_or(DefenseClassification::NotEligible)
+    }
+
+    fn validate_consistency(&self, version: &str) -> Result<()> {
+        let second = version == EVENT_SCHEMA_VERSION_V2;
+        let (registry_schema, envelope_file) = if second {
+            (REGISTRY_SCHEMA_V2, "wt.event-0.2.schema.json")
+        } else {
+            (REGISTRY_SCHEMA, "wt.event-0.1.schema.json")
+        };
+        if self
+            .events
+            .iter()
+            .any(|event| event.defense_classification.is_some() != second)
+        {
+            return Err(EngineError::new(
+                "schema",
+                "registre: classe defensive attendue pour chaque type en 0.2 seulement",
+            ));
+        }
+        if self.registry_schema != registry_schema {
             return Err(EngineError::new(
                 "schema",
                 format!(
-                    "registre: registry_schema attendu {REGISTRY_SCHEMA}, recu {}",
+                    "registre: registry_schema attendu {registry_schema}, recu {}",
                     self.registry_schema
                 ),
             ));
         }
-        if self.envelope_schema_version != EVENT_SCHEMA_VERSION {
+        if self.envelope_schema_version != version {
             return Err(EngineError::new(
                 "schema",
                 format!(
-                    "registre: envelope_schema_version attendu {EVENT_SCHEMA_VERSION}, recu {}",
+                    "registre: envelope_schema_version attendu {version}, recu {}",
                     self.envelope_schema_version
                 ),
             ));
         }
-        if self.envelope_schema_file != "wt.event-0.1.schema.json" {
+        if self.envelope_schema_file != envelope_file {
             return Err(EngineError::new(
                 "schema",
                 format!(
@@ -220,6 +255,10 @@ pub struct SchemaSet {
     pub backend: Validator,
     /// Registre d'evenements.
     pub registry: EventRegistry,
+    /// Validateur du schema d'enveloppe 0.2.
+    pub event_v2: Validator,
+    /// Registre d'evenements 0.2.
+    pub registry_v2: EventRegistry,
 }
 
 impl SchemaSet {
@@ -248,8 +287,20 @@ impl SchemaSet {
             read_bounded_json(&schema_root.join(REGISTRY_REL), "registre d'evenements")?;
         let registry: EventRegistry = serde_json::from_value(registry_value)
             .map_err(|error| EngineError::new("schema", format!("registre invalide: {error}")))?;
-        registry.validate_consistency()?;
+        registry.validate_consistency(EVENT_SCHEMA_VERSION)?;
+        let event_v2 = compile_schema(&schema_root.join(EVENT_V2_SCHEMA_REL), "event 0.2")?;
+        let registry_v2_value = read_bounded_json(
+            &schema_root.join(REGISTRY_V2_REL),
+            "registre d'evenements 0.2",
+        )?;
+        let registry_v2: EventRegistry =
+            serde_json::from_value(registry_v2_value).map_err(|error| {
+                EngineError::new("schema", format!("registre 0.2 invalide: {error}"))
+            })?;
+        registry_v2.validate_consistency(EVENT_SCHEMA_VERSION_V2)?;
         Ok(Self {
+            event_v2,
+            registry_v2,
             rule,
             profile,
             event,
@@ -298,19 +349,58 @@ impl SchemaSet {
         }
         let value: Value =
             serde_json::from_str(line).map_err(|error| format!("JSON invalide: {error}"))?;
-        validate_with(&self.event, &value, "evenement").map_err(|error| error.message)?;
-        let envelope: EventEnvelope = serde_json::from_value(value.clone())
-            .map_err(|error| format!("enveloppe typee invalide: {error}"))?;
-        self.check_registry(&envelope, &value)?;
+        let second =
+            value.get("schema_version").and_then(Value::as_str) == Some(EVENT_SCHEMA_VERSION_V2);
+        let (validator, registry) = if second {
+            (&self.event_v2, &self.registry_v2)
+        } else {
+            (&self.event, &self.registry)
+        };
+        validate_with(validator, &value, "evenement").map_err(|error| error.message)?;
+        let typed = |error| format!("enveloppe typee invalide: {error}");
+        let envelope = if second {
+            EventHeader::from(
+                serde_json::from_value::<EventEnvelopeV2>(value.clone()).map_err(typed)?,
+            )
+        } else {
+            EventHeader::from(
+                serde_json::from_value::<EventEnvelope>(value.clone()).map_err(typed)?,
+            )
+        };
+        Self::check_registry(registry, &envelope, &value)?;
+        if second {
+            let declared = value.get("defense_classification");
+            let event_type = envelope
+                .rule_event
+                .as_ref()
+                .map(|body| body.event_type.as_str())
+                .or_else(|| {
+                    envelope
+                        .input_error
+                        .as_ref()
+                        .map(|body| body.event_type.as_str())
+                })
+                .or_else(|| {
+                    envelope
+                        .engine_error
+                        .as_ref()
+                        .map(|body| body.event_type.as_str())
+                })
+                .unwrap_or_default();
+            let expected = serde_json::to_value(registry.classification(event_type)).ok();
+            if declared != expected.as_ref() {
+                return Err(format!("classe defensive divergente pour {event_type}"));
+            }
+        }
         Ok(ValidatedEvent { envelope, value })
     }
 
     fn check_registry(
-        &self,
-        envelope: &EventEnvelope,
+        registry: &EventRegistry,
+        envelope: &EventHeader,
         value: &Value,
     ) -> std::result::Result<(), String> {
-        if envelope.schema_version != self.registry.envelope_schema_version {
+        if envelope.schema_version != registry.envelope_schema_version {
             return Err(format!(
                 "schema_version {} hors registre",
                 envelope.schema_version
@@ -327,7 +417,7 @@ impl SchemaSet {
                 if envelope.rule.is_none() {
                     return Err("rule absente sur rule_event".to_owned());
                 }
-                let Some(entry) = self.registry.find(&body.event_type) else {
+                let Some(entry) = registry.find(&body.event_type) else {
                     return Err(format!("type de regle hors registre: {}", body.event_type));
                 };
                 if entry.kind != "rule_event" {
@@ -344,7 +434,8 @@ impl SchemaSet {
                         body.event_type
                     ));
                 }
-                self.check_attack(
+                Self::check_attack(
+                    registry,
                     &body.attack,
                     entry.attack_techniques_allowed,
                     value.pointer("/rule_event/attack"),
@@ -357,7 +448,8 @@ impl SchemaSet {
                 if envelope.rule_event.is_some() || envelope.engine_error.is_some() {
                     return Err("corps multiples sur input_error".to_owned());
                 }
-                self.check_error_body(
+                Self::check_error_body(
+                    registry,
                     &body.event_type,
                     body.category,
                     body.severity,
@@ -377,7 +469,8 @@ impl SchemaSet {
                 if envelope.rule_event.is_some() || envelope.input_error.is_some() {
                     return Err("corps multiples sur engine_error".to_owned());
                 }
-                self.check_error_body(
+                Self::check_error_body(
+                    registry,
                     &body.event_type,
                     body.category,
                     body.severity,
@@ -395,7 +488,7 @@ impl SchemaSet {
 
     #[allow(clippy::too_many_arguments)]
     fn check_error_body(
-        &self,
+        registry: &EventRegistry,
         event_type: &str,
         category: EventCategory,
         severity: Severity,
@@ -412,7 +505,7 @@ impl SchemaSet {
         if code != raw_code {
             return Err("code d'erreur incoherent".to_owned());
         }
-        let Some(entry) = self.registry.find(event_type) else {
+        let Some(entry) = registry.find(event_type) else {
             return Err(format!("type d'erreur hors registre: {event_type}"));
         };
         if entry.kind != kind {
@@ -434,7 +527,7 @@ impl SchemaSet {
     }
 
     fn check_attack(
-        &self,
+        registry: &EventRegistry,
         attack: &[AttackTechnique],
         allowed: bool,
         raw_attack: Option<&Value>,
@@ -452,8 +545,7 @@ impl SchemaSet {
                 .ok()
                 .and_then(|value| value.as_str().map(str::to_owned))
                 .unwrap_or_default();
-            if !self
-                .registry
+            if !registry
                 .attack_frameworks
                 .iter()
                 .any(|item| item == &framework)
@@ -479,11 +571,67 @@ fn severity_name(severity: Severity) -> String {
     }
 }
 
+/// Champs communs aux enveloppes 0.1 et 0.2.
+#[derive(Debug, Clone)]
+pub struct EventHeader {
+    /// Version du schema.
+    pub schema_version: String,
+    /// Identifiant de l'evenement.
+    pub event_id: String,
+    /// Genre.
+    pub event_kind: EventKind,
+    /// Regle concernee.
+    pub rule: Option<RuleRef>,
+    /// Corps d'evenement de regle.
+    pub rule_event: Option<RuleEventBody>,
+    /// Corps d'erreur d'entree.
+    pub input_error: Option<ErrorBody>,
+    /// Corps d'erreur interne.
+    pub engine_error: Option<ErrorBody>,
+    /// Chainage.
+    pub integrity: Integrity,
+}
+
+impl From<EventEnvelope> for EventHeader {
+    fn from(event: EventEnvelope) -> Self {
+        Self {
+            schema_version: event.schema_version,
+            event_id: event.event_id,
+            event_kind: event.event_kind,
+            rule: event.rule,
+            rule_event: event.rule_event,
+            input_error: event.input_error,
+            engine_error: event.engine_error,
+            integrity: event.integrity,
+        }
+    }
+}
+
+impl From<EventEnvelopeV2> for EventHeader {
+    fn from(event: EventEnvelopeV2) -> Self {
+        Self {
+            schema_version: event.schema_version,
+            event_id: event.event_id,
+            event_kind: event.event_kind,
+            rule: event.rule,
+            rule_event: event.rule_event,
+            input_error: event.input_error,
+            engine_error: event.engine_error,
+            integrity: Integrity {
+                stream_id: event.integrity.stream_id,
+                sequence: event.integrity.sequence,
+                prev_hash: event.integrity.prev_hash,
+                hash: event.integrity.hash,
+            },
+        }
+    }
+}
+
 /// Enveloppe validee (typee + valeur JSON d'origine).
 #[derive(Debug, Clone)]
 pub struct ValidatedEvent {
-    /// Enveloppe typee.
-    pub envelope: EventEnvelope,
+    /// Champs communs types.
+    pub envelope: EventHeader,
     /// Valeur JSON validee.
     pub value: Value,
 }
@@ -697,6 +845,7 @@ mod tests {
                 transport: wt_core::Transport::Tcp,
                 established: true,
             },
+            session: None,
         };
         let limits = wt_core::EffectiveLimits::from_rule(&rule_pkg);
         let sealed = chain
@@ -761,6 +910,7 @@ mod tests {
                 transport: wt_core::Transport::Tcp,
                 established: true,
             },
+            session: None,
         };
         let limits = wt_core::EffectiveLimits::from_rule(&rule_pkg);
         let clock = crate::clock::FixedClock {
@@ -829,7 +979,9 @@ mod tests {
         missing_kind
             .event_kinds
             .retain(|kind| kind != "input_error");
-        let error = missing_kind.validate_consistency().unwrap_err();
+        let error = missing_kind
+            .validate_consistency(EVENT_SCHEMA_VERSION)
+            .unwrap_err();
         assert!(error.message.contains("genre manquant input_error"));
 
         let mut bogus_kind = set.registry.clone();
@@ -840,9 +992,12 @@ mod tests {
             severity: "high".to_owned(),
             attack_techniques_allowed: false,
             description: "test".to_owned(),
+            defense_classification: None,
             codes: Vec::new(),
         });
-        let error = bogus_kind.validate_consistency().unwrap_err();
+        let error = bogus_kind
+            .validate_consistency(EVENT_SCHEMA_VERSION)
+            .unwrap_err();
         assert!(error.message.contains("genre inconnu"));
 
         let mut bogus_category = set.registry.clone();
@@ -853,9 +1008,12 @@ mod tests {
             severity: "high".to_owned(),
             attack_techniques_allowed: false,
             description: "test".to_owned(),
+            defense_classification: None,
             codes: Vec::new(),
         });
-        let error = bogus_category.validate_consistency().unwrap_err();
+        let error = bogus_category
+            .validate_consistency(EVENT_SCHEMA_VERSION)
+            .unwrap_err();
         assert!(error.message.contains("categorie inconnue"));
 
         let mut bogus_severity = set.registry.clone();
@@ -866,14 +1024,17 @@ mod tests {
             severity: "bogus".to_owned(),
             attack_techniques_allowed: false,
             description: "test".to_owned(),
+            defense_classification: None,
             codes: Vec::new(),
         });
-        let error = bogus_severity.validate_consistency().unwrap_err();
+        let error = bogus_severity
+            .validate_consistency(EVENT_SCHEMA_VERSION)
+            .unwrap_err();
         assert!(error.message.contains("severite inconnue"));
 
         let mut empty = set.registry.clone();
         empty.events.clear();
-        assert!(empty.validate_consistency().is_err());
+        assert!(empty.validate_consistency(EVENT_SCHEMA_VERSION).is_err());
     }
 
     #[test]
@@ -921,7 +1082,7 @@ mod tests {
             }))
             .unwrap(),
         );
-        assert!(set.check_registry(&extra_input, &validated.value).is_err());
+        assert!(SchemaSet::check_registry(&set.registry, &extra_input, &validated.value).is_err());
         let mut extra_engine = validated.envelope.clone();
         extra_engine.engine_error = Some(
             serde_json::from_value(serde_json::json!({
@@ -932,7 +1093,7 @@ mod tests {
             }))
             .unwrap(),
         );
-        assert!(set.check_registry(&extra_engine, &validated.value).is_err());
+        assert!(SchemaSet::check_registry(&set.registry, &extra_engine, &validated.value).is_err());
     }
 
     #[test]
@@ -942,14 +1103,12 @@ mod tests {
         let mut category_only = validated.envelope.clone();
         category_only.rule_event.as_mut().unwrap().category = EventCategory::Error;
         assert!(
-            set.check_registry(&category_only, &validated.value)
-                .is_err()
+            SchemaSet::check_registry(&set.registry, &category_only, &validated.value).is_err()
         );
         let mut severity_only = validated.envelope.clone();
         severity_only.rule_event.as_mut().unwrap().severity = Severity::Low;
         assert!(
-            set.check_registry(&severity_only, &validated.value)
-                .is_err()
+            SchemaSet::check_registry(&set.registry, &severity_only, &validated.value).is_err()
         );
     }
 
@@ -973,7 +1132,7 @@ mod tests {
             serde_json::to_value(&engine_body).unwrap(),
         );
         assert_eq!(
-            set.check_registry(&with_input, &value),
+            SchemaSet::check_registry(&set.registry, &with_input, &value),
             Err("corps multiples sur engine_error".to_owned())
         );
 
@@ -991,7 +1150,7 @@ mod tests {
         );
         value.as_object_mut().unwrap().remove("input_error");
         assert_eq!(
-            set.check_registry(&with_rule, &value),
+            SchemaSet::check_registry(&set.registry, &with_rule, &value),
             Err("corps multiples sur engine_error".to_owned())
         );
     }
@@ -1005,7 +1164,7 @@ mod tests {
         with_rule.rule_event = validated_rule.envelope.rule_event.clone();
         with_rule.rule = validated_rule.envelope.rule.clone();
         assert_eq!(
-            set.check_registry(&with_rule, &validated.value),
+            SchemaSet::check_registry(&set.registry, &with_rule, &validated.value),
             Err("corps multiples sur input_error".to_owned())
         );
         let mut with_engine = validated.envelope.clone();
@@ -1019,7 +1178,7 @@ mod tests {
             .unwrap(),
         );
         assert_eq!(
-            set.check_registry(&with_engine, &validated.value),
+            SchemaSet::check_registry(&set.registry, &with_engine, &validated.value),
             Err("corps multiples sur input_error".to_owned())
         );
     }
@@ -1027,7 +1186,8 @@ mod tests {
     #[test]
     fn check_error_body_validates_every_registry_field() {
         let set = SchemaSet::load(&schema_root()).unwrap();
-        set.check_error_body(
+        SchemaSet::check_error_body(
+            &set.registry,
             "input.error",
             EventCategory::Error,
             Severity::Low,
@@ -1038,7 +1198,8 @@ mod tests {
         )
         .unwrap();
         assert!(
-            set.check_error_body(
+            SchemaSet::check_error_body(
+                &set.registry,
                 "engine.error",
                 EventCategory::Error,
                 Severity::Low,
@@ -1050,7 +1211,8 @@ mod tests {
             .is_err()
         );
         assert!(
-            set.check_error_body(
+            SchemaSet::check_error_body(
+                &set.registry,
                 "input.error",
                 EventCategory::Error,
                 Severity::Low,
@@ -1062,7 +1224,8 @@ mod tests {
             .is_err()
         );
         assert!(
-            set.check_error_body(
+            SchemaSet::check_error_body(
+                &set.registry,
                 "input.absent",
                 EventCategory::Error,
                 Severity::Low,
@@ -1074,7 +1237,8 @@ mod tests {
             .is_err()
         );
         assert!(
-            set.check_error_body(
+            SchemaSet::check_error_body(
+                &set.registry,
                 "input.error",
                 EventCategory::Error,
                 Severity::Low,
@@ -1086,7 +1250,8 @@ mod tests {
             .is_err()
         );
         assert!(
-            set.check_error_body(
+            SchemaSet::check_error_body(
+                &set.registry,
                 "input.error",
                 EventCategory::Attack,
                 Severity::Low,
@@ -1098,7 +1263,8 @@ mod tests {
             .is_err()
         );
         assert!(
-            set.check_error_body(
+            SchemaSet::check_error_body(
+                &set.registry,
                 "input.error",
                 EventCategory::Error,
                 Severity::High,
@@ -1110,7 +1276,8 @@ mod tests {
             .is_err()
         );
         assert!(
-            set.check_error_body(
+            SchemaSet::check_error_body(
+                &set.registry,
                 "input.error",
                 EventCategory::Error,
                 Severity::Low,
@@ -1136,20 +1303,20 @@ mod tests {
             framework: "unknown".to_owned(),
             technique: "T1083".to_owned(),
         };
-        set.check_attack(&[], true, None).unwrap();
-        set.check_attack(std::slice::from_ref(&valid), true, None)
-            .unwrap();
-        assert!(set.check_attack(&[], false, None).is_ok());
+        SchemaSet::check_attack(&set.registry, &[], true, None).unwrap();
+        SchemaSet::check_attack(&set.registry, std::slice::from_ref(&valid), true, None).unwrap();
+        assert!(SchemaSet::check_attack(&set.registry, &[], false, None).is_ok());
         assert!(
-            set.check_attack(
+            SchemaSet::check_attack(
+                &set.registry,
                 std::slice::from_ref(&valid),
                 true,
                 Some(&serde_json::json!([])),
             )
             .is_err()
         );
-        assert!(set.check_attack(&[valid], false, None).is_err());
-        assert!(set.check_attack(&[bad_framework], true, None).is_err());
+        assert!(SchemaSet::check_attack(&set.registry, &[valid], false, None).is_err());
+        assert!(SchemaSet::check_attack(&set.registry, &[bad_framework], true, None).is_err());
     }
 
     #[test]
@@ -1177,5 +1344,62 @@ mod tests {
             error.message
         );
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn registry_0_2_requires_a_classification_for_every_type() {
+        let set = SchemaSet::load(&schema_root()).unwrap();
+        assert_eq!(
+            set.registry_v2.classification("wt.http.path_traversal"),
+            DefenseClassification::ExploitAttempt
+        );
+        assert_eq!(
+            set.registry_v2.classification("inconnu"),
+            DefenseClassification::NotEligible
+        );
+        let mut missing = set.registry_v2.clone();
+        missing.events[0].defense_classification = None;
+        assert!(
+            missing
+                .validate_consistency(EVENT_SCHEMA_VERSION_V2)
+                .is_err()
+        );
+        let mut extra = set.registry.clone();
+        extra.events[0].defense_classification = Some(DefenseClassification::NotEligible);
+        assert!(extra.validate_consistency(EVENT_SCHEMA_VERSION).is_err());
+        // Le registre d'une version n'est pas admis pour l'autre.
+        assert!(
+            set.registry
+                .validate_consistency(EVENT_SCHEMA_VERSION_V2)
+                .is_err()
+        );
+        assert!(
+            set.registry_v2
+                .validate_consistency(EVENT_SCHEMA_VERSION)
+                .is_err()
+        );
+    }
+
+    /// Les controles livres (schema, registre puis `verify_v2`) rendent le
+    /// verdict attendu sur chaque fixture du contrat 0.2.
+    #[test]
+    fn shipped_checks_agree_with_every_0_2_fixture() {
+        let set = SchemaSet::load(&schema_root()).unwrap();
+        let root = schema_root().join("event/0.2/fixtures");
+        let index = read_bounded_json(&root.join("index.json"), "index").unwrap();
+        for fixture in index["fixtures"].as_array().unwrap() {
+            let path = fixture["path"].as_str().unwrap();
+            let value = read_bounded_json(&root.join(path), "fixture").unwrap();
+            // La fixture est indentee : la reception lit une ligne compacte
+            // dont `schema_version` est la premiere cle.
+            let text = std::fs::read_to_string(root.join(path)).unwrap();
+            let envelope: Option<EventEnvelopeV2> = serde_json::from_str(&text).ok();
+            let line = envelope
+                .as_ref()
+                .map(|envelope| serde_json::to_string(envelope).unwrap());
+            let accepted = line.is_some_and(|line| set.validate_event_line(&line).is_ok())
+                && wt_core::verify_v2(&value).is_ok();
+            assert_eq!(accepted, fixture["expected"] == "valid", "{path}");
+        }
     }
 }
