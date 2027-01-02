@@ -1,13 +1,13 @@
 # 0012 — Récepteur d'événements authentifié
 
 - Date : 2026-12-31
-- Statut : Proposé
-- Décideur : utilisateur (acceptation attendue ; la fusion de la PR ne vaut pas acceptation)
+- Statut : Accepté (propriétaire du dépôt, 2027-01-02)
+- Décideur : propriétaire du dépôt. Réponse du 2027-01-02 à la demande d'accord sur cet ADR : récepteur sur une autre machine, avec pour le moment des VM ou des conteneurs Podman séparés dans le même environnement, puis une vraie séparation pour les tests réels (D25) ; connecteur SIEM générique, à spécialiser par produit (D18)
 - Rédacteur : Claude (Opus 5.6), tâche T-021
 - Relecture : aucune à ce jour
 - Remplace : aucun
 - Remplacé par : aucun
-- Amendera, s'il est accepté : ADR-0002 D22 et D23, ADR-0005 D16 (section datée en fin de fichier, à apposer à l'acceptation)
+- Amende : ADR-0002 D22 et D23, ADR-0005 D16
 
 ## Contexte
 
@@ -77,7 +77,7 @@ D16. Une commande hors ligne, `wt-receiver verify`, contrôle un stockage à par
 
 D17. Stockage : fichiers NDJSON par flux et par jour, en ajout seul, écrits par un seul thread. Aucune base de données : le volume attendu de M0c ne la justifie pas. L'effacement réécrit le fichier du jour concerné sans les sections échues, par fichier temporaire, `fsync` et remplacement atomique, après l'écriture du journal de D15.
 
-D18. Export : un répertoire NDJSON contenant les événements **sans `capture`** (ADR-0008 D7) et les scellements, lu par l'agent du SIEM. WinnieTrap ne dépend ainsi d'aucun produit. Les fichiers exportés sont supprimés après 24 h. L'indisponibilité du SIEM ne bloque pas la réception, mais alerte : sans ancrage, la garantie de D14 est suspendue.
+D18. Export : un répertoire NDJSON contenant les événements **sans `capture`** (ADR-0008 D7) et les scellements, lu par l'agent du SIEM. WinnieTrap ne dépend ainsi d'aucun produit : le format de ces lignes est un contrat versionné commun à tous les SIEM (T-031), et l'adaptation à un produit (Wazuh ou autre) vit hors du récepteur. Un événement exporté informe, il ne déclenche aucune réponse : une réaction, par Wazuh notamment, part de l'alerte de blocage de M1a et de ses garde-fous (ADR-0003 D7, ADR-0009 D13 à D15). Les fichiers exportés sont supprimés après 24 h. L'indisponibilité du SIEM ne bloque pas la réception, mais alerte : sans ancrage, la garantie de D14 est suspendue.
 
 D19. Aucune API de consultation. L'accès aux captures passe par une commande locale, `wt-receiver show <event_id>`, sous compte nominatif et tracée. La supervision relève de M3a.
 
@@ -93,9 +93,20 @@ D23. Dépendances nouvelles, réservées à ce crate : `rustls`, `tokio-rustls`,
 
 D24. Le seuil de mutation de 95 % s'applique à `wt-telemetry`.
 
+### Déploiement
+
+D25. Le leurre et le récepteur peuvent partager le même environnement physique. Deux formes sont admises, selon l'usage :
+
+| Forme | Usage admis | Ce qu'elle garantit |
+| --- | --- | --- |
+| Conteneurs Podman séparés, réseaux et comptes distincts | Développement, CI, laboratoire ; données synthétiques seulement | Valide le protocole et les pannes. Le noyau est partagé : une évasion du leurre peut atteindre le récepteur et sa clé. |
+| VM séparées | Requise dès les premiers tests réels, c'est-à-dire dès qu'un leurre reçoit un trafic non synthétique, et donc pour M0c | Le récepteur est hors de l'hôte du leurre (ADR-0009 D8). L'hyperviseur reste commun : qui le contrôle contrôle les deux. |
+
+Le code et la configuration sont identiques dans les deux cas ; seules les adresses et les certificats changent. Le pare-feu de D3 est alors celui de l'hyperviseur ou du réseau virtuel, jamais celui de la VM du leurre. L'ancrage au SIEM (D14) doit se trouver hors de cet hyperviseur pour garder sa valeur ; à défaut, la limite est consignée dans le rapport de M0c.
+
 ## Conséquences
 
-Aucun code dans cette PR. Travaux après acceptation, une PR chacun :
+Aucun code dans cette PR. Travaux, une PR chacun ([#48](https://github.com/superjojo79/WinnieTrap/issues/48)) :
 
 1. Crate `wt-telemetry`, réception et stockage, sans TLS, sur socket Unix de test.
 2. mTLS, liste d'identités, rotation.
@@ -111,15 +122,15 @@ Tests d'acceptation :
 - **Preuve** : modification, suppression, insertion et troncature d'un événement stocké, chacune détectée ; effacement régulier accepté.
 - **Isolation** : depuis l'espace réseau du leurre, aucune connexion possible ; depuis celui du relais, une seule destination.
 
-AGENTS.md (§3.3 et §7), l'ADR-0002 et l'ADR-0005 sont mis à jour à l'acceptation.
+AGENTS.md (§3.3 et §7), l'ADR-0002 et l'ADR-0005 sont mis à jour avec l'acceptation.
 
-**Dépendance.** D9, D10, D15 et D16 supposent l'ADR-0008 accepté. S'il est refusé ou modifié sur ce point, ils sont à revoir.
+**Dépendance.** D9, D10, D15 et D16 s'appuient sur l'ADR-0008, accepté le 2027-01-01. La durée de conservation du journal d'effacement (D15) n'y est pas fixée ; elle est à trancher avant la mise en œuvre (#48).
 
-**À fournir par l'utilisateur** avant la mise en œuvre du déploiement : l'hôte du récepteur et sa zone, le SIEM et son mode de lecture de fichiers, la personne qui détient l'autorité de certification.
+**À fournir par l'utilisateur** avant les premiers tests réels : les deux VM et leur zone réseau, le SIEM retenu, la personne qui détient l'autorité de certification. Rien de cela ne bloque le développement.
 
 ## Points contestés et objections
 
-- **Un second hôte est un coût réel** pour un premier leurre. L'exigence vient de l'ADR-0009 D8. Une petite machine virtuelle suffit, mais pas sur le même hyperviseur administré par les mêmes comptes que le leurre, sinon la séparation est nominale.
+- **Un second hôte est un coût réel** pour un premier leurre. L'exigence vient de l'ADR-0009 D8. Une petite machine virtuelle suffit. Sur le même hyperviseur, la séparation tient face à un leurre compromis, mais pas face à un hyperviseur compromis ; des comptes d'administration distincts réduisent ce risque (D25).
 - **Pousser depuis une zone exposée vers une zone de confiance** est souvent interdit. D4 y répond par une zone dédiée. Voir l'alternative « tirer ».
 - **La fin d'un flux reste vulnérable** : un attaquant qui prend l'hôte peut supprimer les événements pas encore livrés. La fenêtre normale est de l'ordre de la seconde (vidage du spool, ADR-0005 D16), mais s'étend à toute la durée d'une panne du récepteur.
 - **Exploiter une autorité privée est une charge** qu'une petite équipe sous-estime. D7 la réduit à une liste et une rotation trimestrielle ; un oubli arrête le leurre, sans perdre de preuve.

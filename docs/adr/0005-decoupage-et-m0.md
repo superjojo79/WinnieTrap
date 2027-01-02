@@ -219,3 +219,9 @@ Amendement introduit par l'[ADR-0009](0009-jalons-intermediaires.md), dont l'acc
 - **D24 (M3).** Le jalon est scindé en M3a (contrat commun, Wazuh, supervision) et M3b (Fortinet, Azure/Windows dont Defender, Entra, un connecteur à la fois).
 - **D25 (M4).** Le jalon est scindé et passe avant M2 et M3 : M4a (leurres internes, identifiants factices, entrées d'annuaire, journaux d'authentification du SIEM comme source déclarée, en alerte seule), puis M4b (autres canaris, collecteur DNS/HTTP, isolation de laboratoire).
 - **Nouveaux jalons.** M6 (TLS des leurres, ADR-0007 D33) et M7 (isolation WebAssembly, conditionné à un ADR accepté).
+
+## Amendement du 2027-01-02 (ADR-0012)
+
+Amendement introduit par l'[ADR-0012](0012-recepteur-evenements.md), accepté par le propriétaire. Le texte d'origine n'est pas réécrit ; sur le point suivant, l'ADR-0012 prime.
+
+- **D16 (contrat du sink).** Hors du banc de test, un relais prend la place du sink à l'autre bout de la socket Unix et n'accuse un lot qu'après l'accusé durable d'un récepteur distant, joint en TLS 1.3 mutuel. Le contrat `POST /v1/events`, les lots, les délais et les reprises sont conservés. Le sink de test reste réservé au banc d'essai.

@@ -189,3 +189,10 @@ Amendement introduit par l'[ADR-0010](0010-portee-mutation-pr.md). Le texte d'or
 
 - **D25, D28, D30 (calendrier de la mutation).** Une PR n'évalue que les mutants de son diff, sans survivant non justifié, sauf les cas qui imposent le passage complet. Le passage complet, avec le seuil de 95 % inchangé, a lieu chaque nuit, à l'acceptation d'un jalon et sur chaque étiquette de version, et non plus à chaque push `master`.
 - **D29 (permissions et concurrence).** Le seul travail d'alerte du workflow planifié reçoit `issues: write`. Les passages planifiés ne s'annulent plus entre eux.
+
+## Amendement du 2027-01-02 (ADR-0012)
+
+Amendement introduit par l'[ADR-0012](0012-recepteur-evenements.md), accepté par le propriétaire. Le texte d'origine n'est pas réécrit ; sur les points suivants, l'ADR-0012 prime.
+
+- **D22 (dépendances).** Un crate `wt-telemetry` (binaires `wt-relay` et `wt-receiver`) s'ajoute au workspace. `rustls`, `tokio-rustls`, `aws-lc-rs` et, si besoin, un lecteur PEM y sont admis sans attendre un jalon TLS des leurres.
+- **D23 (interdictions).** Liste inchangée. `wt gate deps` vérifie en plus que ces dépendances TLS n'atteignent pas `wt-engine` par ce crate.
