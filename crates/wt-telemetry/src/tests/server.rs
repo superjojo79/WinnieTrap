@@ -112,6 +112,8 @@ fn bad_requests_are_refused() {
                 "codage de transfert refuse",
             ),
             (head(MAX_BATCH_BYTES + 1), 413, "lot trop grand"),
+            // A la borne exacte, le corps est attendu.
+            (head(MAX_BATCH_BYTES), 400, "requete tronquee"),
             (head(10), 400, "requete tronquee"),
             (long, 400, "tete trop longue"),
             (
