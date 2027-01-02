@@ -1,0 +1,206 @@
+{
+  "name": "decoder/winnietrap/0",
+  "enabled": true,
+  "metadata": {
+    "title": "WinnieTrap",
+    "author": "WinnieTrap",
+    "date": "2027-01-02",
+    "modified": "2027-01-02",
+    "description": "Traduit wt.siem/0.1 en champs WCS. L'adresse observée va dans related.ip, jamais dans source.ip : la réponse active block-ip lit source.ip.",
+    "documentation": "",
+    "references": [
+      "https://github.com/superjojo79/WinnieTrap"
+    ],
+    "supports": []
+  },
+  "parents": [
+    "decoder/core-wazuh-message/0"
+  ],
+  "check": "string_eq($_tmp_json.schema_version, 'wt.siem/0.1')",
+  "normalize": [
+    {
+      "map": [
+        {
+          "event.kind": "event"
+        },
+        {
+          "event.module": "winnietrap"
+        },
+        {
+          "event.dataset": "winnietrap.export"
+        },
+        {
+          "data_stream.dataset": "winnietrap.export"
+        },
+        {
+          "data_stream.type": "logs"
+        },
+        {
+          "observer.product": "WinnieTrap"
+        },
+        {
+          "event.category": "array_append(intrusion_detection)"
+        },
+        {
+          "event.type": "array_append(info)"
+        },
+        {
+          "event.action": "$_tmp_json.record_kind"
+        },
+        {
+          "event.provider": "$_tmp_json.record_kind"
+        }
+      ]
+    },
+    {
+      "check": "exists($_tmp_json.event)",
+      "map": [
+        {
+          "observer.type": "honeypot"
+        },
+        {
+          "observer.name": "$_tmp_json.event.decoy.id"
+        },
+        {
+          "event.id": "$_tmp_json.event.event_id"
+        },
+        {
+          "event.created": "$_tmp_json.event.occurred_at"
+        },
+        {
+          "event.sequence": "$_tmp_json.event.integrity.sequence"
+        },
+        {
+          "event.hash": "$_tmp_json.event.integrity.hash"
+        },
+        {
+          "event.reason": "$_tmp_json.event.defense_classification"
+        },
+        {
+          "rule.id": "$_tmp_json.event.rule.id"
+        },
+        {
+          "rule.version": "$_tmp_json.event.rule.version"
+        },
+        {
+          "network.transport": "$_tmp_json.event.transport_evidence.transport"
+        }
+      ]
+    },
+    {
+      "check": "exists($_tmp_json.event.source.ip)",
+      "map": [
+        {
+          "related.ip": "array_append($_tmp_json.event.source.ip)"
+        }
+      ]
+    },
+    {
+      "check": "exists($_tmp_json.event.rule_event)",
+      "map": [
+        {
+          "event.action": "$_tmp_json.event.rule_event.type"
+        },
+        {
+          "_tmp.severity": "$_tmp_json.event.rule_event.severity"
+        }
+      ]
+    },
+    {
+      "check": "string_eq($_tmp_json.event.rule_event.category, 'attack')",
+      "map": [
+        {
+          "event.kind": "alert"
+        }
+      ]
+    },
+    {
+      "check": "exists($_tmp_json.event.input_error)",
+      "map": [
+        {
+          "event.action": "$_tmp_json.event.input_error.type"
+        },
+        {
+          "error.code": "$_tmp_json.event.input_error.code"
+        },
+        {
+          "_tmp.severity": "$_tmp_json.event.input_error.severity"
+        }
+      ]
+    },
+    {
+      "check": "exists($_tmp_json.event.engine_error)",
+      "map": [
+        {
+          "event.action": "$_tmp_json.event.engine_error.type"
+        },
+        {
+          "error.code": "$_tmp_json.event.engine_error.code"
+        },
+        {
+          "_tmp.severity": "$_tmp_json.event.engine_error.severity"
+        }
+      ]
+    },
+    {
+      "check": "exists($_tmp_json.alert)",
+      "map": [
+        {
+          "event.kind": "alert"
+        },
+        {
+          "event.action": "$_tmp_json.alert.code"
+        },
+        {
+          "event.created": "$_tmp_json.alert.occurred_at"
+        },
+        {
+          "observer.name": "$_tmp_json.alert.decoy_id"
+        },
+        {
+          "_tmp.severity": "$_tmp_json.alert.severity"
+        }
+      ]
+    },
+    {
+      "check": "string_eq($_tmp.severity, 'info')",
+      "map": [
+        {
+          "event.severity": 0
+        }
+      ]
+    },
+    {
+      "check": "string_eq($_tmp.severity, 'low')",
+      "map": [
+        {
+          "event.severity": 21
+        }
+      ]
+    },
+    {
+      "check": "string_eq($_tmp.severity, 'medium')",
+      "map": [
+        {
+          "event.severity": 47
+        }
+      ]
+    },
+    {
+      "check": "string_eq($_tmp.severity, 'high')",
+      "map": [
+        {
+          "event.severity": 73
+        }
+      ]
+    },
+    {
+      "check": "string_eq($_tmp.severity, 'critical')",
+      "map": [
+        {
+          "event.severity": 99
+        }
+      ]
+    }
+  ]
+}

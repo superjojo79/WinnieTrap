@@ -124,4 +124,13 @@ fn siem_connectors_declare_no_response() {
             assert!(!text.contains(forbidden), "{name} contient {forbidden}");
         }
     }
+    // Wazuh 5 : la reponse active `block-ip` lit l'adresse dans `source.ip`.
+    let decoder = read(&wazuh.join("../wazuh-5/decoder.json"));
+    for step in decoder["normalize"].as_array().unwrap() {
+        for entry in step["map"].as_array().unwrap() {
+            for field in entry.as_object().unwrap().keys() {
+                assert!(!field.starts_with("source"), "champ interdit : {field}");
+            }
+        }
+    }
 }

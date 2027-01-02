@@ -2,7 +2,7 @@
 
 Fait remonter les événements du leurre dans Wazuh 4.14. **Lecture seule : aucune réponse active n'est livrée ni activée.**
 
-Ces fichiers ne fonctionnent pas avec Wazuh 5.0, sorti le 15 décembre 2026 : cette version ne charge plus les règles 4.x [1].
+Ces fichiers ne fonctionnent pas avec Wazuh 5.0, sorti le 15 décembre 2026 : cette version ne charge plus les règles 4.x [1]. Utiliser [wazuh-5](../wazuh-5/README.md).
 
 ## Installation
 
@@ -72,7 +72,7 @@ Autres limites à traiter dans T-011 :
 - Wazuh n'apporte ni quota global ni mode observation : ces garde-fous de l'ADR-0003 restent à la charge de WinnieTrap, en amont de la ligne `block_alert` ;
 - `white_list` est une seconde barrière ; elle ne remplace pas l'anti-lockout ;
 - `repeated_offenders` allonge le délai en cas de récidive et peut dépasser le TTL maximal de 3 600 s : à laisser absent ;
-- **avec Wazuh 5, la protection par absence de `srcip` ne tient plus telle quelle** : l'adresse à bloquer y est lue dans `source.ip` [3], le champ où un décodeur rangerait naturellement l'adresse de l'attaquant.
+- **avec Wazuh 5, la protection par absence de `srcip` ne tient plus telle quelle** : l'adresse à bloquer y est lue dans `source.ip` [3], le champ où un décodeur rangerait naturellement l'adresse de l'attaquant. Le connecteur [wazuh-5](../wazuh-5/README.md) la met donc dans `related.ip`.
 
 ## Sources
 
