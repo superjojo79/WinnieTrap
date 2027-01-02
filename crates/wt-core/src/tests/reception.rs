@@ -324,8 +324,15 @@ fn a_stream_cannot_change_version() {
         )
         .unwrap();
     assert_eq!(
-        refusal(&contract, &[first.line, second.line]),
+        refusal(&contract, &[first.line.clone(), second.line.clone()]),
         "versions d'enveloppe melangees dans un flux"
+    );
+    // Le changement est refuse aussi d'un lot au suivant.
+    let mut chains = Chains::default();
+    chains.replay(&contract, &first.line).unwrap();
+    assert_eq!(
+        chains.replay(&contract, &second.line),
+        Err("versions d'enveloppe melangees dans un flux")
     );
 }
 
