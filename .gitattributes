@@ -1,2 +1,8 @@
 # Fixtures de regle conservees octet pour octet (requetes HTTP avec CRLF).
 rules/*/fixtures/* -text
+
+# Fichiers verrouilles par SHA-256 : memes octets sous Windows et Linux.
+rules/*/rule.json text eol=lf
+decoys/*/profile.json text eol=lf
+crates/wt-fingerprint/tests/golden/* text eol=lf
+tools/fingerprint-lab/** text eol=lf

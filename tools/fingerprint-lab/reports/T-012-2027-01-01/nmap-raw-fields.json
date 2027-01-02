@@ -1,0 +1,954 @@
+{
+  "schema": "wt.calibration.nmap-raw-fields/0.1",
+  "campaign_id": "T-012-20270101",
+  "tool": "nmap -O -Pn -n -p 80,81 -oX ... -oN ... <target>",
+  "capture": "Champ XML <osfingerprint fingerprint=...> de chaque fichier nmap_o.xml, concatenations de lignes XML (retrait des sauts de ligne et prefixes OS:) puis decoupage en blocs.",
+  "runs": [
+    {
+      "round": 1,
+      "target": "ref",
+      "xml_relpath": "round-1/ref/nmap_o/nmap_o.xml",
+      "raw_fingerprint_normalized": "OS:SCAN(V=7.93%E=4%D=1/1%OT=80%CT=81%CU=39066%PV=Y%DS=1%DC=D%G=Y%M=320202%TM=6B36F1A5%P=x86_64-pc-linux-gnu)SEQ(SP=102%GCD=1%ISR=10A%TI=Z%CI=Z%II=I%TS=21)OPS(O1=MFFC8ST11NWA%O2=MFFC8ST11NWA%O3=MFFC8NNT11NWA%O4=MFFC8ST11NWA%O5=MFFC8ST11NWA%O6=MFFC8ST11)WIN(W1=FFBC%W2=FFBC%W3=FFBC%W4=FFBC%W5=FFBC%W6=FFBC)ECN(R=Y%DF=Y%T=40%W=FFC8%O=MFFC8NNSNWA%CC=Y%Q=)T1(R=Y%DF=Y%T=40%S=O%A=S+%F=AS%RD=0%Q=)T2(R=N)T3(R=N)T4(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T5(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)T6(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T7(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)U1(R=Y%DF=N%T=40%IPL=164%UN=0%RIPL=G%RID=G%RIPCK=G%RUCK=G%RUD=G)IE(R=Y%DFI=N%T=40%CD=S)",
+      "blocks": {
+        "SCAN": {
+          "V": "7.93",
+          "E": "4",
+          "D": "1/1",
+          "OT": "80",
+          "CT": "81",
+          "CU": "39066",
+          "PV": "Y",
+          "DS": "1",
+          "DC": "D",
+          "G": "Y",
+          "M": "320202",
+          "TM": "6B36F1A5",
+          "P": "x86_64-pc-linux-gnu"
+        },
+        "SEQ": {
+          "SP": "102",
+          "GCD": "1",
+          "ISR": "10A",
+          "TI": "Z",
+          "CI": "Z",
+          "II": "I",
+          "TS": "21"
+        },
+        "OPS": {
+          "O1": "MFFC8ST11NWA",
+          "O2": "MFFC8ST11NWA",
+          "O3": "MFFC8NNT11NWA",
+          "O4": "MFFC8ST11NWA",
+          "O5": "MFFC8ST11NWA",
+          "O6": "MFFC8ST11"
+        },
+        "WIN": {
+          "W1": "FFBC",
+          "W2": "FFBC",
+          "W3": "FFBC",
+          "W4": "FFBC",
+          "W5": "FFBC",
+          "W6": "FFBC"
+        },
+        "ECN": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "FFC8",
+          "O": "MFFC8NNSNWA",
+          "CC": "Y",
+          "Q": ""
+        },
+        "T1": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "S": "O",
+          "A": "S+",
+          "F": "AS",
+          "RD": "0",
+          "Q": ""
+        },
+        "T2": {
+          "R": "N"
+        },
+        "T3": {
+          "R": "N"
+        },
+        "T4": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T5": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T6": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T7": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "U1": {
+          "R": "Y",
+          "DF": "N",
+          "T": "40",
+          "IPL": "164",
+          "UN": "0",
+          "RIPL": "G",
+          "RID": "G",
+          "RIPCK": "G",
+          "RUCK": "G",
+          "RUD": "G"
+        },
+        "IE": {
+          "R": "Y",
+          "DFI": "N",
+          "T": "40",
+          "CD": "S"
+        }
+      }
+    },
+    {
+      "round": 1,
+      "target": "decoy",
+      "xml_relpath": "round-1/decoy/nmap_o/nmap_o.xml",
+      "raw_fingerprint_normalized": "OS:SCAN(V=7.93%E=4%D=1/1%OT=80%CT=81%CU=40992%PV=Y%DS=1%DC=D%G=Y%M=6EB749%TM=6B36F1B9%P=x86_64-pc-linux-gnu)SEQ(SP=104%GCD=1%ISR=10F%TI=Z%CI=Z%II=I%TS=22)OPS(O1=MFFC8ST11NWA%O2=MFFC8ST11NWA%O3=MFFC8NNT11NWA%O4=MFFC8ST11NWA%O5=MFFC8ST11NWA%O6=MFFC8ST11)WIN(W1=FFBC%W2=FFBC%W3=FFBC%W4=FFBC%W5=FFBC%W6=FFBC)ECN(R=Y%DF=Y%T=40%W=FFC8%O=MFFC8NNSNWA%CC=Y%Q=)T1(R=Y%DF=Y%T=40%S=O%A=S+%F=AS%RD=0%Q=)T2(R=N)T3(R=N)T4(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T5(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)T6(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T7(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)U1(R=Y%DF=N%T=40%IPL=164%UN=0%RIPL=G%RID=G%RIPCK=G%RUCK=G%RUD=G)IE(R=Y%DFI=N%T=40%CD=S)",
+      "blocks": {
+        "SCAN": {
+          "V": "7.93",
+          "E": "4",
+          "D": "1/1",
+          "OT": "80",
+          "CT": "81",
+          "CU": "40992",
+          "PV": "Y",
+          "DS": "1",
+          "DC": "D",
+          "G": "Y",
+          "M": "6EB749",
+          "TM": "6B36F1B9",
+          "P": "x86_64-pc-linux-gnu"
+        },
+        "SEQ": {
+          "SP": "104",
+          "GCD": "1",
+          "ISR": "10F",
+          "TI": "Z",
+          "CI": "Z",
+          "II": "I",
+          "TS": "22"
+        },
+        "OPS": {
+          "O1": "MFFC8ST11NWA",
+          "O2": "MFFC8ST11NWA",
+          "O3": "MFFC8NNT11NWA",
+          "O4": "MFFC8ST11NWA",
+          "O5": "MFFC8ST11NWA",
+          "O6": "MFFC8ST11"
+        },
+        "WIN": {
+          "W1": "FFBC",
+          "W2": "FFBC",
+          "W3": "FFBC",
+          "W4": "FFBC",
+          "W5": "FFBC",
+          "W6": "FFBC"
+        },
+        "ECN": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "FFC8",
+          "O": "MFFC8NNSNWA",
+          "CC": "Y",
+          "Q": ""
+        },
+        "T1": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "S": "O",
+          "A": "S+",
+          "F": "AS",
+          "RD": "0",
+          "Q": ""
+        },
+        "T2": {
+          "R": "N"
+        },
+        "T3": {
+          "R": "N"
+        },
+        "T4": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T5": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T6": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T7": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "U1": {
+          "R": "Y",
+          "DF": "N",
+          "T": "40",
+          "IPL": "164",
+          "UN": "0",
+          "RIPL": "G",
+          "RID": "G",
+          "RIPCK": "G",
+          "RUCK": "G",
+          "RUD": "G"
+        },
+        "IE": {
+          "R": "Y",
+          "DFI": "N",
+          "T": "40",
+          "CD": "S"
+        }
+      }
+    },
+    {
+      "round": 2,
+      "target": "ref",
+      "xml_relpath": "round-2/ref/nmap_o/nmap_o.xml",
+      "raw_fingerprint_normalized": "OS:SCAN(V=7.93%E=4%D=1/1%OT=80%CT=81%CU=41361%PV=Y%DS=1%DC=D%G=Y%M=1E5CC2%TM=6B36F1E0%P=x86_64-pc-linux-gnu)SEQ(SP=104%GCD=1%ISR=107%TI=Z%CI=Z%II=I%TS=22)OPS(O1=MFFC8ST11NWA%O2=MFFC8ST11NWA%O3=MFFC8NNT11NWA%O4=MFFC8ST11NWA%O5=MFFC8ST11NWA%O6=MFFC8ST11)WIN(W1=FFBC%W2=FFBC%W3=FFBC%W4=FFBC%W5=FFBC%W6=FFBC)ECN(R=Y%DF=Y%T=40%W=FFC8%O=MFFC8NNSNWA%CC=Y%Q=)T1(R=Y%DF=Y%T=40%S=O%A=S+%F=AS%RD=0%Q=)T2(R=N)T3(R=N)T4(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T5(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)T6(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T7(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)U1(R=Y%DF=N%T=40%IPL=164%UN=0%RIPL=G%RID=G%RIPCK=G%RUCK=G%RUD=G)IE(R=Y%DFI=N%T=40%CD=S)",
+      "blocks": {
+        "SCAN": {
+          "V": "7.93",
+          "E": "4",
+          "D": "1/1",
+          "OT": "80",
+          "CT": "81",
+          "CU": "41361",
+          "PV": "Y",
+          "DS": "1",
+          "DC": "D",
+          "G": "Y",
+          "M": "1E5CC2",
+          "TM": "6B36F1E0",
+          "P": "x86_64-pc-linux-gnu"
+        },
+        "SEQ": {
+          "SP": "104",
+          "GCD": "1",
+          "ISR": "107",
+          "TI": "Z",
+          "CI": "Z",
+          "II": "I",
+          "TS": "22"
+        },
+        "OPS": {
+          "O1": "MFFC8ST11NWA",
+          "O2": "MFFC8ST11NWA",
+          "O3": "MFFC8NNT11NWA",
+          "O4": "MFFC8ST11NWA",
+          "O5": "MFFC8ST11NWA",
+          "O6": "MFFC8ST11"
+        },
+        "WIN": {
+          "W1": "FFBC",
+          "W2": "FFBC",
+          "W3": "FFBC",
+          "W4": "FFBC",
+          "W5": "FFBC",
+          "W6": "FFBC"
+        },
+        "ECN": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "FFC8",
+          "O": "MFFC8NNSNWA",
+          "CC": "Y",
+          "Q": ""
+        },
+        "T1": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "S": "O",
+          "A": "S+",
+          "F": "AS",
+          "RD": "0",
+          "Q": ""
+        },
+        "T2": {
+          "R": "N"
+        },
+        "T3": {
+          "R": "N"
+        },
+        "T4": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T5": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T6": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T7": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "U1": {
+          "R": "Y",
+          "DF": "N",
+          "T": "40",
+          "IPL": "164",
+          "UN": "0",
+          "RIPL": "G",
+          "RID": "G",
+          "RIPCK": "G",
+          "RUCK": "G",
+          "RUD": "G"
+        },
+        "IE": {
+          "R": "Y",
+          "DFI": "N",
+          "T": "40",
+          "CD": "S"
+        }
+      }
+    },
+    {
+      "round": 2,
+      "target": "decoy",
+      "xml_relpath": "round-2/decoy/nmap_o/nmap_o.xml",
+      "raw_fingerprint_normalized": "OS:SCAN(V=7.93%E=4%D=1/1%OT=80%CT=81%CU=38434%PV=Y%DS=1%DC=D%G=Y%M=EEA9F4%TM=6B36F1F6%P=x86_64-pc-linux-gnu)SEQ(SP=108%GCD=1%ISR=10B%TI=Z%CI=Z%II=I%TS=22)OPS(O1=MFFC8ST11NWA%O2=MFFC8ST11NWA%O3=MFFC8NNT11NWA%O4=MFFC8ST11NWA%O5=MFFC8ST11NWA%O6=MFFC8ST11)WIN(W1=FFBC%W2=FFBC%W3=FFBC%W4=FFBC%W5=FFBC%W6=FFBC)ECN(R=Y%DF=Y%T=40%W=FFC8%O=MFFC8NNSNWA%CC=Y%Q=)T1(R=Y%DF=Y%T=40%S=O%A=S+%F=AS%RD=0%Q=)T2(R=N)T3(R=N)T4(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T5(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)T6(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T7(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)U1(R=Y%DF=N%T=40%IPL=164%UN=0%RIPL=G%RID=G%RIPCK=G%RUCK=G%RUD=G)IE(R=Y%DFI=N%T=40%CD=S)",
+      "blocks": {
+        "SCAN": {
+          "V": "7.93",
+          "E": "4",
+          "D": "1/1",
+          "OT": "80",
+          "CT": "81",
+          "CU": "38434",
+          "PV": "Y",
+          "DS": "1",
+          "DC": "D",
+          "G": "Y",
+          "M": "EEA9F4",
+          "TM": "6B36F1F6",
+          "P": "x86_64-pc-linux-gnu"
+        },
+        "SEQ": {
+          "SP": "108",
+          "GCD": "1",
+          "ISR": "10B",
+          "TI": "Z",
+          "CI": "Z",
+          "II": "I",
+          "TS": "22"
+        },
+        "OPS": {
+          "O1": "MFFC8ST11NWA",
+          "O2": "MFFC8ST11NWA",
+          "O3": "MFFC8NNT11NWA",
+          "O4": "MFFC8ST11NWA",
+          "O5": "MFFC8ST11NWA",
+          "O6": "MFFC8ST11"
+        },
+        "WIN": {
+          "W1": "FFBC",
+          "W2": "FFBC",
+          "W3": "FFBC",
+          "W4": "FFBC",
+          "W5": "FFBC",
+          "W6": "FFBC"
+        },
+        "ECN": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "FFC8",
+          "O": "MFFC8NNSNWA",
+          "CC": "Y",
+          "Q": ""
+        },
+        "T1": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "S": "O",
+          "A": "S+",
+          "F": "AS",
+          "RD": "0",
+          "Q": ""
+        },
+        "T2": {
+          "R": "N"
+        },
+        "T3": {
+          "R": "N"
+        },
+        "T4": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T5": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T6": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T7": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "U1": {
+          "R": "Y",
+          "DF": "N",
+          "T": "40",
+          "IPL": "164",
+          "UN": "0",
+          "RIPL": "G",
+          "RID": "G",
+          "RIPCK": "G",
+          "RUCK": "G",
+          "RUD": "G"
+        },
+        "IE": {
+          "R": "Y",
+          "DFI": "N",
+          "T": "40",
+          "CD": "S"
+        }
+      }
+    },
+    {
+      "round": 3,
+      "target": "ref",
+      "xml_relpath": "round-3/ref/nmap_o/nmap_o.xml",
+      "raw_fingerprint_normalized": "OS:SCAN(V=7.93%E=4%D=1/1%OT=80%CT=81%CU=41262%PV=Y%DS=1%DC=D%G=Y%M=463FEB%TM=6B36F21E%P=x86_64-pc-linux-gnu)SEQ(SP=103%GCD=1%ISR=106%TI=Z%CI=Z%II=I%TS=21)OPS(O1=MFFC8ST11NWA%O2=MFFC8ST11NWA%O3=MFFC8NNT11NWA%O4=MFFC8ST11NWA%O5=MFFC8ST11NWA%O6=MFFC8ST11)WIN(W1=FFBC%W2=FFBC%W3=FFBC%W4=FFBC%W5=FFBC%W6=FFBC)ECN(R=Y%DF=Y%T=40%W=FFC8%O=MFFC8NNSNWA%CC=Y%Q=)T1(R=Y%DF=Y%T=40%S=O%A=S+%F=AS%RD=0%Q=)T2(R=N)T3(R=N)T4(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T5(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)T6(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T7(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)U1(R=Y%DF=N%T=40%IPL=164%UN=0%RIPL=G%RID=G%RIPCK=G%RUCK=G%RUD=G)IE(R=Y%DFI=N%T=40%CD=S)",
+      "blocks": {
+        "SCAN": {
+          "V": "7.93",
+          "E": "4",
+          "D": "1/1",
+          "OT": "80",
+          "CT": "81",
+          "CU": "41262",
+          "PV": "Y",
+          "DS": "1",
+          "DC": "D",
+          "G": "Y",
+          "M": "463FEB",
+          "TM": "6B36F21E",
+          "P": "x86_64-pc-linux-gnu"
+        },
+        "SEQ": {
+          "SP": "103",
+          "GCD": "1",
+          "ISR": "106",
+          "TI": "Z",
+          "CI": "Z",
+          "II": "I",
+          "TS": "21"
+        },
+        "OPS": {
+          "O1": "MFFC8ST11NWA",
+          "O2": "MFFC8ST11NWA",
+          "O3": "MFFC8NNT11NWA",
+          "O4": "MFFC8ST11NWA",
+          "O5": "MFFC8ST11NWA",
+          "O6": "MFFC8ST11"
+        },
+        "WIN": {
+          "W1": "FFBC",
+          "W2": "FFBC",
+          "W3": "FFBC",
+          "W4": "FFBC",
+          "W5": "FFBC",
+          "W6": "FFBC"
+        },
+        "ECN": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "FFC8",
+          "O": "MFFC8NNSNWA",
+          "CC": "Y",
+          "Q": ""
+        },
+        "T1": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "S": "O",
+          "A": "S+",
+          "F": "AS",
+          "RD": "0",
+          "Q": ""
+        },
+        "T2": {
+          "R": "N"
+        },
+        "T3": {
+          "R": "N"
+        },
+        "T4": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T5": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T6": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T7": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "U1": {
+          "R": "Y",
+          "DF": "N",
+          "T": "40",
+          "IPL": "164",
+          "UN": "0",
+          "RIPL": "G",
+          "RID": "G",
+          "RIPCK": "G",
+          "RUCK": "G",
+          "RUD": "G"
+        },
+        "IE": {
+          "R": "Y",
+          "DFI": "N",
+          "T": "40",
+          "CD": "S"
+        }
+      }
+    },
+    {
+      "round": 3,
+      "target": "decoy",
+      "xml_relpath": "round-3/decoy/nmap_o/nmap_o.xml",
+      "raw_fingerprint_normalized": "OS:SCAN(V=7.93%E=4%D=1/1%OT=80%CT=81%CU=33696%PV=Y%DS=1%DC=D%G=Y%M=62D70B%TM=6B36F233%P=x86_64-pc-linux-gnu)SEQ(SP=103%GCD=1%ISR=10E%TI=Z%CI=Z%II=I%TS=22)OPS(O1=MFFC8ST11NWA%O2=MFFC8ST11NWA%O3=MFFC8NNT11NWA%O4=MFFC8ST11NWA%O5=MFFC8ST11NWA%O6=MFFC8ST11)WIN(W1=FFBC%W2=FFBC%W3=FFBC%W4=FFBC%W5=FFBC%W6=FFBC)ECN(R=Y%DF=Y%T=40%W=FFC8%O=MFFC8NNSNWA%CC=Y%Q=)T1(R=Y%DF=Y%T=40%S=O%A=S+%F=AS%RD=0%Q=)T2(R=N)T3(R=N)T4(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T5(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)T6(R=Y%DF=Y%T=40%W=0%S=A%A=Z%F=R%O=%RD=0%Q=)T7(R=Y%DF=Y%T=40%W=0%S=Z%A=S+%F=AR%O=%RD=0%Q=)U1(R=Y%DF=N%T=40%IPL=164%UN=0%RIPL=G%RID=G%RIPCK=G%RUCK=G%RUD=G)IE(R=Y%DFI=N%T=40%CD=S)",
+      "blocks": {
+        "SCAN": {
+          "V": "7.93",
+          "E": "4",
+          "D": "1/1",
+          "OT": "80",
+          "CT": "81",
+          "CU": "33696",
+          "PV": "Y",
+          "DS": "1",
+          "DC": "D",
+          "G": "Y",
+          "M": "62D70B",
+          "TM": "6B36F233",
+          "P": "x86_64-pc-linux-gnu"
+        },
+        "SEQ": {
+          "SP": "103",
+          "GCD": "1",
+          "ISR": "10E",
+          "TI": "Z",
+          "CI": "Z",
+          "II": "I",
+          "TS": "22"
+        },
+        "OPS": {
+          "O1": "MFFC8ST11NWA",
+          "O2": "MFFC8ST11NWA",
+          "O3": "MFFC8NNT11NWA",
+          "O4": "MFFC8ST11NWA",
+          "O5": "MFFC8ST11NWA",
+          "O6": "MFFC8ST11"
+        },
+        "WIN": {
+          "W1": "FFBC",
+          "W2": "FFBC",
+          "W3": "FFBC",
+          "W4": "FFBC",
+          "W5": "FFBC",
+          "W6": "FFBC"
+        },
+        "ECN": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "FFC8",
+          "O": "MFFC8NNSNWA",
+          "CC": "Y",
+          "Q": ""
+        },
+        "T1": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "S": "O",
+          "A": "S+",
+          "F": "AS",
+          "RD": "0",
+          "Q": ""
+        },
+        "T2": {
+          "R": "N"
+        },
+        "T3": {
+          "R": "N"
+        },
+        "T4": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T5": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T6": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "A",
+          "A": "Z",
+          "F": "R",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "T7": {
+          "R": "Y",
+          "DF": "Y",
+          "T": "40",
+          "W": "0",
+          "S": "Z",
+          "A": "S+",
+          "F": "AR",
+          "O": "",
+          "RD": "0",
+          "Q": ""
+        },
+        "U1": {
+          "R": "Y",
+          "DF": "N",
+          "T": "40",
+          "IPL": "164",
+          "UN": "0",
+          "RIPL": "G",
+          "RID": "G",
+          "RIPCK": "G",
+          "RUCK": "G",
+          "RUD": "G"
+        },
+        "IE": {
+          "R": "Y",
+          "DFI": "N",
+          "T": "40",
+          "CD": "S"
+        }
+      }
+    }
+  ],
+  "comparison": {
+    "differing_fields": {
+      "SCAN.CU": {
+        "r1/ref": "39066",
+        "r1/decoy": "40992",
+        "r2/ref": "41361",
+        "r2/decoy": "38434",
+        "r3/ref": "41262",
+        "r3/decoy": "33696"
+      },
+      "SCAN.M": {
+        "r1/ref": "320202",
+        "r1/decoy": "6EB749",
+        "r2/ref": "1E5CC2",
+        "r2/decoy": "EEA9F4",
+        "r3/ref": "463FEB",
+        "r3/decoy": "62D70B"
+      },
+      "SCAN.TM": {
+        "r1/ref": "6B36F1A5",
+        "r1/decoy": "6B36F1B9",
+        "r2/ref": "6B36F1E0",
+        "r2/decoy": "6B36F1F6",
+        "r3/ref": "6B36F21E",
+        "r3/decoy": "6B36F233"
+      },
+      "SEQ.ISR": {
+        "r1/ref": "10A",
+        "r1/decoy": "10F",
+        "r2/ref": "107",
+        "r2/decoy": "10B",
+        "r3/ref": "106",
+        "r3/decoy": "10E"
+      },
+      "SEQ.SP": {
+        "r1/ref": "102",
+        "r1/decoy": "104",
+        "r2/ref": "104",
+        "r2/decoy": "108",
+        "r3/ref": "103",
+        "r3/decoy": "103"
+      },
+      "SEQ.TS": {
+        "r1/ref": "21",
+        "r1/decoy": "22",
+        "r2/ref": "22",
+        "r2/decoy": "22",
+        "r3/ref": "21",
+        "r3/decoy": "22"
+      }
+    },
+    "all_blocks_identical": false,
+    "invariant_7_exempt_fields": [
+      "SCAN.CU",
+      "SCAN.M",
+      "SCAN.TM",
+      "SEQ.SP",
+      "SEQ.ISR",
+      "SEQ.TS",
+      "SEQ.TI",
+      "SEQ.CI",
+      "SEQ.II"
+    ],
+    "all_blocks_identical_excluding_invariant_7_exempt_fields": true,
+    "note": "Champs exclus par l'invariant 7 (pile reseau hote): CU, M/TM (fragments MAC/horodatage), SP/ISR/TS (ISN/timestamps), TI/CI/II (classes timestamps/IP ID, consignees pour D26). Les valeurs MAC, ports ephemeres, ISN, timestamps et IP ID varient entre conteneurs/manches ou sont hors egalite ; aucun nom d'OS marketing n'est deduit. Les 6 XML comportent un <osfingerprint> non restitue dans report.md.",
+    "invariant_7_excluded_domains": [
+      "SCAN.CU: ports ephemeres / valeurs de scan variables",
+      "SCAN.M, SCAN.TM: fragments d'identite de conteneur/hote et horodatage de scan",
+      "SEQ.SP, SEQ.ISR, SEQ.TS: generation d'ISN et de timestamps TCP de la pile hote",
+      "SEQ.TI, SEQ.CI: classes de generation de timestamps TCP (valeurs observees TI=Z, CI=Z)",
+      "SEQ.II: classe de generation d'IP ID (valeur observee I)"
+    ],
+    "observed_sequence_classes": {
+      "TI": {
+        "values": [
+          "Z"
+        ],
+        "note": "classe TCP timestamp, constante Z sur ref/leurre"
+      },
+      "CI": {
+        "values": [
+          "Z"
+        ],
+        "note": "classe d'increment d'horloge, constante Z"
+      },
+      "II": {
+        "values": [
+          "I"
+        ],
+        "note": "classe IP ID, constante I ; exigence D26 documentee"
+      },
+      "TS": {
+        "values": [
+          "21",
+          "22"
+        ],
+        "note": "valeur variable 21/22, exclue par l'invariant 7"
+      }
+    },
+    "osfingerprint_elements": {
+      "count": 6,
+      "attribute_lengths": [
+        748,
+        748,
+        748,
+        748,
+        748,
+        748
+      ],
+      "note": "Chaque XML nmap contient un element <osfingerprint> ; le rapport ne restitue pas l'XML complet, nmap-raw-fields.json conserve la chaine normalisee par fichier (raw_fingerprint_normalized)."
+    }
+  }
+}

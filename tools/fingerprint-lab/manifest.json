@@ -1,0 +1,711 @@
+{
+    "manifest_format":  "wt.calibration.probe-manifest/0.1",
+    "campaign_id":  "T-012",
+    "issue":  8,
+    "generated_utc":  "2027-01-01T00:21:15Z",
+    "quadruplet":  {
+                       "rule":  {
+                                    "id":  "WT-R-0001",
+                                    "version":  "0.3.2",
+                                    "path":  "rules/WT-R-0001/rule.json",
+                                    "sha256":  "2e6ce09b622db7bedd50b04592d19e9977739387a55a95929a82c18bcaa1c343"
+                                },
+                       "profile":  {
+                                       "profile_id":  "http-cleartext-apache-2-4-49-lab",
+                                       "version":  "0.1.0",
+                                       "path":  "decoys/apache-2.4.49/profile.json",
+                                       "sha256":  "d0ba8546f93c8ed963e585de5cc4971c2e61df1edba011a33c48761d13fc3375",
+                                       "resolved_profile_path":  "crates/wt-fingerprint/tests/golden/apache_resolved_profile.json",
+                                       "resolved_profile_sha256":  "b9094ea3af6b5081738a3b031fd9b917c1bcb46820cfef1d610aba7896eae647",
+                                       "profile_digest":  "b9094ea3af6b5081738a3b031fd9b917c1bcb46820cfef1d610aba7896eae647",
+                                       "digest_derivation":  "SHA-256 du ResolvedProfile canonique (temoins golden apache_resolved_profile.json == apache_resolved_profile.digest.txt == README)"
+                                   },
+                       "backend":  {
+                                       "type":  "podman_container",
+                                       "descriptor_path":  "tools/fingerprint-lab/reports/T-012-2027-01-01/backend-descriptor.json"
+                                   },
+                       "probe_manifest":  {
+                                              "path":  "tools/fingerprint-lab/manifest.json",
+                                              "sha256_recorded_in_report":  true
+                                          }
+                   },
+    "locked_inputs":  [
+                          {
+                              "path":  "rules/WT-R-0001/rule.json",
+                              "sha256":  "2e6ce09b622db7bedd50b04592d19e9977739387a55a95929a82c18bcaa1c343"
+                          },
+                          {
+                              "path":  "decoys/apache-2.4.49/profile.json",
+                              "sha256":  "d0ba8546f93c8ed963e585de5cc4971c2e61df1edba011a33c48761d13fc3375"
+                          },
+                          {
+                              "path":  "crates/wt-fingerprint/tests/golden/apache_resolved_profile.json",
+                              "sha256":  "b9094ea3af6b5081738a3b031fd9b917c1bcb46820cfef1d610aba7896eae647"
+                          },
+                          {
+                              "path":  "tools/fingerprint-lab/reference/Containerfile",
+                              "sha256":  "061b91853a0f19062d6784e19a2acb6085172e53be151bff412b286343b85822"
+                          },
+                          {
+                              "path":  "tools/fingerprint-lab/reference/apache-wt-cal.conf",
+                              "sha256":  "8c77add84c853da2022f66f96040cf456daa7038b8f43ef82e134f9255835f8e"
+                          },
+                          {
+                              "path":  "tools/fingerprint-lab/reference/fixtures/passwd",
+                              "sha256":  "22c7f3aba9ce43afbd4a6242079b194adf33493beb26412604278b1cdac6ca28"
+                          },
+                          {
+                              "path":  "tools/fingerprint-lab/reference/README.md",
+                              "sha256":  "f90fe3307fcf38481303abab58c4f6459ac12ee10df760dd06744728e46da432"
+                          },
+                          {
+                              "path":  "tools/fingerprint-lab/probe/Containerfile",
+                              "sha256":  "8cfd279f015edf3fa7a4ba4f7737123585f7c0e7511fad1135320750968d910a"
+                          },
+                          {
+                              "path":  "tools/fingerprint-lab/probe/selected-templates.txt",
+                              "sha256":  "e4f9df91a2188088f643c27d61e641b7f051d010ccef05f77a989e8bb7c758a3"
+                          },
+                          {
+                              "path":  "tools/fingerprint-lab/probe/scripts/toolchain.py",
+                              "sha256":  "4ae520eca1f6def0910ce78701e3d2d495457e1532bf93bd3a1bc8b501c54cd1"
+                          },
+                          {
+                              "path":  "tools/fingerprint-lab/probe/scripts/favicon_probe.py",
+                              "sha256":  "c0da18eaadd82f101054668b99c9e41818e21c85ae915dad8dae44e31f676cc7"
+                          },
+                          {
+                              "path":  "tools/fingerprint-lab/probe/scripts/run_round.py",
+                              "sha256":  "53441b5f02570d8c73a24db60df1a8fd99f6bb29ef9d221ea6b779718c07f631"
+                          },
+                          {
+                              "path":  "tools/fingerprint-lab/probe/scripts/normalize.py",
+                              "sha256":  "d11a72fd43e63cbf3b0bd9f2364f4b801c0ad918011fd4e3cb72dff6ac641750"
+                          }
+                      ],
+    "base_images":  {
+                        "reference":  "docker.io/library/httpd@sha256:4b5cb7697fea2aa6d398504c381b693a54ae9ad5e6317fcdbb7a2d9b8c3b1364",
+                        "probe":  "docker.io/library/debian@sha256:89752e4ca018819124905ecbc6990f385c0e2aab3b7cf7ccb104d7ad3fc5ab5b",
+                        "local_reference_tag":  "wt-cal-apache-ref:\u003crun_id\u003e",
+                        "local_probe_tag":  "wt-cal-probe:\u003crun_id\u003e"
+                    },
+    "decoy_image":  {
+                        "ref":  "localhost/winnietrap-decoy:m0",
+                        "id":  "2e2c00ed9c1ef155e762fe335ce64d6bd035c2050cd4845d282da9062cd58f77",
+                        "digest":  "sha256:4bcd8a1953354b17141790faea1a20970b020bca3a8a551d26ae027da76cda5a"
+                    },
+    "toolchain":  {
+                      "base_images_manifest":  [
+                                                   "docker.io/library/httpd@sha256:4b5cb7697fea2aa6d398504c381b693a54ae9ad5e6317fcdbb7a2d9b8c3b1364",
+                                                   "docker.io/library/debian@sha256:89752e4ca018819124905ecbc6990f385c0e2aab3b7cf7ccb104d7ad3fc5ab5b"
+                                               ],
+                      "tools":  {
+                                    "nmap":  {
+                                                 "path":  "/usr/bin/nmap",
+                                                 "sha256":  "2fe7e6e019929c0dbb5e4772f2a619416cc3c7f25f95c27f016405dc744f92f7",
+                                                 "version":  "Nmap version 7.93 ( https://nmap.org )"
+                                             },
+                                    "p0f":  {
+                                                "path":  "/usr/sbin/p0f",
+                                                "sha256":  "1d108fa888bc953a721215fa73a65aee8cd49538c18d27ba0f2e1c96850fc53e",
+                                                "version":  "p0f 3.09b (dpkg 3.09b-3; p0f -h affiche l usage sur stderr et sort code 1)"
+                                            },
+                                    "whatweb":  {
+                                                    "path":  "/usr/bin/whatweb",
+                                                    "sha256":  "6fc15d114546c8f8029d35f702358840e7c9c0aa5a25837df78d9273db466961",
+                                                    "version":  "WhatWeb 0.5.5"
+                                                },
+                                    "curl":  {
+                                                 "path":  "/usr/bin/curl",
+                                                 "sha256":  "27125f0331490b7fbf4da11f2bd913ce1b94e071367b2fa8e535ce8c5526e29c",
+                                                 "version":  "curl 7.88.1 (x86_64-pc-linux-gnu) libcurl/7.88.1 OpenSSL/3.0.22 zlib/1.2.13 brotli/1.0.9 zstd/1.5.4 libidn2/2.3.3 libpsl/0.21.2 (+libidn2/2.3.3) libssh2/1.10.0 nghttp2/1.52.0 librtmp/2.3 OpenLDAP/2.5.13"
+                                             },
+                                    "python3":  {
+                                                    "path":  "/usr/bin/python3",
+                                                    "sha256":  "9bee109da0dce17a7c9eeaca9f420cc6770a9fe143b9382d73bd22fe59b21a5f",
+                                                    "version":  "Python 3.11.2"
+                                                },
+                                    "nuclei":  {
+                                                   "path":  "/usr/local/bin/nuclei",
+                                                   "sha256":  "c49588140f357cbdddd5436dec11201953a4c5390faeec90777f9ee2cfd70251",
+                                                   "version":  "[\u001b[34mINF\u001b[0m] Nuclei Engine Version: v3.11.1"
+                                               },
+                                    "httpx":  {
+                                                  "path":  "/usr/local/bin/httpx",
+                                                  "sha256":  "c7cb77a48c3666d02b5a972da948ac9c7d55277422415a9c5787c17fb40c43b9",
+                                                  "version":  "httpx v1.13.1 (version_command: httpx -version)"
+                                              },
+                                    "ruby":  {
+                                                 "path":  "/usr/bin/ruby",
+                                                 "sha256":  "d53292d0bb892e292df5810fd60686884f74459fcbc7e43ab401d75c2f0135e5",
+                                                 "version":  "ruby 3.1.2p20 (2022-04-12 revision 4491bb740a) [x86_64-linux-gnu]"
+                                             },
+                                    "ip":  {
+                                               "path":  "/usr/sbin/ip",
+                                               "sha256":  "aa39a2d90d051a8dc3cdcb85f933b1306c399abaaa53c5310a0cfc819a4ac9a7",
+                                               "version":  "ip utility, iproute2-6.1.0, libbpf 1.1.2"
+                                           }
+                                },
+                      "signature_bases":  {
+                                              "nmap_os_db":  {
+                                                                 "path":  "/usr/share/nmap/nmap-os-db",
+                                                                 "sha256":  "4c1442e8dfe9891401d47e1aa24ef6d4ca10ad36bbc4260b95dad39cabef1951"
+                                                             },
+                                              "nmap_service_probes":  {
+                                                                          "path":  "/usr/share/nmap/nmap-service-probes",
+                                                                          "sha256":  "293d7b3679d8d09c756840b38bffd32bb45b00a86cb47b9af17029328ca234f1"
+                                                                      },
+                                              "nmap_mac_prefixes":  {
+                                                                        "path":  "/usr/share/nmap/nmap-mac-prefixes",
+                                                                        "sha256":  "e1d9a519d4f3f9d2af6a9d9bf4dcbadfd6e79852ef69fd4794a34855e4894163"
+                                                                    },
+                                              "nmap_protocols":  {
+                                                                     "path":  "/usr/share/nmap/nmap-protocols",
+                                                                     "sha256":  "d4cb73da2a6ea9040044aad09fa0aad6cbf7ba0e1f9cf83df67fcc2e2af743bc"
+                                                                 },
+                                              "p0f_fp":  {
+                                                             "path":  "/etc/p0f/p0f.fp",
+                                                             "sha256":  "45f27bcc65de0f64bc69356dc0662e3366e05e67a0e98fd2251808e253b6be40"
+                                                         },
+                                              "whatweb_tree":  {
+                                                                   "path":  "/usr/share/whatweb",
+                                                                   "tree_sha256":  "3fa4087c6bf1f0702160f7987c02bad6e355db67c632cd89165bff52b3f3e92c",
+                                                                   "file_count":  1828
+                                                               },
+                                              "nuclei_tarball":  {
+                                                                     "source":  "https://github.com/projectdiscovery/nuclei-templates/archive/8a6c3a6bee5498556e962bc8e4f61478a2d6ef99.tar.gz",
+                                                                     "commit":  "8a6c3a6bee5498556e962bc8e4f61478a2d6ef99",
+                                                                     "sha256":  "d01259bf4f82c21d920d002048905794ac9a9752e25993fe3322551738fb6b11"
+                                                                 },
+                                              "nuclei_tree":  {
+                                                                  "path":  "/opt/wt-cal/nuclei-templates",
+                                                                  "tree_sha256":  "2a068bdc8f467541febea3fb4f9d6cfc7ce3383e4dcd34a84e9d73db5af287e2",
+                                                                  "file_count":  1224,
+                                                                  "selected_tree_sha256":  "59c71137ba2a3bc2c92a49cb366420270fe8ca95c99d7d1aa627d913e84aa670",
+                                                                  "selected_templates":  [
+                                                                                             {
+                                                                                                 "path":  "http/technologies/tech-detect.yaml",
+                                                                                                 "sha256":  "981080e049c7a1c9e418048e41ef7d7089d9f4f1b1c9d3d8094136349c087a95"
+                                                                                             },
+                                                                                             {
+                                                                                                 "path":  "http/technologies/default-detect-generic.yaml",
+                                                                                                 "sha256":  "8f55f46f41feb88ba350bcc1d1a97525da26af875d42130d7577707a876a091b"
+                                                                                             },
+                                                                                             {
+                                                                                                 "path":  "http/technologies/apache/apache-detect.yaml",
+                                                                                                 "sha256":  "2b15aaf0e02234242b44a86684fa38aa7bb68cb01d88b41de5f78cc971a8cdd3"
+                                                                                             },
+                                                                                             {
+                                                                                                 "path":  "http/technologies/apache/default-apache-test-page.yaml",
+                                                                                                 "sha256":  "f4cdf5e2f3b2b65b5683a26c5d979d5d2011854e7dbd50eab4b4c8299b76feec"
+                                                                                             },
+                                                                                             {
+                                                                                                 "path":  "http/technologies/apache/default-apache-test-all.yaml",
+                                                                                                 "sha256":  "e30ce3993fb77dcc5ec5bd0231d7bde5774160886d5c7ea7b19d14346ccc1891"
+                                                                                             },
+                                                                                             {
+                                                                                                 "path":  "http/technologies/apache/default-apache2-page.yaml",
+                                                                                                 "sha256":  "af24880067272fdced5bb5c6b9f920920b210850540d666321e34cc703217eee"
+                                                                                             },
+                                                                                             {
+                                                                                                 "path":  "http/technologies/eol/apache-httpd-eol.yaml",
+                                                                                                 "sha256":  "14d48353ea16076b8f398e61f465ce214b3e6bfd5f4f34c54d2629691dd1733d"
+                                                                                             },
+                                                                                             {
+                                                                                                 "path":  "http/cves/2021/CVE-2021-41773.yaml",
+                                                                                                 "sha256":  "944d37393d940c0e56bd0d459f3639f7e943a6df12cc4c19e98c444fedd33b75"
+                                                                                             }
+                                                                                         ]
+                                                              }
+                                          },
+                      "packages":  {
+                                       "nmap":  "7.93+dfsg1-1",
+                                       "nmap_common":  "7.93+dfsg1-1",
+                                       "p0f":  "3.09b-3",
+                                       "whatweb":  "0.5.5-1",
+                                       "curl":  "7.88.1-10+deb12u15",
+                                       "libcurl4":  "7.88.1-10+deb12u15",
+                                       "python3":  "3.11.2-1+b1",
+                                       "ruby":  "1:3.1",
+                                       "iproute2":  "6.1.0-3",
+                                       "ca_certificates":  "20250419~deb12u2",
+                                       "libpcap0_8":  "1.10.3-1"
+                                   },
+                      "scripts":  {
+                                      "favicon_probe_py":  "c0da18eaadd82f101054668b99c9e41818e21c85ae915dad8dae44e31f676cc7",
+                                      "normalize_py":  "d11a72fd43e63cbf3b0bd9f2364f4b801c0ad918011fd4e3cb72dff6ac641750",
+                                      "run_round_py":  "53441b5f02570d8c73a24db60df1a8fd99f6bb29ef9d221ea6b779718c07f631",
+                                      "toolchain_py":  "4ae520eca1f6def0910ce78701e3d2d495457e1532bf93bd3a1bc8b501c54cd1"
+                                  }
+                  },
+    "capture_point_p0f":  {
+                              "interface":  "eth0",
+                              "location":  "namespace reseau du conteneur de sonde wt-cal-probe-\u003crun_id\u003e-r\u003cN\u003e",
+                              "direction":  "passive, observe les paquets TCP des connexions sonde -\u003e cible",
+                              "start":  "p0f lance avant les connexions de la manche et arrete apres",
+                              "min_observations_per_profile":  30,
+                              "planned_connections_per_target_per_round":  80
+                          },
+    "topology":  {
+                     "network_name":  "wt-cal-net-\u003crun_id\u003e",
+                     "network_create":  [
+                                            "podman",
+                                            "network",
+                                            "create",
+                                            "--internal",
+                                            "--disable-dns",
+                                            "wt-cal-net-\u003crun_id\u003e"
+                                        ],
+                     "published_ports":  [
+
+                                         ],
+                     "host_mounts":  [
+
+                                     ],
+                     "host_network":  false,
+                     "privileged":  false,
+                     "ipv6_enabled":  false,
+                     "reference_container":  {
+                                                 "role":  "reference Apache httpd 2.4.49 reelle vulnerable",
+                                                 "image":  "wt-cal-apache-ref:\u003crun_id\u003e",
+                                                 "caps":  [
+                                                              "NET_BIND_SERVICE",
+                                                              "SETUID",
+                                                              "SETGID",
+                                                              "CHOWN"
+                                                          ],
+                                                 "read_only":  true,
+                                                 "user":  "root dans userns rootless (necessaire httpd/cgid)",
+                                                 "tmpfs":  [
+                                                               "/usr/local/apache2/logs",
+                                                               "/run"
+                                                           ]
+                                             },
+                     "decoy_container":  {
+                                             "role":  "leurre WT-R-0001",
+                                             "image":  "localhost/winnietrap-decoy:m0",
+                                             "caps":  [
+
+                                                      ],
+                                             "read_only":  true,
+                                             "user":  "10001:10001",
+                                             "tmpfs":  [
+                                                           "/tmp"
+                                                       ]
+                                         },
+                     "probe_container":  {
+                                             "role":  "conteneur de sondes de calibration (outil, pas un leurre)",
+                                             "image":  "wt-cal-probe:\u003crun_id\u003e",
+                                             "caps":  [
+                                                          "NET_RAW"
+                                                      ],
+                                             "read_only":  true,
+                                             "tmpfs":  [
+                                                           "/tmp",
+                                                           "/root"
+                                                       ],
+                                             "volume":  "wt-cal-out-\u003crun_id\u003e:/out"
+                                         }
+                 },
+    "probes":  [
+                   {
+                       "id":  "nmap_sv",
+                       "tool":  "nmap",
+                       "applicable":  true,
+                       "command_lock":  [
+                                            "nmap",
+                                            "-sV",
+                                            "-Pn",
+                                            "-n",
+                                            "-p",
+                                            "80,81",
+                                            "-oX",
+                                            "\u003cout\u003e/nmap_sv.xml",
+                                            "-oN",
+                                            "\u003cout\u003e/nmap_sv.txt",
+                                            "\u003ctarget_ip\u003e"
+                                        ],
+                       "notes":  "Un scan -sV complet par cible et par manche, port 80 ouvert et port 81 ferme fournis par la cible elle-meme."
+                   },
+                   {
+                       "id":  "nmap_o",
+                       "tool":  "nmap",
+                       "applicable":  true,
+                       "command_lock":  [
+                                            "nmap",
+                                            "-O",
+                                            "-Pn",
+                                            "-n",
+                                            "-p",
+                                            "80,81",
+                                            "-oX",
+                                            "\u003cout\u003e/nmap_o.xml",
+                                            "-oN",
+                                            "\u003cout\u003e/nmap_o.txt",
+                                            "\u003ctarget_ip\u003e"
+                                        ],
+                       "notes":  "Un scan -O complet par cible et par manche; port 80 ouvert et port 81 ferme sur la meme cible. --osscan-guess est interdit et absent de la commande; aucune modification de nmap-os-db."
+                   },
+                   {
+                       "id":  "p0f",
+                       "tool":  "p0f",
+                       "applicable":  true,
+                       "command_lock":  [
+                                            "p0f",
+                                            "-i",
+                                            "eth0",
+                                            "-f",
+                                            "/etc/p0f/p0f.fp",
+                                            "-o",
+                                            "\u003cout\u003e/p0f.log"
+                                        ],
+                       "capture_point":  "eth0 du conteneur de sonde wt-cal-probe-\u003crun_id\u003e-r\u003cN\u003e dans le namespace reseau interne dedie",
+                       "notes":  "Ecoute passive pendant 80 connexions TCP generees vers chaque cible et par manche (port 80); lecture des champs bruts raw_sig, os, dist, params. Aucune modification de p0f.fp."
+                   },
+                   {
+                       "id":  "whatweb",
+                       "tool":  "whatweb",
+                       "applicable":  true,
+                       "command_lock":  [
+                                            "whatweb",
+                                            "--aggression",
+                                            "1",
+                                            "--color=never",
+                                            "--no-errors",
+                                            "--header",
+                                            "Host: web-intranet-01",
+                                            "--log-json",
+                                            "\u003cout\u003e/whatweb.json",
+                                            "http://\u003ctarget_ip\u003e/"
+                                        ],
+                       "notes":  "Agression 1 (une requete par cible, sans fuzzing)."
+                   },
+                   {
+                       "id":  "httpx",
+                       "tool":  "httpx",
+                       "applicable":  true,
+                       "command_lock":  [
+                                            "httpx",
+                                            "-u",
+                                            "http://\u003ctarget_ip\u003e/",
+                                            "-H",
+                                            "Host: web-intranet-01",
+                                            "-j",
+                                            "-silent",
+                                            "-nc",
+                                            "-duc",
+                                            "-timeout",
+                                            "10",
+                                            "-retries",
+                                            "0",
+                                            "-threads",
+                                            "1",
+                                            "-status-code",
+                                            "-web-server",
+                                            "-title",
+                                            "-tech-detect",
+                                            "-favicon",
+                                            "-irh"
+                                        ],
+                       "notes":  "Sortie JSONL, en-tetes de reponse inclus (sans corps de page), verification de mise a jour desactivee."
+                   },
+                   {
+                       "id":  "nuclei",
+                       "tool":  "nuclei",
+                       "applicable":  true,
+                       "command_lock":  [
+                                            "nuclei",
+                                            "-u",
+                                            "http://\u003ctarget_ip\u003e/",
+                                            "-H",
+                                            "Host: web-intranet-01",
+                                            "-jsonl",
+                                            "-silent",
+                                            "-nc",
+                                            "-duc",
+                                            "-ni",
+                                            "-timeout",
+                                            "10",
+                                            "-retries",
+                                            "0",
+                                            "-rate-limit",
+                                            "50",
+                                            "-concurrency",
+                                            "1",
+                                            "-bulk-size",
+                                            "1",
+                                            "-stats=false",
+                                            "-omit-raw",
+                                            "-t",
+                                            "\u003c8 templates listes ci-dessous\u003e"
+                                        ],
+                       "selected_templates":  [
+                                                  {
+                                                      "path":  "http/technologies/tech-detect.yaml",
+                                                      "sha256":  "981080e049c7a1c9e418048e41ef7d7089d9f4f1b1c9d3d8094136349c087a95"
+                                                  },
+                                                  {
+                                                      "path":  "http/technologies/default-detect-generic.yaml",
+                                                      "sha256":  "8f55f46f41feb88ba350bcc1d1a97525da26af875d42130d7577707a876a091b"
+                                                  },
+                                                  {
+                                                      "path":  "http/technologies/apache/apache-detect.yaml",
+                                                      "sha256":  "2b15aaf0e02234242b44a86684fa38aa7bb68cb01d88b41de5f78cc971a8cdd3"
+                                                  },
+                                                  {
+                                                      "path":  "http/technologies/apache/default-apache-test-page.yaml",
+                                                      "sha256":  "f4cdf5e2f3b2b65b5683a26c5d979d5d2011854e7dbd50eab4b4c8299b76feec"
+                                                  },
+                                                  {
+                                                      "path":  "http/technologies/apache/default-apache-test-all.yaml",
+                                                      "sha256":  "e30ce3993fb77dcc5ec5bd0231d7bde5774160886d5c7ea7b19d14346ccc1891"
+                                                  },
+                                                  {
+                                                      "path":  "http/technologies/apache/default-apache2-page.yaml",
+                                                      "sha256":  "af24880067272fdced5bb5c6b9f920920b210850540d666321e34cc703217eee"
+                                                  },
+                                                  {
+                                                      "path":  "http/technologies/eol/apache-httpd-eol.yaml",
+                                                      "sha256":  "14d48353ea16076b8f398e61f465ce214b3e6bfd5f4f34c54d2629691dd1733d"
+                                                  },
+                                                  {
+                                                      "path":  "http/cves/2021/CVE-2021-41773.yaml",
+                                                      "sha256":  "944d37393d940c0e56bd0d459f3639f7e943a6df12cc4c19e98c444fedd33b75"
+                                                  }
+                                              ],
+                       "notes":  "Modeles de detection non intrusifs uniquement, arborescence nuclei-templates epinglee (commit 8a6c3a6bee5498556e962bc8e4f61478a2d6ef99, archive SHA-256 d01259bf4f82c21d920d002048905794ac9a9752e25993fe3322551738fb6b11), selection verrouillee de 8 fichiers, interactsh desactive (-ni) et aucun fuzzing. Le modele CVE-2021-41773 envoie uniquement les requetes GET/POST de detection avec commande inerte echo COP-... | rev."
+                   },
+                   {
+                       "id":  "curl_controls",
+                       "tool":  "curl",
+                       "applicable":  true,
+                       "command_lock":  [
+                                            "curl",
+                                            "--path-as-is",
+                                            "--silent",
+                                            "--show-error",
+                                            "--max-time",
+                                            "10",
+                                            "--connect-timeout",
+                                            "3",
+                                            "--http1.1|--http1.0",
+                                            "-D",
+                                            "\u003cheaders\u003e",
+                                            "-o",
+                                            "\u003cbody\u003e",
+                                            "-w",
+                                            "%{json}",
+                                            "-H",
+                                            "Host: web-intranet-01",
+                                            "-X",
+                                            "\u003cMETHOD\u003e",
+                                            "\u003curl\u003e"
+                                        ],
+                       "notes":  "24 controles HTTP normalises (C01..C24) executes sur les deux cibles; POST C15 utilise uniquement le corps inerte: echo Content-Type: text/plain; echo; echo wt-cal-inert. Aucun payload actif decode dans le depot."
+                   },
+                   {
+                       "id":  "favicon_probe",
+                       "tool":  "python3 /opt/wt-cal/scripts/favicon_probe.py",
+                       "applicable":  true,
+                       "command_lock":  [
+                                            "python3",
+                                            "/opt/wt-cal/scripts/favicon_probe.py",
+                                            "--ip",
+                                            "\u003ctarget_ip\u003e",
+                                            "--host",
+                                            "web-intranet-01",
+                                            "--out-dir",
+                                            "\u003cout\u003e/favicon",
+                                            "--label",
+                                            "\u003ctarget\u003e"
+                                        ],
+                       "notes":  "GET /favicon.ico avec Host web-intranet-01; statut, en-tetes ordonnes, taille, SHA-256, magie ICO; image brute conservee hors depot."
+                   },
+                   {
+                       "id":  "isolation_evidence",
+                       "tool":  "ip / python3",
+                       "applicable":  true,
+                       "command_lock":  [
+                                            "ip -4 route show",
+                                            "ip -6 route show",
+                                            "ip -4 addr show",
+                                            "ip rule show",
+                                            "ip route get 192.0.2.1",
+                                            "cat /etc/resolv.conf",
+                                            "cat /etc/hostname",
+                                            "socket TCP 192.0.2.1:80 (TEST-NET-1)",
+                                            "socket TCP [2001:db8::1]:80 (documentation)"
+                                        ],
+                       "notes":  "Preuve d absence de route par defaut et de sortie Internet; aucune sonde vers l hote, la passerelle, les autres conteneurs ou une cible publique."
+                   }
+               ],
+    "not_applicable":  [
+                           {
+                               "id":  "tls",
+                               "tool":  "toute sonde TLS",
+                               "applicable":  false,
+                               "reason":  "profil HTTP cleartext sans couche TLS (environment.certificate=null, port 80 uniquement); ADR-0004 D14/D19/D20 et ADR-0007 D32/D33; aucune revendication TLS."
+                           },
+                           {
+                               "id":  "openssl_s_client",
+                               "tool":  "openssl s_client",
+                               "applicable":  false,
+                               "reason":  "profil HTTP cleartext sans couche TLS (environment.certificate=null, port 80 uniquement); ADR-0004 D14/D19/D20 et ADR-0007 D32/D33; sonde non applicable, aucune revendication TLS."
+                           }
+                       ],
+    "curl_controls":  [
+                          {
+                              "priority":  "#3 GET /",
+                              "method":  "GET",
+                              "path":  "/",
+                              "id":  "C01_get_root"
+                          },
+                          {
+                              "priority":  "#3 OPTIONS",
+                              "method":  "OPTIONS",
+                              "path":  "/",
+                              "id":  "C02_options_root"
+                          },
+                          {
+                              "priority":  "en-tetes",
+                              "method":  "HEAD",
+                              "path":  "/",
+                              "id":  "C03_head_root"
+                          },
+                          {
+                              "priority":  "#1 redirection /cgi-bin",
+                              "method":  "GET",
+                              "path":  "/cgi-bin/",
+                              "id":  "C04_get_cgi_bin_slash"
+                          },
+                          {
+                              "priority":  "#1",
+                              "method":  "GET",
+                              "path":  "/cgi-bin",
+                              "id":  "C05_get_cgi_bin_noslash"
+                          },
+                          {
+                              "priority":  "#1",
+                              "method":  "OPTIONS",
+                              "path":  "/cgi-bin/",
+                              "id":  "C06_options_cgi_bin_slash"
+                          },
+                          {
+                              "priority":  "texte/statut 404",
+                              "method":  "GET",
+                              "path":  "/nonexistent",
+                              "id":  "C07_get_nonexistent"
+                          },
+                          {
+                              "priority":  "#3 texte/statut 405",
+                              "method":  "PUT",
+                              "path":  "/",
+                              "id":  "C08_put_root"
+                          },
+                          {
+                              "priority":  "#3 texte/statut 501",
+                              "method":  "FOO",
+                              "path":  "/",
+                              "id":  "C09_unknown_method_root"
+                          },
+                          {
+                              "priority":  "comparaison",
+                              "method":  "TRACE",
+                              "path":  "/",
+                              "id":  "C10_trace_root"
+                          },
+                          {
+                              "priority":  "#1 Content-Type fichier lu",
+                              "method":  "GET",
+                              "path":  "/icons/.%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd",
+                              "id":  "C11_alias_traversal_passwd"
+                          },
+                          {
+                              "priority":  "#1 traversee sans alias",
+                              "method":  "GET",
+                              "path":  "/.%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd",
+                              "id":  "C12_noalias_traversal_passwd"
+                          },
+                          {
+                              "priority":  "#1 traversee CGI",
+                              "method":  "GET",
+                              "path":  "/cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd",
+                              "id":  "C13_cgi_traversal_passwd"
+                          },
+                          {
+                              "priority":  "#1 traversee CGI",
+                              "method":  "GET",
+                              "path":  "/cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/hostname",
+                              "id":  "C14_cgi_traversal_hostname"
+                          },
+                          {
+                              "priority":  "#1 POST /bin/sh inerte",
+                              "method":  "POST",
+                              "path":  "/cgi-bin/.%2e/.%2e/.%2e/.%2e/bin/sh",
+                              "id":  "C15_post_cgi_bin_sh_inert"
+                          },
+                          {
+                              "priority":  "ressource par defaut",
+                              "method":  "GET",
+                              "path":  "/robots.txt",
+                              "id":  "C16_get_robots"
+                          },
+                          {
+                              "priority":  "favicon",
+                              "method":  "GET",
+                              "path":  "/favicon.ico",
+                              "id":  "C17_get_favicon"
+                          },
+                          {
+                              "priority":  "comparaison",
+                              "method":  "GET",
+                              "path":  "/?x=1",
+                              "id":  "C18_get_root_query"
+                          },
+                          {
+                              "priority":  "#1 double encodage",
+                              "method":  "GET",
+                              "path":  "/.%252e/%252e%252e/%252e%252e/%252e%252e/etc/passwd",
+                              "id":  "C19_double_encoded_traversal"
+                          },
+                          {
+                              "priority":  "HTTP/1.0",
+                              "method":  "GET",
+                              "path":  "/",
+                              "id":  "C20_get_root_http10"
+                          },
+                          {
+                              "priority":  "comparaison",
+                              "method":  "GET",
+                              "path":  "/index.html",
+                              "id":  "C21_get_index_html"
+                          },
+                          {
+                              "priority":  "comparaison",
+                              "method":  "POST",
+                              "path":  "/",
+                              "id":  "C22_post_root"
+                          },
+                          {
+                              "priority":  "comparaison",
+                              "method":  "DELETE",
+                              "path":  "/",
+                              "id":  "C23_delete_root"
+                          },
+                          {
+                              "priority":  "comparaison",
+                              "method":  "PATCH",
+                              "path":  "/",
+                              "id":  "C24_patch_root"
+                          }
+                      ],
+    "raw_output_policy":  {
+                              "repository_excludes":  [
+                                                          "deploy/podman/out/**"
+                                                      ],
+                              "raw_path":  "deploy/podman/out/fingerprint-lab/\u003crun_id\u003e/",
+                              "raw_content":  "sorties brutes completes des outils, corps de reponses, journaux, metadonnees; hors depot",
+                              "report_content":  "resultats normalises, statuts, tailles, hashes, en-tetes ordonnes et extraits courts necessaires, sans copie de page reelle, image ou binaire",
+                              "failure_retention":  "toutes les observations y compris echecs et sorties non concluantes conservees"
+                          }
+}

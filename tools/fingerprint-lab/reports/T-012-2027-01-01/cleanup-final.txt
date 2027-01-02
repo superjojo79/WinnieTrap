@@ -1,0 +1,19 @@
+Nettoyage final T-012 (2027-01-01, apres campagne et suppression manuelle des images outils/reference)
+
+## Images wt-cal-* restantes
+(aucune)
+## Conteneurs wt-cal-* restants
+(aucun)
+## Reseaux wt-cal-* restants
+(aucun)
+## Volumes wt-cal-* restants
+(aucun)
+## Ports publies par des conteneurs en cours
+(aucun port publie)
+## Images preservees (extraits)
+localhost/winnietrap-sink:m0 986b471e6000
+localhost/winnietrap-decoy:m0 2e2c00ed9c1e
+docker.io/library/debian:<none> 362aa3ebc333
+docker.io/curlimages/curl:<none> 088d92e7f62d
+## Conteneurs non-wt-cal preserves
+9 conteneurs arretes, sans lien avec la campagne (noms retires du depot public le 2027-01-02)

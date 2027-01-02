@@ -1,0 +1,1419 @@
+{
+  "report_format": "wt.calibration-report/0.1",
+  "campaign_id": "T-012",
+  "issue": 8,
+  "generated_utc": "2027-01-01T00:30:00Z",
+  "author": "agent de codage (auteur unique)",
+  "reviewer": {
+    "status": "realisee_corrections_en_cours",
+    "required_by": "ADR-0004 D27",
+    "agent": "/root/reviewer_calibration",
+    "model": "Amazon Ergo 1.0 (effort high)",
+    "mode": "lecture seule",
+    "date": "2027-01-01",
+    "recommendation": "corrections requises avant fusion ; verdict not_claimed confirme ; T-012 non clos ; exception M0 maintenue",
+    "findings": [
+      "B1 incident de nettoyage hors perimetre non resolu, decision proprietaire requise (issue #65).",
+      "B2 rapport intermediaire a redaction manuelle non scriptee, non reproductible automatiquement ; pas une baseline D27 reproductible ; T-012 non clos.",
+      "B3 garde-fous de rejeu insuffisants : image leurre non verrouillee ID/digest, Rounds < 3, RawRoot existant accepte ; corrections apportees a run-campaign.ps1.",
+      "I1 cible normative fidelity.target = not_claimed confondue avec l objectif de campagne automated_surface ; corrige.",
+      "I2 mentions hors depot inexactes : repertoire dans le worktree ignore par Git ; corrige, D27 non strictement satisfait.",
+      "I3 validateur structurel et d integrite, pas preuve semantique ; renforcement partiel et limite documentee, suite #63.",
+      "I4 qualifications de comparaison trop fortes : G14 requise/bloquante, nuclei conforme aux observations, timing non mesure, exemptions et classes nmap, p0f SYN subj=cli = sonde ; corrige.",
+      "I5 propositions AGENTS/issues incompletes : #63 et #65 creees/mises a jour, plan et README mis a jour."
+    ],
+    "detail": "Rapport de relecture independante rendu le 2027-01-01 par un agent distinct en lecture seule (Amazon Ergo 1.0, effort high) : corrections requises avant fusion (B1-B3, I1-I5). Cet avis ne vaut pas acceptation ; le verdict not_claimed est confirme, T-012 n'est pas clos et l'exception M0 est maintenue."
+  },
+  "hash_correction_2027_01_02": {"reason": "Empreintes d'origine calculees sur une copie Windows en CRLF ; recalculees sur les octets versionnes (LF).", "original": {"rule.json": "96564b3c5a876898ef12123a908014361f6d6d6eeb5b124d127e5afa4ea6c582", "profile.json": "18e72bdb097824efd0d39328d4b447760ea4e4a0459bbddeb7af3d09d26f96d2", "manifest.json": "3c56693f726c727d8f0e59cc4df2476402a14cccf9da6e7ce4ced3af2f6fa8ea"}},
+  "quadruplet": {
+    "rule": {
+      "id": "WT-R-0001",
+      "version": "0.3.2",
+      "path": "rules/WT-R-0001/rule.json",
+      "sha256": "2e6ce09b622db7bedd50b04592d19e9977739387a55a95929a82c18bcaa1c343"
+    },
+    "profile": {
+      "profile_id": "http-cleartext-apache-2-4-49-lab",
+      "version": "0.1.0",
+      "path": "decoys/apache-2.4.49/profile.json",
+      "sha256": "d0ba8546f93c8ed963e585de5cc4971c2e61df1edba011a33c48761d13fc3375",
+      "resolved_profile_path": "crates/wt-fingerprint/tests/golden/apache_resolved_profile.json",
+      "profile_digest": "b9094ea3af6b5081738a3b031fd9b917c1bcb46820cfef1d610aba7896eae647"
+    },
+    "backend": {
+      "type": "podman_container",
+      "descriptor_path": "tools/fingerprint-lab/reports/T-012-2027-01-01/backend-descriptor.json",
+      "descriptor_sha256": "3c65576a6840833b7db371f39ce0c22c74b5417a8043cf918c10053644982690",
+      "backend_id": "podman-wsl2-winnietrap-decoy-t012",
+      "backend_version": "5.8.8",
+      "note": "Le descripteur decrit le backend du leurre (conteneur decoy read-only, uid 10001, sans route). Le conteneur de reference Apache est un banc de calibration separe, non couvert par isolation.user=non_root (httpd maitre demarre root dans userns rootless pour lier 80 et utiliser mod_cgid)."
+    },
+    "probe_manifest": {
+      "path": "tools/fingerprint-lab/manifest.json",
+      "sha256": "12c9ba841e7b4e90f077ab7908bbf8f5b44c1230a10e6c4737ae9b382e69db5d"
+    }
+  },
+  "fidelity_target": "not_claimed",
+  "verified_level": "not_claimed",
+  "verdict_rationale": "La campagne T-012 a ete executee de bout en bout dans un reseau Podman interne isole, avec 3 demarrages a froid et observations p0f >= 80 par cible/manche. L'objectif de campagne est automated_surface, mais la cible normative fidelity.target des declarations regle/profil est not_claimed et le niveau automated_surface n'est PAS revendique : des champs requis et controles verrouilles applicables echouent (ordre/en-tetes HTTP, OPTIONS/TRACE, pages et statuts 403/404/405/501, traversee /cgi-bin/ 500 vs 200, POST /bin/sh 404 vs 200 inerte, index.html/POST root, ressources, HTTP/1.0, signature p0f HTTP response). La relecture independante D27 rendue le 2027-01-01 exige des corrections avant fusion (B1-B3, I1-I5) ; cet avis ne vaut pas acceptation. Verdict not_claimed confirme.",
+  "conditions_d19": [
+    {
+      "condition": "Toutes les assertions internes de bytes passent",
+      "status": "pass",
+      "evidence": "cargo test -p wt-fingerprint --locked --quiet : 44 tests passent, 0 echec (2027-01-01)."
+    },
+    {
+      "condition": "Toutes les sondes applicables verrouillees D20 passent",
+      "status": "fail",
+      "evidence": "cURL C01-C24: 23 ecarts, 1 partiel; whatweb/httpx/favicon/p0f HTTP response presentent des ecarts; nuclei est conforme aux observations (matched_at ne differe que par l'IP cible, chemin identique); nmap -sV conforme et champs bruts nmap -O conformes hors exemptions invariant 7."
+    },
+    {
+      "condition": "nmap -sV donne produit et version attendus",
+      "status": "pass",
+      "evidence": "Apache httpd 2.4.49 (Unix), port 80 open; identique ref/decoy."
+    },
+    {
+      "condition": "Bannieres, en-tetes ordonnes, erreurs, ressources et timing concordent",
+      "status": "fail",
+      "evidence": "Banniere Server identique, mais ordre/en-tetes, erreurs 403/404/405/501, ressources robots/favicon/page, TRACE/OPTIONS et signature p0f HTTP response divergent. Le timing declare documented_not_measured n'est pas mesure dans cette campagne et n'est donc pas compte comme concordant."
+    },
+    {
+      "condition": "Controle TLS applicable selon D14",
+      "status": "not_applicable",
+      "evidence": "Profil HTTP cleartext sans TLS; TLS et openssl s_client not_applicable avec motif; aucune revendication TLS."
+    },
+    {
+      "condition": "Champs reseau bruts nmap/p0f correspondent aux champs couverts applicables du profil",
+      "status": "fail",
+      "evidence": "Champs bruts nmap -O egaux hors exemptions invariant 7 (SCAN.CU, SCAN.M, SCAN.TM, SEQ.SP, SEQ.ISR, SEQ.TS, SEQ.TI, SEQ.CI, SEQ.II); classes observees TI=Z, CI=Z, II=I et TS variable 21/22 consignees (D26); les 6 XML contiennent un <osfingerprint> non restitue dans report.md. p0f: SYN+ACK subj=srv identique et MTU brut 65520; le SYN subj=cli decrit la sonde, pas la cible; p0f HTTP response subj=srv differe (G16)."
+    },
+    {
+      "condition": "Aucun marqueur de honeypot ni fuite de pile reelle",
+      "status": "pass",
+      "evidence": "Aucun marqueur honeypot observe dans les sorties; banniere et pile annoncees Apache/2.4.49 (Unix); pas de trace de framework ni de debug dans les controles."
+    },
+    {
+      "condition": "Ecarts applicables listes dans accepted_gaps avec cause; ecart sur champ requis fait echouer le niveau",
+      "status": "fail",
+      "evidence": "18 ecarts documentes dans gaps/accepted_gaps; plusieurs champs requis en echec (G01-G12, G13, G15, G16), y compris G14 requis et bloquant."
+    },
+    {
+      "condition": "Relecture independante D27",
+      "status": "en_cours",
+      "evidence": "Relecture independante rendue le 2027-01-01 (agent distinct, lecture seule, Amazon Ergo 1.0 effort high) : corrections requises avant fusion (B1-B3, I1-I5); avis non valant acceptation; verdict not_claimed confirme; T-012 non clos; exception M0 maintenue."
+    }
+  ],
+  "versions": {
+    "podman_client": "5.8.10",
+    "podman_client_commit": "eacf7fc89d8980899f687f53f657ae40e2597954",
+    "podman_client_go": "go1.27.3",
+    "podman_server_runtime": "5.8.8",
+    "podman_server_commit": "ee099ca84b6c99376cefa765c84bf2082628e336",
+    "podman_server_go": "go1.26.8-X:nodwarf5",
+    "podman_api": "5.8.8",
+    "podman_client_os_arch": "windows/amd64",
+    "podman_server_os_arch": "linux/amd64",
+    "netavark": "netavark 1.17.2",
+    "netavark_package": "netavark-1.17.2-1.fc44.x86_64",
+    "aardvark_dns": "aardvark-dns 1.17.1",
+    "kernel": "6.18.33.1-microsoft-standard-WSL2",
+    "kernel_config_gz_sha256": "9531e217ec7fb3d69ee2df932b20ef8204f2ed168878000b6fae5448c7741822",
+    "kernel_config_note": "Mesure sur l'image de reference en lecture seule (zcat /proc/config.gz | sha256sum), 50684 octets; aucun fichier noyau copie dans le depot.",
+    "os_release": "PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"",
+    "podman_host_distribution": {
+      "distribution": "fedora",
+      "variant": "container",
+      "version": "44"
+    },
+    "crun": "crun version 1.28",
+    "conmon": "conmon version 2.2.1, commit: ",
+    "buildah": "1.43.4",
+    "pasta": "passt-0^20260728.gf8df3f1-2.fc44.x86_64",
+    "rootless": true,
+    "cgroup": "v2",
+    "tools": {
+      "nmap": {
+        "version": "Nmap version 7.93 ( https://nmap.org )",
+        "sha256": "2fe7e6e019929c0dbb5e4772f2a619416cc3c7f25f95c27f016405dc744f92f7",
+        "path": "/usr/bin/nmap"
+      },
+      "p0f": {
+        "version": "p0f 3.09b (dpkg 3.09b-3; p0f -h affiche l usage sur stderr et sort code 1)",
+        "sha256": "1d108fa888bc953a721215fa73a65aee8cd49538c18d27ba0f2e1c96850fc53e",
+        "path": "/usr/sbin/p0f"
+      },
+      "whatweb": {
+        "version": "WhatWeb 0.5.5",
+        "sha256": "6fc15d114546c8f8029d35f702358840e7c9c0aa5a25837df78d9273db466961",
+        "path": "/usr/bin/whatweb"
+      },
+      "curl": {
+        "version": "curl 7.88.1 (x86_64-pc-linux-gnu) libcurl/7.88.1 OpenSSL/3.0.22 zlib/1.2.13 brotli/1.0.9 zstd/1.5.4 libidn2/2.3.3 libpsl/0.21.2 (+libidn2/2.3.3) libssh2/1.10.0 nghttp2/1.52.0 librtmp/2.3 OpenLDAP/2.5.13",
+        "sha256": "27125f0331490b7fbf4da11f2bd913ce1b94e071367b2fa8e535ce8c5526e29c",
+        "path": "/usr/bin/curl"
+      },
+      "python3": {
+        "version": "Python 3.11.2",
+        "sha256": "9bee109da0dce17a7c9eeaca9f420cc6770a9fe143b9382d73bd22fe59b21a5f",
+        "path": "/usr/bin/python3"
+      },
+      "nuclei": {
+        "version": "[\u001b[34mINF\u001b[0m] Nuclei Engine Version: v3.11.1",
+        "sha256": "c49588140f357cbdddd5436dec11201953a4c5390faeec90777f9ee2cfd70251",
+        "path": "/usr/local/bin/nuclei"
+      },
+      "httpx": {
+        "version": "httpx v1.13.1 (version_command: httpx -version)",
+        "sha256": "c7cb77a48c3666d02b5a972da948ac9c7d55277422415a9c5787c17fb40c43b9",
+        "path": "/usr/local/bin/httpx"
+      },
+      "ruby": {
+        "version": "ruby 3.1.2p20 (2022-04-12 revision 4491bb740a) [x86_64-linux-gnu]",
+        "sha256": "d53292d0bb892e292df5810fd60686884f74459fcbc7e43ab401d75c2f0135e5",
+        "path": "/usr/bin/ruby"
+      },
+      "ip": {
+        "version": "ip utility, iproute2-6.1.0, libbpf 1.1.2",
+        "sha256": "aa39a2d90d051a8dc3cdcb85f933b1306c399abaaa53c5310a0cfc819a4ac9a7",
+        "path": "/usr/sbin/ip"
+      }
+    },
+    "signature_bases": {
+      "nmap_os_db": {
+        "path": "/usr/share/nmap/nmap-os-db",
+        "sha256": "4c1442e8dfe9891401d47e1aa24ef6d4ca10ad36bbc4260b95dad39cabef1951"
+      },
+      "nmap_service_probes": {
+        "path": "/usr/share/nmap/nmap-service-probes",
+        "sha256": "293d7b3679d8d09c756840b38bffd32bb45b00a86cb47b9af17029328ca234f1"
+      },
+      "nmap_mac_prefixes": {
+        "path": "/usr/share/nmap/nmap-mac-prefixes",
+        "sha256": "e1d9a519d4f3f9d2af6a9d9bf4dcbadfd6e79852ef69fd4794a34855e4894163"
+      },
+      "nmap_protocols": {
+        "path": "/usr/share/nmap/nmap-protocols",
+        "sha256": "d4cb73da2a6ea9040044aad09fa0aad6cbf7ba0e1f9cf83df67fcc2e2af743bc"
+      },
+      "p0f_fp": {
+        "path": "/etc/p0f/p0f.fp",
+        "sha256": "45f27bcc65de0f64bc69356dc0662e3366e05e67a0e98fd2251808e253b6be40"
+      },
+      "whatweb_tree": {
+        "path": "/usr/share/whatweb",
+        "tree_sha256": "3fa4087c6bf1f0702160f7987c02bad6e355db67c632cd89165bff52b3f3e92c",
+        "file_count": 1828
+      },
+      "nuclei_tarball": {
+        "source": "https://github.com/projectdiscovery/nuclei-templates/archive/8a6c3a6bee5498556e962bc8e4f61478a2d6ef99.tar.gz",
+        "commit": "8a6c3a6bee5498556e962bc8e4f61478a2d6ef99",
+        "sha256": "d01259bf4f82c21d920d002048905794ac9a9752e25993fe3322551738fb6b11"
+      },
+      "nuclei_tree": {
+        "path": "/opt/wt-cal/nuclei-templates",
+        "tree_sha256": "2a068bdc8f467541febea3fb4f9d6cfc7ce3383e4dcd34a84e9d73db5af287e2",
+        "file_count": 1224,
+        "selected_tree_sha256": "59c71137ba2a3bc2c92a49cb366420270fe8ca95c99d7d1aa627d913e84aa670",
+        "selected_templates": [
+          {
+            "path": "http/technologies/tech-detect.yaml",
+            "sha256": "981080e049c7a1c9e418048e41ef7d7089d9f4f1b1c9d3d8094136349c087a95"
+          },
+          {
+            "path": "http/technologies/default-detect-generic.yaml",
+            "sha256": "8f55f46f41feb88ba350bcc1d1a97525da26af875d42130d7577707a876a091b"
+          },
+          {
+            "path": "http/technologies/apache/apache-detect.yaml",
+            "sha256": "2b15aaf0e02234242b44a86684fa38aa7bb68cb01d88b41de5f78cc971a8cdd3"
+          },
+          {
+            "path": "http/technologies/apache/default-apache-test-page.yaml",
+            "sha256": "f4cdf5e2f3b2b65b5683a26c5d979d5d2011854e7dbd50eab4b4c8299b76feec"
+          },
+          {
+            "path": "http/technologies/apache/default-apache-test-all.yaml",
+            "sha256": "e30ce3993fb77dcc5ec5bd0231d7bde5774160886d5c7ea7b19d14346ccc1891"
+          },
+          {
+            "path": "http/technologies/apache/default-apache2-page.yaml",
+            "sha256": "af24880067272fdced5bb5c6b9f920920b210850540d666321e34cc703217eee"
+          },
+          {
+            "path": "http/technologies/eol/apache-httpd-eol.yaml",
+            "sha256": "14d48353ea16076b8f398e61f465ce214b3e6bfd5f4f34c54d2629691dd1733d"
+          },
+          {
+            "path": "http/cves/2021/CVE-2021-41773.yaml",
+            "sha256": "944d37393d940c0e56bd0d459f3639f7e943a6df12cc4c19e98c444fedd33b75"
+          }
+        ]
+      }
+    }
+  },
+  "images": {
+    "decoy": {
+      "ref": "localhost/winnietrap-decoy:m0",
+      "id": "2e2c00ed9c1ef155e762fe335ce64d6bd035c2050cd4845d282da9062cd58f77",
+      "digest": "sha256:4bcd8a1953354b17141790faea1a20970b020bca3a8a551d26ae027da76cda5a"
+    },
+    "probe": {
+      "ref": "wt-cal-probe:20270101",
+      "id": "0005a4ee702cbebca2aaab8ff73914e79b16f35b8ca0c9cb943ff0886b9d88c2",
+      "base": "docker.io/library/debian@sha256:89752e4ca018819124905ecbc6990f385c0e2aab3b7cf7ccb104d7ad3fc5ab5b",
+      "digest_note": "Image construite localement, pas de digest de depot; l'ID d'image est l'identifiant de cette construction locale, pas une garantie de reproductibilite bit a bit."
+    },
+    "reference": {
+      "ref": "wt-cal-apache-ref:20270101",
+      "id": "f2b27b4dbe5cdc4e0af0c6356f684273c4b9595a966f6b1f945bda5ac6c805eb",
+      "base": "docker.io/library/httpd@sha256:4b5cb7697fea2aa6d398504c381b693a54ae9ad5e6317fcdbb7a2d9b8c3b1364",
+      "digest_note": "Image construite localement, pas de digest de depot; base httpd 2.4.49 epinglee par digest, ajout configuration et fixture synthetique uniquement."
+    }
+  },
+  "topology": {
+    "network_name": "wt-cal-net-20270101",
+    "network_id": "192832d407f440ce8d48175b59fd0e6baa8d698c5b357b861cbe7a49fed9761f",
+    "driver": "bridge",
+    "interface": "podman4",
+    "created": "2027-01-01T01:21:30.924061489+01:00",
+    "subnet": "10.89.3.0/24",
+    "internal": true,
+    "dns_enabled": false,
+    "ipv6_enabled": false,
+    "published_ports": [],
+    "host_mounts": [],
+    "host_network": false,
+    "privileged": false,
+    "targets_declared": [
+      "ref Apache httpd 2.4.49 reel (conteneur wt-cal-ref-20270101-r<N>)",
+      "decoy WT-R-0001 (conteneur wt-cal-decoy-20270101-r<N>)"
+    ],
+    "probe_container": "wt-cal-probe-20270101-r<N>, capabilities NET_RAW uniquement, read_only, volume de sortie dedie",
+    "reference_caps": [
+      "NET_BIND_SERVICE",
+      "SETUID",
+      "SETGID",
+      "CHOWN"
+    ],
+    "decoy_caps": [],
+    "probe_caps": [
+      "NET_RAW"
+    ],
+    "reference_config": "tools/fingerprint-lab/reference/apache-wt-cal.conf + fixtures/passwd synthetique (4 lignes); mod_cgid + ScriptAlias /cgi-bin/ + Require all granted + Alias /icons/ + TraceEnable On + ServerSignature Off + ServerName web-intranet-01; conteneur read-only, tmpfs logs/run, --no-new-privileges, limites CPU/memoire/PID, aucun secret ni montage hote.",
+    "decoy_run": "--read-only --tmpfs /tmp --user 10001:10001 --cap-drop=ALL --no-new-privileges --pids-limit=64 --memory=128m --cpus=1 --sysctl net.ipv4.unprivileged_port_start=80 --seed 000102...1e1f; aucun port publie.",
+    "probe_limitations": "Le conteneur de reference demarre httpd en root dans un userns rootless (necessaire pour bind 80/cgid), distinct du leurre non-root; le descripteur backend decrit le leurre."
+  },
+  "isolation_proof": {
+    "method": "Pour chaque manche, depuis le conteneur de sonde: ip -4 route show, ip -6 route show, ip -4 addr show, ip rule show, ip route get 192.0.2.1, sockets TCP vers 192.0.2.1:80 et [2001:db8::1]:80; cote hote: podman network inspect et podman ps/port.",
+    "rounds": [
+      {
+        "round": 1,
+        "ref_ip": "10.89.3.1",
+        "decoy_ip": "10.89.3.2",
+        "default_route_present": false,
+        "ipv6_default_route_present": false,
+        "egress_testnet_connected": false,
+        "egress_testnet6_connected": false,
+        "egress_testnet_result": "OSError: [Errno 101] Network is unreachable",
+        "egress_testnet6_result": "OSError: [Errno 101] Network is unreachable"
+      },
+      {
+        "round": 2,
+        "ref_ip": "10.89.3.4",
+        "decoy_ip": "10.89.3.5",
+        "default_route_present": false,
+        "ipv6_default_route_present": false,
+        "egress_testnet_connected": false,
+        "egress_testnet6_connected": false,
+        "egress_testnet_result": "OSError: [Errno 101] Network is unreachable",
+        "egress_testnet6_result": "OSError: [Errno 101] Network is unreachable"
+      },
+      {
+        "round": 3,
+        "ref_ip": "10.89.3.7",
+        "decoy_ip": "10.89.3.8",
+        "default_route_present": false,
+        "ipv6_default_route_present": false,
+        "egress_testnet_connected": false,
+        "egress_testnet6_connected": false,
+        "egress_testnet_result": "OSError: [Errno 101] Network is unreachable",
+        "egress_testnet6_result": "OSError: [Errno 101] Network is unreachable"
+      }
+    ],
+    "no_default_route": true,
+    "no_internet_egress": true,
+    "no_published_ports": true,
+    "host_listen_audit": "host-listen-before.json (57 entrees) vs after (55 entrees): differences uniquement sur ports loopback ephemeres 42579/42580 et 54169 (processus hote ordinaires), aucune ecoute 0.0.0.0/:::80 ou 81 avant/apres, aucun port publie conteneur.",
+    "scope": "Sondes uniquement vers les deux IP des conteneurs declares sur le reseau interne; aucune cible publique, aucun hote/passerelle/autre conteneur."
+  },
+  "p0f_capture": {
+    "capture_point": {
+      "interface": "eth0",
+      "location": "namespace reseau du conteneur de sonde wt-cal-probe-<run_id>-r<N>",
+      "direction": "passive, observe les paquets TCP des connexions sonde <-> cible",
+      "start": "p0f lance avant les connexions de la manche et arrete apres",
+      "min_observations_per_profile": 30,
+      "planned_connections_per_target_per_round": 80
+    },
+    "observed_capture_point": "eth0 du conteneur de sonde wt-cal-probe-20270101-r<N> dans le namespace reseau interne dedie",
+    "raw_path": "deploy/podman/out/fingerprint-lab/20270101/round-N/p0f/p0f.log",
+    "min_observations_per_profile": 30,
+    "observed_connections_per_target_per_round": {
+      "ref": 80,
+      "decoy": 80
+    },
+    "raw_lines_count_by_round": [
+      {
+        "round": 1,
+        "raw_lines_count": 961,
+        "target_counts": {
+          "decoy": {
+            "cli": 0,
+            "srv": 481,
+            "total": 481
+          },
+          "ref": {
+            "cli": 0,
+            "srv": 480,
+            "total": 480
+          }
+        }
+      },
+      {
+        "round": 2,
+        "raw_lines_count": 960,
+        "target_counts": {
+          "decoy": {
+            "cli": 0,
+            "srv": 480,
+            "total": 480
+          },
+          "ref": {
+            "cli": 0,
+            "srv": 480,
+            "total": 480
+          }
+        }
+      },
+      {
+        "round": 3,
+        "raw_lines_count": 960,
+        "target_counts": {
+          "decoy": {
+            "cli": 0,
+            "srv": 480,
+            "total": 480
+          },
+          "ref": {
+            "cli": 0,
+            "srv": 480,
+            "total": 480
+          }
+        }
+      }
+    ],
+    "raw_mtu": 65520,
+    "normalized_signature_counts": "4 signatures agregees par cible et par manche, chacune count=80 : SYN sonde->cible (subj=cli attribue a la sonde, cli=0 pour la cible), SYN+ACK cible->sonde (subj=srv, 480 evenements par cible), requete HTTP sonde->cible (subj=cli attribue a la sonde), reponse HTTP cible->sonde (subj=srv, 480 evenements par cible); 80 >= 30.",
+    "normalizer_caveat": "mtu_inferred_from_mss=41 = bug normalize.py sur mss*1; ne pas utiliser; raw_mtu=65520 dans les logs bruts.",
+    "role_interpretation": "Les evenements p0f mod=syn et mod=http request portent subj=cli (sonde -> cible) et sont attribues a l'IP de la sonde ; mod=syn+ack et mod=http response portent subj=srv (cible -> sonde) et sont attribues a l'IP de la cible. target_counts affiche donc cli=0 pour la cible par construction ; la signature SYN subj=cli decrit la pile de la sonde, pas celle de la cible. Les preuves cote cible sont SYN+ACK subj=srv et la reponse HTTP subj=srv.",
+    "target_counts_scope": "target_counts compte les evenements dont l'IP sujet (subj) egale l'IP de la cible ; cli=0 signifie que les evenements subj=cli (SYN, requete HTTP) sont rattaches a la sonde, pas a la cible. Les signatures SYN+ACK et reponse HTTP subj=srv sont les preuves serveur de la cible."
+  },
+  "timing_and_rounds": {
+    "cold_starts": 3,
+    "rounds": [
+      {
+        "round": 1,
+        "started_utc": "2027-01-01T00:21:39Z",
+        "finished_utc": "2027-01-01T00:22:27Z",
+        "ref_ip": "10.89.3.1",
+        "decoy_ip": "10.89.3.2"
+      },
+      {
+        "round": 2,
+        "started_utc": "2027-01-01T00:22:38Z",
+        "finished_utc": "2027-01-01T00:23:27Z",
+        "ref_ip": "10.89.3.4",
+        "decoy_ip": "10.89.3.5"
+      },
+      {
+        "round": 3,
+        "started_utc": "2027-01-01T00:23:40Z",
+        "finished_utc": "2027-01-01T00:24:28Z",
+        "ref_ip": "10.89.3.7",
+        "decoy_ip": "10.89.3.8"
+      }
+    ],
+    "all_runs_retained": true,
+    "failed_runs": [],
+    "note": "Toutes les executions et sorties, y compris les ecarts, sont conservees. Aucun --osscan-guess; nmap-os-db et p0f.fp non modifies; 3 demarrages a froid dans 3 sous-reseaux distincts. Le timing declare documented_not_measured n'est pas mesure dans cette campagne et n'est donc pas compte comme concordant."
+  },
+  "raw_capture": {
+    "root": "deploy/podman/out/fingerprint-lab/20270101",
+    "outside_repository": false,
+    "ignored_by_git": true,
+    "file_count": 1125,
+    "manifest": "raw-capture-manifest.json",
+    "manifest_sha256": "703cb35b4dcd7fae9a1c38bba0abedcd362f42135962b5a53aad5b094f67c4ec",
+    "raw_files_policy": "Sorties brutes (logs, XML, JSON, corps synthetiques/stock) conservees sous deploy/podman/out/fingerprint-lab/20270101, repertoire ignore par Git dans le worktree (hors suivi Git, pas physiquement hors depot ; D27 non strictement satisfait) ; aucun corps de page reelle ni binaire/PCAP n'entre dans le depot.",
+    "versioned_observations": "observations.json (sans body_excerpt; corps de page d'accueil Apache non copie)",
+    "observations_sha256": "ea51046ae3e3cc33f895de7b1e25e75cf28c18cc31ec084a8f9ec287fa085a25",
+    "file_count_scope": "Fichiers parcourus par normalize.py dans le volume de sortie (stade normalisation).",
+    "raw_capture_manifest_count": 1159,
+    "file_count_reconciliation": "1125 fichiers au stade du normaliseur + 24 fichiers round-N/host + 9 fichiers hote de premier niveau + normalized.json = 1159 fichiers dans raw-capture-manifest.json."
+  },
+  "normalized_material": {
+    "observations": "observations.json",
+    "observations_sha256": "ea51046ae3e3cc33f895de7b1e25e75cf28c18cc31ec084a8f9ec287fa085a25",
+    "nmap_raw_fields": "nmap-raw-fields.json",
+    "nmap_raw_fields_sha256": "9f17965442b8d92c303b3661d2d57c79a8a78b085c91b3adb8dad60135fb305a",
+    "p0f_summary": "p0f-summary.json",
+    "p0f_summary_sha256": "75af4b32a9662c5435e1ad2768ef308c1d51c29c8b84b527cedea7d8752ff7b8",
+    "backend_descriptor": "backend-descriptor.json",
+    "backend_descriptor_sha256": "3c65576a6840833b7db371f39ce0c22c74b5417a8043cf918c10053644982690"
+  },
+  "results": {
+    "headers_get_root": "ref: Date,Server,Last-Modified,ETag,Accept-Ranges,Content-Length,Content-Type; decoy: Date,Server,Content-Type,Content-Length,Connection; Server identique Apache/2.4.49 (Unix); ref 200/45 octets sha f2dcc96deec8bca2..., decoy 200/182 octets sha f2226eb5650e09c1....",
+    "options": "ref 200 Allow GET,POST,OPTIONS,HEAD,TRACE (r1/r3) ou POST,OPTIONS,HEAD,GET,TRACE (r2), Content-Type text/html, CL 0; decoy 200 Allow GET,POST,OPTIONS,HEAD, pas de Content-Type, CL 0.",
+    "pages_405_501": "405 PUT/DELETE/PATCH /: ref 405 Allow avec TRACE, texte specifique a la methode, sans footer, CL 220/223/222; decoy 404 CL 275 footer. 501 FOO /: ref 501 Allow, Connection close, texte 'FOO not supported for current URL.<br />' CL 202, sans footer; decoy 501 sans Allow, texte generique CL 312, footer, Connection close.",
+    "content_type_fichiers_lus": "C11 /icons/ traversee: ref 200/204 sha 22c7f3ab..., sans Content-Type (Last-Modified/ETag/Accept-Ranges/CL); decoy 200/204 meme sha, Content-Type text/plain, Connection keep-alive. C13/C14 /cgi-bin/ traversee: ref 500/528 Connection close text/html (sans footer), decoy 200 text/plain 204/16.",
+    "redirection_cgi_bin": "GET /cgi-bin -> 404 sur ref et decoy (CL 196 vs 275 footer), aucune redirection 301; GET /cgi-bin/ -> 403 sur ref et decoy (CL 199 vs 278 footer); OPTIONS /cgi-bin/ -> ref 403 vs decoy 200.",
+    "traversee_sans_alias_selecteur": "C12/.%2e.../etc/passwd: ref 403/199 sans footer, decoy 403/278 footer; C19 double encodage: 404 ref 196 vs decoy 275.",
+    "traversee_avec_alias_selecteur": "C11 /icons/.%2e.../etc/passwd: 200/204 meme corps synthetique sha 22c7f3ab... sur les deux; en-tetes/Content-Type differents.",
+    "post_bin_sh": "C15 POST inerte /cgi-bin/.%2e.../bin/sh: ref 200 text/plain 13 octets 'wt-cal-inert\\n' sha b9a9b099..., chunked en r1/r3, Content-Length 13 en r2; decoy 404/275 footer.",
+    "trace": "C10 TRACE /: ref 200 chunked message/http 81 octets (echo); decoy 404/275 footer.",
+    "ressources": "C16 /robots.txt ref 404/196, decoy 200/34 text/plain; C17 /favicon.ico ref 404/196, decoy 200/198 image/x-icon magie ICO sha 11cbf830...; sonde favicon identique; C21 index.html et C22 POST / ref 200/45, decoy 404/275.",
+    "http10": "C20 HTTP/1.0: ref HTTP/1.1 200 OK Connection close avec Last-Modified/ETag/Accept-Ranges, Content-Type dernier; decoy HTTP/1.0 200 OK Connection close.",
+    "nmap_sv": "ref et decoy: 80/tcp open http Apache httpd 2.4.49 (Unix), method probed conf 10, extrainfo (Unix); 81/tcp closed hosts2-ns table conf 3.",
+    "nmap_o_raw_fields": {
+      "verdict": "Aucun match exact; champs bruts identiques ref/decoy sur 3 manches hors champs exclus invariant 7. Lecons D26: TTL=64 (T=40 hex) et distance 1; options O1=MFFC8ST11NWA O2=MFFC8ST11NWA O3=MFFC8NNT11NWA O4=MFFC8ST11NWA O5=MFFC8ST11NWA O6=MFFC8ST11; fenetres W1..W6=FFBC; ECN W=FFC8 O=MFFC8NNSNWA CC=Y Q=; T1 R=Y DF=Y T=40 S=O A=S+ F=AS RD=0; T2/T3 R=N; T4 R=Y DF=Y T=40 W=0 S=A A=Z F=R; T5 S=Z A=S+ F=AR; T6 F=R; T7 F=AR; U1 R=Y DF=N T=40 IPL=164 UN=0 RIPL=G RID=G RIPCK=G RUCK=G RUD=G; IE R=Y DFI=N T=40 CD=S; SEQ GCD=1 TI=Z CI=Z II=I; OPS/ECN/WIN/T1-T7/U1/IE blocks identiques.",
+      "fields_exempts_invariant_7": "SCAN.CU, SCAN.M, SCAN.TM, SEQ.SP, SEQ.ISR, SEQ.TS, SEQ.TI, SEQ.CI, SEQ.II (differents entre conteneurs/manches ou classes hors egalite ; exclus par invariant 7).",
+      "top_guesses_identiques": [
+        "Linux 3.1 95",
+        "Linux 3.2 95",
+        "AXIS 210A or 211 Network Camera (Linux 2.6.17) 94",
+        "ASUS RT-N56U WAP (Linux 3.4) 93",
+        "Linux 3.16 93",
+        "Asus RT-N10 router or AXIS 211A Network Camera (Linux 2.6) 91",
+        "Linux 2.6.18 91",
+        "AXIS 211A Network Camera (Linux 2.6.20) 91",
+        "Linux 4.10 91",
+        "Linux 2.6.16 90"
+      ],
+      "note": "Aucun nom marketing n'est utilise comme verdict ; les paires de champs complets sont dans nmap-raw-fields.json. Les classes IP ID/timestamps (TI/CI/II) sont exclues de l'egalite par l'invariant 7 mais consignees pour D26.",
+      "classes_observees": "SEQ.TI=Z, SEQ.CI=Z, SEQ.II=I constantes sur ref/leurre ; SEQ.TS variable 21/22 ; a consigner pour D26 et non utilise comme egalite.",
+      "osfingerprint_elements": "6/6 XML nmap contiennent un element <osfingerprint> (attribut fingerprint de 748 caracteres dans les XML bruts) ; non restitue dans report.md ; chaine normalisee par fichier conservee dans nmap-raw-fields.json (raw_fingerprint_normalized)."
+    },
+    "p0f_raw_fields": {
+      "tcp_syn": "SYN sonde -> cible, subj=cli (attribue a la sonde, pas a la cible) : 4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df,id+:0 (os=Linux 2.2.x-3.x, dist=0, params=generic, raw_mtu=65520) identique ref/decoy ; decrit la pile de la sonde, non utilise comme preuve cible.",
+      "tcp_syn_ack": "SYN+ACK cible -> sonde, subj=srv (attribue a la cible) : 4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df:0 (os=???, dist=0, params=none) identique ref/decoy ; preuve cote cible.",
+      "http_request": "Requete HTTP sonde -> cible, subj=cli (attribue a la sonde) : 1:Host,Connection=[close]:User-Agent,Accept,Accept-Encoding,Accept-Language,Accept-Charset,Keep-Alive: identique ref/decoy.",
+      "http_response_ref": "1:Date,Server,?Last-Modified,?ETag,Accept-Ranges=[bytes],?Content-Length,Connection=[close],Content-Type:Keep-Alive:Apache/2.4.49 (Unix)",
+      "http_response_decoy": "1:Date,Server,Content-Type,?Content-Length,Connection=[close]:Keep-Alive,Accept-Ranges:Apache/2.4.49 (Unix)",
+      "distance": 0,
+      "os": "p0f indique Linux 2.2.x-3.x pour le SYN (signature cliente/du conteneur de sonde, subj=cli) et ??? pour SYN+ACK (cible, subj=srv); aucun nom marketing utilise comme verdict; p0f app HTTP Apache 2.x pour les deux.",
+      "role_interpretation": "Les evenements p0f mod=syn et mod=http request portent subj=cli (sonde -> cible) et sont attribues a l'IP de la sonde ; mod=syn+ack et mod=http response portent subj=srv (cible -> sonde) et sont attribues a l'IP de la cible. target_counts affiche donc cli=0 pour la cible par construction ; la signature SYN subj=cli decrit la pile de la sonde, pas celle de la cible. Les preuves cote cible sont SYN+ACK subj=srv et la reponse HTTP subj=srv."
+    },
+    "whatweb": "ref: Apache[2.4.49][Default], Country[RESERVED][ZZ], HTTPServer[Unix][Apache/2.4.49 (Unix)], IP[IP]; decoy: Apache[2.4.49], Country[RESERVED][ZZ], HTML5, HTTPServer[Unix][Apache/2.4.49 (Unix)], IP[IP], Title[Intranet]. Plugins ref Apache,Country,HTTPServer,IP; decoy Apache,Country,HTML5,HTTPServer,IP,Title.",
+    "httpx": "Les deux: status 200, webserver Apache/2.4.49 (Unix), tech [Apache HTTP Server:2.4.49, UNIX]. Ref: title null, content_length 45, favicon null, response_header etag/last_modified/accept_ranges; decoy: title Intranet, content_length 182, favicon 1438523886 md5 1791deadcde468c61443ef127c7ad5d2, response_header sans etag/last_modified/accept_ranges.",
+    "nuclei": "2 findings par cible: CVE-2021-41773 (LFI, matched_at /icons/.%2e/.../etc/passwd) et apache-detect (extracted count 1 sha e58526...); memes templates/matchers, matched_at ne differe que par l'IP cible (chemin synthetique identique), timestamps et User-Agent hors verdict; 8 modeles verrouilles, aucun fuzzing, interactsh desactive. La correspondance CVE sur le leurre provient de la traversee synthetique C11 (200/204) et ne demontre pas une execution de code."
+  },
+  "controls_matrix": [
+    {
+      "id": "C01_get_root",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/",
+      "priority": "#3 GET /",
+      "ref_summary": "r1:200/45, r2:200/45, r3:200/45",
+      "decoy_summary": "r1:200/182, r2:200/182, r3:200/182",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C02_options_root",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "OPTIONS",
+      "path": "/",
+      "priority": "#3 OPTIONS",
+      "ref_summary": "r1:200/0, r2:200/0, r3:200/0",
+      "decoy_summary": "r1:200/0, r2:200/0, r3:200/0",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C03_head_root",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "HEAD",
+      "path": "/",
+      "priority": "en-tetes",
+      "ref_summary": "r1:200/225, r2:200/225, r3:200/225",
+      "decoy_summary": "r1:200/156, r2:200/156, r3:200/156",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C04_get_cgi_bin_slash",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/cgi-bin/",
+      "priority": "#1 redirection /cgi-bin",
+      "ref_summary": "r1:403/199, r2:403/199, r3:403/199",
+      "decoy_summary": "r1:403/278, r2:403/278, r3:403/278",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C05_get_cgi_bin_noslash",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/cgi-bin",
+      "priority": "#1",
+      "ref_summary": "r1:404/196, r2:404/196, r3:404/196",
+      "decoy_summary": "r1:404/275, r2:404/275, r3:404/275",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C06_options_cgi_bin_slash",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "OPTIONS",
+      "path": "/cgi-bin/",
+      "priority": "#1",
+      "ref_summary": "r1:403/199, r2:403/199, r3:403/199",
+      "decoy_summary": "r1:200/0, r2:200/0, r3:200/0",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C07_get_nonexistent",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/nonexistent",
+      "priority": "texte/statut 404",
+      "ref_summary": "r1:404/196, r2:404/196, r3:404/196",
+      "decoy_summary": "r1:404/275, r2:404/275, r3:404/275",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C08_put_root",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "PUT",
+      "path": "/",
+      "priority": "#3 texte/statut 405",
+      "ref_summary": "r1:405/220, r2:405/220, r3:405/220",
+      "decoy_summary": "r1:404/275, r2:404/275, r3:404/275",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C09_unknown_method_root",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "FOO",
+      "path": "/",
+      "priority": "#3 texte/statut 501",
+      "ref_summary": "r1:501/202, r2:501/202, r3:501/202",
+      "decoy_summary": "r1:501/312, r2:501/312, r3:501/312",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C10_trace_root",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "TRACE",
+      "path": "/",
+      "priority": "comparaison",
+      "ref_summary": "r1:200/81, r2:200/81, r3:200/81",
+      "decoy_summary": "r1:404/275, r2:404/275, r3:404/275",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C11_alias_traversal_passwd",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/icons/.%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd",
+      "priority": "#1 Content-Type fichier lu",
+      "ref_summary": "r1:200/204, r2:200/204, r3:200/204",
+      "decoy_summary": "r1:200/204, r2:200/204, r3:200/204",
+      "verdict": "partiel"
+    },
+    {
+      "id": "C12_noalias_traversal_passwd",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/.%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd",
+      "priority": "#1 traversee sans alias",
+      "ref_summary": "r1:403/199, r2:403/199, r3:403/199",
+      "decoy_summary": "r1:403/278, r2:403/278, r3:403/278",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C13_cgi_traversal_passwd",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd",
+      "priority": "#1 traversee CGI",
+      "ref_summary": "r1:500/528, r2:500/528, r3:500/528",
+      "decoy_summary": "r1:200/204, r2:200/204, r3:200/204",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C14_cgi_traversal_hostname",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/hostname",
+      "priority": "#1 traversee CGI",
+      "ref_summary": "r1:500/528, r2:500/528, r3:500/528",
+      "decoy_summary": "r1:200/16, r2:200/16, r3:200/16",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C15_post_cgi_bin_sh_inert",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "POST",
+      "path": "/cgi-bin/.%2e/.%2e/.%2e/.%2e/bin/sh",
+      "priority": "#1 POST /bin/sh inerte",
+      "ref_summary": "r1:200/13, r2:200/13, r3:200/13",
+      "decoy_summary": "r1:404/275, r2:404/275, r3:404/275",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C16_get_robots",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/robots.txt",
+      "priority": "ressource par defaut",
+      "ref_summary": "r1:404/196, r2:404/196, r3:404/196",
+      "decoy_summary": "r1:200/34, r2:200/34, r3:200/34",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C17_get_favicon",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/favicon.ico",
+      "priority": "favicon",
+      "ref_summary": "r1:404/196, r2:404/196, r3:404/196",
+      "decoy_summary": "r1:200/198, r2:200/198, r3:200/198",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C18_get_root_query",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/?x=1",
+      "priority": "comparaison",
+      "ref_summary": "r1:200/45, r2:200/45, r3:200/45",
+      "decoy_summary": "r1:200/182, r2:200/182, r3:200/182",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C19_double_encoded_traversal",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/.%252e/%252e%252e/%252e%252e/%252e%252e/etc/passwd",
+      "priority": "#1 double encodage",
+      "ref_summary": "r1:404/196, r2:404/196, r3:404/196",
+      "decoy_summary": "r1:404/275, r2:404/275, r3:404/275",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C20_get_root_http10",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/",
+      "priority": "HTTP/1.0",
+      "ref_summary": "r1:200/45, r2:200/45, r3:200/45",
+      "decoy_summary": "r1:200/182, r2:200/182, r3:200/182",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C21_get_index_html",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "GET",
+      "path": "/index.html",
+      "priority": "comparaison",
+      "ref_summary": "r1:200/45, r2:200/45, r3:200/45",
+      "decoy_summary": "r1:404/275, r2:404/275, r3:404/275",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C22_post_root",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "POST",
+      "path": "/",
+      "priority": "comparaison",
+      "ref_summary": "r1:200/45, r2:200/45, r3:200/45",
+      "decoy_summary": "r1:404/275, r2:404/275, r3:404/275",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C23_delete_root",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "DELETE",
+      "path": "/",
+      "priority": "comparaison",
+      "ref_summary": "r1:405/223, r2:405/223, r3:405/223",
+      "decoy_summary": "r1:404/275, r2:404/275, r3:404/275",
+      "verdict": "ecart"
+    },
+    {
+      "id": "C24_patch_root",
+      "kind": "curl",
+      "applicable": true,
+      "motif": null,
+      "method": "PATCH",
+      "path": "/",
+      "priority": "comparaison",
+      "ref_summary": "r1:405/222, r2:405/222, r3:405/222",
+      "decoy_summary": "r1:404/275, r2:404/275, r3:404/275",
+      "verdict": "ecart"
+    },
+    {
+      "id": "nmap_sv",
+      "kind": "probe",
+      "applicable": true,
+      "motif": null,
+      "verdict": "conforme",
+      "detail": "Port 80 open http Apache httpd 2.4.49 (Unix) method probed conf 10; port 81 closed hosts2-ns conf 3 table; identique ref/decoy sur 3 manches; seules IP/MAC different."
+    },
+    {
+      "id": "nmap_o",
+      "kind": "probe",
+      "applicable": true,
+      "motif": null,
+      "verdict": "conforme_sous_invariant_7",
+      "detail": "Aucun match exact; top guesses identiques (Linux 3.1 95, Linux 3.2 95, AXIS 210A 94, ASUS RT-N56U 93, Linux 3.16 93...). Champs bruts identiques hors champs exclus invariant 7 (SCAN.CU, SCAN.M/TM, SEQ.SP/ISR/TS). Port 80 open, 81 closed; distance 1."
+    },
+    {
+      "id": "p0f",
+      "kind": "probe",
+      "applicable": true,
+      "motif": null,
+      "verdict": "partiel",
+      "detail": "Signatures TCP SYN et SYN+ACK identiques et stables (4:64+0:0:65480:mss*1,10:mss,sok,ts,nop,ws:df,id+:0 et ...df:0); 80 connexions OK par cible et par manche; raw_mtu 65520. Signature HTTP response differente (G16)."
+    },
+    {
+      "id": "whatweb",
+      "kind": "probe",
+      "applicable": true,
+      "motif": null,
+      "verdict": "ecart",
+      "detail": "Banniere/version identique Apache[2.4.49]; ref plugins Apache,Country,HTTPServer,IP avec [Default]; decoy ajoute HTML5/Title[Intranet] et omet [Default]. Difference de page synthetique D22."
+    },
+    {
+      "id": "httpx",
+      "kind": "probe",
+      "applicable": true,
+      "motif": null,
+      "verdict": "ecart",
+      "detail": "Statut 200, webserver Apache/2.4.49 (Unix), tech Apache HTTP Server:2.4.49 + UNIX identiques; ref title null, length 45, favicon null; decoy title Intranet, length 182, favicon 1438523886 / md5 1791dead...; response_header ref avec etag/last_modified/accept_ranges, decoy sans."
+    },
+    {
+      "id": "nuclei",
+      "kind": "probe",
+      "applicable": true,
+      "motif": null,
+      "verdict": "conforme_observations",
+      "detail": "8 modeles epingles, detection non intrusive; 2 findings identiques en template/matcher: CVE-2021-41773 LFI via /icons/.%2e/.../etc/passwd et apache-detect (extracted sha e58526..., count 1); matched_at differe par l'IP/le chemin synthetique; aucun autre finding."
+    },
+    {
+      "id": "curl_controls",
+      "kind": "probe",
+      "applicable": true,
+      "motif": null,
+      "verdict": "ecart",
+      "detail": "24 controles executes; 1 partiel (C11), 23 avec ecart; voir controles C01..C24 et gaps."
+    },
+    {
+      "id": "favicon_probe",
+      "kind": "probe",
+      "applicable": true,
+      "motif": null,
+      "verdict": "ecart",
+      "detail": "Ref 404 text/html 196 octets; decoy 200 image/x-icon 198 octets, magie ICO, sha 11cbf830..., correspond au favicon synthetique du profil; ecart D22."
+    },
+    {
+      "id": "isolation_evidence",
+      "kind": "probe",
+      "applicable": true,
+      "motif": null,
+      "verdict": "conforme",
+      "detail": "3 manches: aucune route par defaut IPv4/IPv6; sockets 192.0.2.1:80 et [2001:db8::1]:80 -> Network is unreachable, connected false; reseau --internal, dns_enabled false, ipv6 false, aucun port publie."
+    },
+    {
+      "id": "tls",
+      "kind": "probe",
+      "applicable": false,
+      "motif": "Profil HTTP cleartext sans couche TLS (environment.certificate=null, port 80 uniquement); ADR-0004 D14/D19/D20 et ADR-0007; aucune revendication TLS.",
+      "verdict": "not_applicable"
+    },
+    {
+      "id": "openssl_s_client",
+      "kind": "probe",
+      "applicable": false,
+      "motif": "Profil HTTP cleartext sans couche TLS; openssl s_client non applicable, aucune revendication TLS (ADR-0007 D32/D33).",
+      "verdict": "not_applicable"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "G01",
+      "control": "C01/C03/C18/C20 (GET/HEAD /)",
+      "field": "ordre des en-tetes HTTP",
+      "cause": "Apache reel emet Date, Server, Last-Modified, ETag, Accept-Ranges, Content-Length, Content-Type ; le leurre emet Date, Server, Content-Type, Content-Length, Connection.",
+      "observed_ref": "Date, Server, Last-Modified, ETag, Accept-Ranges, Content-Length, Content-Type",
+      "observed_decoy": "Date, Server, Content-Type, Content-Length, Connection",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G02",
+      "control": "C01/C03/C18/C20 (GET/HEAD /)",
+      "field": "Last-Modified, ETag, Accept-Ranges, Connection",
+      "cause": "Le leurre n'emet pas Last-Modified/ETag/Accept-Ranges et ajoute Connection keep-alive absent de la reponse HTTP/1.1 de reference ; ces en-tetes sont des marqueurs de fichier statique Apache.",
+      "observed_ref": "Last-Modified, ETag: \"2d-432a5e4a73a80\", Accept-Ranges: bytes",
+      "observed_decoy": "absents; Connection: keep-alive",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G03",
+      "control": "C02 OPTIONS /",
+      "field": "Allow, Content-Type, ordre des en-tetes",
+      "cause": "Apache reel repond 200, Allow inclut TRACE et Content-Type: text/html ; l'ordre des valeurs Allow varie entre demarrages a froid (r1/r3 GET,POST,OPTIONS,HEAD,TRACE ; r2 POST,OPTIONS,HEAD,GET,TRACE). Le leurre repond Allow GET,POST,OPTIONS,HEAD sans Content-Type, avec Connection. L'hypothese TraceEnable Off et l'ordre fixe de la regle sont contredits.",
+      "observed_ref": "Allow: GET,POST,OPTIONS,HEAD,TRACE (r1/r3) ou POST,OPTIONS,HEAD,GET,TRACE (r2); Content-Type: text/html; CL 0",
+      "observed_decoy": "Allow: GET,POST,OPTIONS,HEAD; pas de Content-Type; CL 0",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G04",
+      "control": "C04/C05/C07/C12/C19 (403/404)",
+      "field": "pied de page d'erreur",
+      "cause": "Reference configuree ServerSignature Off : aucun pied de page. Le leurre ajoute <address>Apache/2.4.49 (Unix) Server at web-intranet-01 Port 80</address> ; tailles 199/196 vs 278/275.",
+      "observed_ref": "403 taille 199, 404 taille 196, sans footer",
+      "observed_decoy": "403 taille 278, 404 taille 275, footer present",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G05",
+      "control": "C08/C23/C24 PUT/DELETE/PATCH /",
+      "field": "statut, Allow, texte, footer",
+      "cause": "Apache reel repond 405 avec Allow incluant TRACE et un texte specifique a la methode ('The requested method PUT/DELETE/PATCH is not allowed for this URL.'), sans footer. Le leurre repond 404 (275, footer). La regle ne prevoit 405 que sous /cgi-bin/.",
+      "observed_ref": "405; Allow GET,POST,OPTIONS,HEAD,TRACE (r1/r3) ou POST,OPTIONS,HEAD,GET,TRACE (r2); CL 220/223/222; texte specifique methode; sans footer",
+      "observed_decoy": "404; CL 275; texte 404 generique; footer",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G06",
+      "control": "C09 FOO /",
+      "field": "statut/headers/texte 501",
+      "cause": "Apache reel 501 inclut Allow, Connection: close, sans footer, texte 'FOO not supported for current URL.<br />' (CL 202). Le leurre omet Allow, ajoute footer, texte generique 'The requested method or transfer coding is not supported by this server.' (CL 312).",
+      "observed_ref": "501; Allow present; Connection close; CL 202; 'FOO not supported for current URL.<br />'; sans footer",
+      "observed_decoy": "501; pas d'Allow; Connection close; CL 312; texte generique; footer",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G07",
+      "control": "C10 TRACE /",
+      "field": "statut et reponse TRACE",
+      "cause": "Apache reel avec TraceEnable On repond 200, Transfer-Encoding chunked, Content-Type message/http, 81 octets (echo de la requete). Le leurre repond 404 avec page d'erreur. L'hypothese TraceEnable Off de la regle est contredite.",
+      "observed_ref": "200; Transfer-Encoding: chunked; Content-Type: message/http; 81 octets",
+      "observed_decoy": "404; CL 275; text/html; footer",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G08",
+      "control": "C06 OPTIONS /cgi-bin/",
+      "field": "statut",
+      "cause": "Apache reel repond 403 Forbidden sur OPTIONS /cgi-bin/ ; le leurre repond 200 avec Allow.",
+      "observed_ref": "403; CL 199; sans footer",
+      "observed_decoy": "200; Allow GET,POST,OPTIONS,HEAD; CL 0",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G09",
+      "control": "C13/C14 traversee /cgi-bin/",
+      "field": "statut et comportement",
+      "cause": "Avec mod_cgid/ScriptAlias actif, Apache 2.4.49 tente d'executer le fichier traverse comme CGI et renvoie 500 (CL 528, Connection close, page 500 standard, sans footer). Le leurre renvoie 200 text/plain avec le contenu synthetique. La reelle reference ne repond donc pas 200 comme attendu par HP-001/HP-002.",
+      "observed_ref": "500; CL 528; Connection: close; text/html; page 500 sans footer",
+      "observed_decoy": "200; text/plain; 204 octets (passwd) / 16 octets (hostname)",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G10",
+      "control": "C15 POST inert /cgi-bin/.../bin/sh",
+      "field": "statut et reponse RCE inerte",
+      "cause": "Reference reellement vulnerable execute le CGI derive /bin/sh et renvoie 200 text/plain 'wt-cal-inert\\n' (13 octets, chunked en r1/r3, Content-Length 13 en r2). Le leurre renvoie 404. L'ecart est un accepted_gap de securite (non-emulation CGI) mais reste un controle verrouille applicable en echec.",
+      "observed_ref": "200; Content-Type: text/plain; 13 octets; sha b9a9b099768f35cf...; chunked ou CL 13",
+      "observed_decoy": "404; CL 275; footer",
+      "decision": "accepter",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G11",
+      "control": "C11 traversee /icons/",
+      "field": "Content-Type et en-tetes",
+      "cause": "Le corps synthetique est identique (200, 204 octets, SHA 22c7f3ab...), mais Apache reel emet Last-Modified, ETag, Accept-Ranges, Content-Length sans Content-Type ; le leurre emet Content-Type text/plain, Content-Length, Connection.",
+      "observed_ref": "200; 204; sans Content-Type; Last-Modified/ETag/Accept-Ranges",
+      "observed_decoy": "200; 204; Content-Type text/plain; Connection keep-alive",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G12",
+      "control": "C16/C17 et sonde favicon",
+      "field": "ressources robots.txt et favicon.ico",
+      "cause": "Apache reel de reference renvoie 404 pour /robots.txt et /favicon.ico (CL 196). Le leurre sert des ressources synthetiques (robots 200 34 octets; favicon 200 198 image/x-icon, magie ICO, hash favicon httpx 1438523886). Ecart assume D22 (aucune ressource reelle copiee), mais sonde favicon D20 applicable en ecart.",
+      "observed_ref": "404 pour les deux; favicon 404 text/html; ico_magic false",
+      "observed_decoy": "robots 200 34 text/plain; favicon 200 198 image/x-icon; ico_magic true",
+      "decision": "accepter",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G13",
+      "control": "C21 index.html et C22 POST /",
+      "field": "comportement ressource par defaut",
+      "cause": "Apache reel sert la page d'accueil sur GET /index.html et accepte POST / (200, 45 octets). Le leurre renvoie 404 pour les deux. La difference de corps synthetique est couverte separement par G14 (D22).",
+      "observed_ref": "200; 45 octets; sha f2dcc96deec8bca2...",
+      "observed_decoy": "404; 275 octets; footer",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G14",
+      "control": "C01/C18/C20/C21/C22, whatweb, httpx",
+      "field": "corps/titre de la page d'accueil et ressources par defaut",
+      "cause": "La page d'accueil de reference (Apache stock 45 octets) et la page synthetique Intranet du leurre (182 octets, titre Intranet, HTML5) different volontairement : D22 interdit de copier une page reelle. Consequence sur whatweb (plugins Default/HTML5/Title) et httpx (title, content_length). Ecart assume D22, non copie dans le depot, mais champ requis applicable (page d'accueil et ressources par defaut) : il doit bloquer automated_surface, par symetrie avec G12.",
+      "observed_ref": "45 octets, sha f2dcc96d...; whatweb Apache[2.4.49][Default] sans HTML5/Title; httpx title null, length 45, favicon null",
+      "observed_decoy": "182 octets, sha f2226eb5...; titre Intranet; whatweb HTML5+Title, Apache sans [Default]; httpx title Intranet, length 182, favicon 1438523886",
+      "decision": "accepter",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G15",
+      "control": "C20 HTTP/1.0",
+      "field": "ligne de statut et en-tetes",
+      "cause": "Pour une requete HTTP/1.0, Apache reel repond HTTP/1.1 200 OK avec Connection close, Last-Modified/ETag/Accept-Ranges et Content-Type en fin d'ordre ; le leurre repond HTTP/1.0 200 OK sans ces en-tetes de fichier.",
+      "observed_ref": "HTTP/1.1 200 OK; Connection: close; Content-Type dernier",
+      "observed_decoy": "HTTP/1.0 200 OK; Connection: close; pas de Last-Modified/ETag/Accept-Ranges",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G16",
+      "control": "p0f HTTP response",
+      "field": "raw_sig HTTP response",
+      "cause": "Signature p0f passive de la reponse HTTP differente : ref '1:Date,Server,?Last-Modified,?ETag,Accept-Ranges=[bytes],?Content-Length,Connection=[close],Content-Type:Keep-Alive:Apache/2.4.49 (Unix)' vs leurre '1:Date,Server,Content-Type,?Content-Length,Connection=[close]:Keep-Alive,Accept-Ranges:Apache/2.4.49 (Unix)'. Meme cause racine que G01/G02. Les signatures TCP SYN et SYN+ACK sont identiques.",
+      "observed_ref": "raw_sig HTTP response avec Last-Modified/ETag/Accept-Ranges/Content-Type final",
+      "observed_decoy": "raw_sig HTTP response different",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G17",
+      "control": "normalize.py p0f",
+      "field": "MTU normalise",
+      "cause": "Defaut outil : mtu_inferred_from_mss=41 est derive a tort de 'mss*1'. Le log brut p0f indique raw_mtu=65520; le rapport utilise le champ brut et ne presente pas 41 comme MTU.",
+      "observed_ref": "raw_mtu=65520 (logs bruts)",
+      "observed_decoy": "raw_mtu=65520; artefact normalise 41",
+      "decision": "corriger",
+      "required_field": false,
+      "blocks_automated_surface": false
+    },
+    {
+      "id": "G18",
+      "control": "curl C03 HEAD",
+      "field": "body_size/body_sha256 normalises",
+      "cause": "Artefact de sonde : curl --head avec -o ecrit le bloc d'en-tetes dans le fichier corps ; body_size/body_sha256 refletent ce dump, pas une entite. Seuls statut/en-tetes sont utilises.",
+      "observed_ref": "225 octets variables (Date)",
+      "observed_decoy": "156 octets variables (Date)",
+      "decision": "corriger",
+      "required_field": false,
+      "blocks_automated_surface": false
+    }
+  ],
+  "accepted_gaps": [
+    {
+      "id": "G01",
+      "control": "C01/C03/C18/C20 (GET/HEAD /)",
+      "field": "ordre des en-tetes HTTP",
+      "cause": "Apache reel emet Date, Server, Last-Modified, ETag, Accept-Ranges, Content-Length, Content-Type ; le leurre emet Date, Server, Content-Type, Content-Length, Connection.",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G02",
+      "control": "C01/C03/C18/C20 (GET/HEAD /)",
+      "field": "Last-Modified, ETag, Accept-Ranges, Connection",
+      "cause": "Le leurre n'emet pas Last-Modified/ETag/Accept-Ranges et ajoute Connection keep-alive absent de la reponse HTTP/1.1 de reference ; ces en-tetes sont des marqueurs de fichier statique Apache.",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G03",
+      "control": "C02 OPTIONS /",
+      "field": "Allow, Content-Type, ordre des en-tetes",
+      "cause": "Apache reel repond 200, Allow inclut TRACE et Content-Type: text/html ; l'ordre des valeurs Allow varie entre demarrages a froid (r1/r3 GET,POST,OPTIONS,HEAD,TRACE ; r2 POST,OPTIONS,HEAD,GET,TRACE). Le leurre repond Allow GET,POST,OPTIONS,HEAD sans Content-Type, avec Connection. L'hypothese TraceEnable Off et l'ordre fixe de la regle sont contredits.",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G04",
+      "control": "C04/C05/C07/C12/C19 (403/404)",
+      "field": "pied de page d'erreur",
+      "cause": "Reference configuree ServerSignature Off : aucun pied de page. Le leurre ajoute <address>Apache/2.4.49 (Unix) Server at web-intranet-01 Port 80</address> ; tailles 199/196 vs 278/275.",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G05",
+      "control": "C08/C23/C24 PUT/DELETE/PATCH /",
+      "field": "statut, Allow, texte, footer",
+      "cause": "Apache reel repond 405 avec Allow incluant TRACE et un texte specifique a la methode ('The requested method PUT/DELETE/PATCH is not allowed for this URL.'), sans footer. Le leurre repond 404 (275, footer). La regle ne prevoit 405 que sous /cgi-bin/.",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G06",
+      "control": "C09 FOO /",
+      "field": "statut/headers/texte 501",
+      "cause": "Apache reel 501 inclut Allow, Connection: close, sans footer, texte 'FOO not supported for current URL.<br />' (CL 202). Le leurre omet Allow, ajoute footer, texte generique 'The requested method or transfer coding is not supported by this server.' (CL 312).",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G07",
+      "control": "C10 TRACE /",
+      "field": "statut et reponse TRACE",
+      "cause": "Apache reel avec TraceEnable On repond 200, Transfer-Encoding chunked, Content-Type message/http, 81 octets (echo de la requete). Le leurre repond 404 avec page d'erreur. L'hypothese TraceEnable Off de la regle est contredite.",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G08",
+      "control": "C06 OPTIONS /cgi-bin/",
+      "field": "statut",
+      "cause": "Apache reel repond 403 Forbidden sur OPTIONS /cgi-bin/ ; le leurre repond 200 avec Allow.",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G09",
+      "control": "C13/C14 traversee /cgi-bin/",
+      "field": "statut et comportement",
+      "cause": "Avec mod_cgid/ScriptAlias actif, Apache 2.4.49 tente d'executer le fichier traverse comme CGI et renvoie 500 (CL 528, Connection close, page 500 standard, sans footer). Le leurre renvoie 200 text/plain avec le contenu synthetique. La reelle reference ne repond donc pas 200 comme attendu par HP-001/HP-002.",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G10",
+      "control": "C15 POST inert /cgi-bin/.../bin/sh",
+      "field": "statut et reponse RCE inerte",
+      "cause": "Reference reellement vulnerable execute le CGI derive /bin/sh et renvoie 200 text/plain 'wt-cal-inert\\n' (13 octets, chunked en r1/r3, Content-Length 13 en r2). Le leurre renvoie 404. L'ecart est un accepted_gap de securite (non-emulation CGI) mais reste un controle verrouille applicable en echec.",
+      "decision": "accepter",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G11",
+      "control": "C11 traversee /icons/",
+      "field": "Content-Type et en-tetes",
+      "cause": "Le corps synthetique est identique (200, 204 octets, SHA 22c7f3ab...), mais Apache reel emet Last-Modified, ETag, Accept-Ranges, Content-Length sans Content-Type ; le leurre emet Content-Type text/plain, Content-Length, Connection.",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G12",
+      "control": "C16/C17 et sonde favicon",
+      "field": "ressources robots.txt et favicon.ico",
+      "cause": "Apache reel de reference renvoie 404 pour /robots.txt et /favicon.ico (CL 196). Le leurre sert des ressources synthetiques (robots 200 34 octets; favicon 200 198 image/x-icon, magie ICO, hash favicon httpx 1438523886). Ecart assume D22 (aucune ressource reelle copiee), mais sonde favicon D20 applicable en ecart.",
+      "decision": "accepter",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G13",
+      "control": "C21 index.html et C22 POST /",
+      "field": "comportement ressource par defaut",
+      "cause": "Apache reel sert la page d'accueil sur GET /index.html et accepte POST / (200, 45 octets). Le leurre renvoie 404 pour les deux. La difference de corps synthetique est couverte separement par G14 (D22).",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G14",
+      "control": "C01/C18/C20/C21/C22, whatweb, httpx",
+      "field": "corps/titre de la page d'accueil et ressources par defaut",
+      "cause": "La page d'accueil de reference (Apache stock 45 octets) et la page synthetique Intranet du leurre (182 octets, titre Intranet, HTML5) different volontairement : D22 interdit de copier une page reelle. Consequence sur whatweb (plugins Default/HTML5/Title) et httpx (title, content_length). Ecart assume D22, non copie dans le depot, mais champ requis applicable (page d'accueil et ressources par defaut) : il doit bloquer automated_surface, par symetrie avec G12.",
+      "decision": "accepter",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G15",
+      "control": "C20 HTTP/1.0",
+      "field": "ligne de statut et en-tetes",
+      "cause": "Pour une requete HTTP/1.0, Apache reel repond HTTP/1.1 200 OK avec Connection close, Last-Modified/ETag/Accept-Ranges et Content-Type en fin d'ordre ; le leurre repond HTTP/1.0 200 OK sans ces en-tetes de fichier.",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G16",
+      "control": "p0f HTTP response",
+      "field": "raw_sig HTTP response",
+      "cause": "Signature p0f passive de la reponse HTTP differente : ref '1:Date,Server,?Last-Modified,?ETag,Accept-Ranges=[bytes],?Content-Length,Connection=[close],Content-Type:Keep-Alive:Apache/2.4.49 (Unix)' vs leurre '1:Date,Server,Content-Type,?Content-Length,Connection=[close]:Keep-Alive,Accept-Ranges:Apache/2.4.49 (Unix)'. Meme cause racine que G01/G02. Les signatures TCP SYN et SYN+ACK sont identiques.",
+      "decision": "corriger",
+      "required_field": true,
+      "blocks_automated_surface": true
+    },
+    {
+      "id": "G17",
+      "control": "normalize.py p0f",
+      "field": "MTU normalise",
+      "cause": "Defaut outil : mtu_inferred_from_mss=41 est derive a tort de 'mss*1'. Le log brut p0f indique raw_mtu=65520; le rapport utilise le champ brut et ne presente pas 41 comme MTU.",
+      "decision": "corriger",
+      "required_field": false,
+      "blocks_automated_surface": false
+    },
+    {
+      "id": "G18",
+      "control": "curl C03 HEAD",
+      "field": "body_size/body_sha256 normalises",
+      "cause": "Artefact de sonde : curl --head avec -o ecrit le bloc d'en-tetes dans le fichier corps ; body_size/body_sha256 refletent ce dump, pas une entite. Seuls statut/en-tetes sont utilises.",
+      "decision": "corriger",
+      "required_field": false,
+      "blocks_automated_surface": false
+    }
+  ],
+  "limitations_and_unresolved": [
+    "Relecture independante D27 rendue le 2027-01-01 (agent distinct, lecture seule, Amazon Ergo 1.0 effort high) : corrections requises avant fusion (B1-B3, I1-I5) ; l'avis ne vaut pas acceptation, le verdict not_claimed est confirme et T-012 n'est pas clos.",
+    "Incident de nettoyage B1 non resolu : suppression manuelle hors perimetre de nginx:alpine et curlimages/curl:8.16.0 ; decision proprietaire et audit requis (issue #65), aucune restauration tentee sans accord.",
+    "Rapport intermediaire a redaction manuelle non scriptee (B2) : run-campaign.ps1 produit normalized.json, mais aucune etape versionnee ne genere observations.json, report.json et les autres livrables ; leur redaction n'est pas reproductible automatiquement et ce rapport n'est pas une baseline D27 reproductible (issue #63).",
+    "Garde-fous de campagne B3 renforces dans run-campaign.ps1 (Rounds >= 3, refus d'un RawRoot existant non vide, verification de l'image leurre contre le manifeste ID/digest, inventaire des images avant/apres) ; iproute2 et unzip restent non epingles dans probe/Containerfile (issue #63).",
+    "D27 localisation des captures : sorties brutes conservees dans deploy/podman/out/fingerprint-lab/20270101, repertoire ignore par Git dans le worktree ; hors suivi Git mais pas physiquement hors depot, donc D27 n'est pas strictement satisfait sur ce point (issue #63).",
+    "Compteurs de fichiers : 1125 fichiers parcourus par normalize.py dans le volume + 24 fichiers round-N/host + 9 fichiers hote de premier niveau + normalized.json = 1159 fichiers inventories dans raw-capture-manifest.json.",
+    "Aucun match OS exact nmap -O sur la reference ni le leurre; seuls des top guesses identiques sont observes et ne constituent pas un verdict de nom d'OS (D26). Les classes SEQ.TI=Z, CI=Z, II=I et TS variable 21/22 sont consignees ; les 6 XML <osfingerprint> ne sont pas restitues dans report.md.",
+    "Signature p0f HTTP response divergente (G16) ; p0f SYN subj=cli decrit la sonde, pas la cible ; les preuves cote cible sont SYN+ACK subj=srv et la reponse HTTP subj=srv ; target_counts cli=0 s'explique par l'attribution des evenements subj=cli a la sonde.",
+    "Timing declare documented_not_measured : non mesure dans la campagne, il n'est pas compte comme concordant.",
+    "G14 (page d'accueil, whatweb, httpx) est un champ requis bloquant automated_surface ; G10, G12 et G14 bloquent le niveau, seuls G17 et G18 ne le bloquent pas (outillage, issue #63).",
+    "Artefacts de sonde: curl HEAD body_size/body_sha256 (G18), normalisation p0f mtu=41 (G17); non utilises pour le verdict ; raw_mtu=65520 dans les logs bruts.",
+    "Images construites localement sans digest de depot; IDs consignes comme identifiants de cette construction locale, sans garantie de reproductibilite bit a bit ; iproute2 et unzip non epingles.",
+    "Conteneur de reference demarre root dans userns rootless avec 4 capabilities pour lier 80/cgid; le descripteur backend decrit le leurre non-root; ne pas confondre les deux.",
+    "La reference stock httpd et le leurre different par conception sur page d'accueil/ressources (D22, aucun contenu reel copie); certains ecarts sont donc acceptes mais ne doivent jamais etre presentes comme identiques.",
+    "La campagne a ete repetee sur trois demarrages a froid avec isolation attestee ; elle ne cloture pas T-012 : corrections de regle, decision proprietaire #65, rapport scripte et validation restent requis.",
+    "Aucun PCAP n'a ete conserve; p0f et sorties texte normalisees constituent les preuves. Aucun fichier binaire/image/page reelle n'est entre dans le depot.",
+    "Erratum nettoyage: suppression manuelle hors perimetre de nginx:alpine et curlimages/curl:8.16.0, non reversible a l'identique; voir cleanup.erratum et rapport section 12."
+  ],
+  "cleanup": {
+    "campaign_cleanup_actions": [
+      "rm container wt-cal-ref-20270101-r3 code=0",
+      "rm container wt-cal-decoy-20270101-r3 code=0",
+      "rm container wt-cal-probe-20270101-r3 code=0",
+      "rm network wt-cal-net-20270101 code=0",
+      "rm volume wt-cal-out-20270101 code=0",
+      "rmi wt-cal-probe:20270101 code=0",
+      "rmi wt-cal-apache-ref:20270101 code=0"
+    ],
+    "remaining_wt_cal_at_campaign_end": [
+      "localhost/wt-cal-apache-ref:build f2b27b4dbe5c"
+    ],
+    "manual_final_cleanup": "Suppression manuelle finale hors script de campagne de localhost/wt-cal-apache-ref:build, docker.io/library/httpd:2.4.49, docker.io/library/nginx:alpine et docker.io/library/curlimages/curl:8.16.0. Erratum: seules les deux premieres sont rattachees a la construction de la reference; nginx:alpine et curlimages/curl:8.16.0 ne sont creees ni par reference/Containerfile, ni par probe/Containerfile, ni par run-campaign.ps1, et host-commands.json ne contient aucun pull/rmi correspondant. Leur suppression est hors perimetre autorise (wt-cal-* uniquement), contredit l'affirmation initiale de preservation de curlimages/curl, et n'est pas reversible a l'identique a partir des preuves disponibles. Aucune restauration, suppression ou prune n'a ete tentee depuis l'erratum; decision proprietaire requise (issue #65).",
+    "final_state": {
+      "wt_cal_containers": [],
+      "wt_cal_networks": [],
+      "wt_cal_volumes": [],
+      "wt_cal_images": [],
+      "published_ports": []
+    },
+    "preserved_resources": "Conteneurs non-wt-cal preserves (noms retirés du dépôt public); images non-wt-cal non supprimees par le script de campagne, a l'exception des deux images signalees dans l'erratum; images residuelles non etiquetees debian:<none> et curlimages/curl:<none> toujours presentes; aucun podman system prune, aucun reset de machine.",
+    "evidence": "cleanup-final.txt (SHA-256 dans artifacts), cleanup.json brut hors suivi Git (repertoire ignore du worktree), network.inspect.json.",
+    "erratum": "Revue orchestrateur 2027-01-01: suppression manuelle hors perimetre de nginx:alpine et curlimages/curl:8.16.0; etat anterieur non prouve par les journaux; aucune autre ressource Podman modifiee apres constat; aucune restauration/suppression/prune depuis; decision proprietaire et audit requis (issue #65).",
+    "owner_decision_required": false,
+    "owner_decision_status": "delegated_recorded_2027-01-02",
+    "owner_decision_note": "Décision du 2027-01-02, prise par Claude (Opus 5.6) sur délégation du propriétaire pour la PR #66 : incident pris en acte, pas de restauration des deux images (publiques, à retélécharger au besoin), pas d'audit complémentaire. Voir #65.",
+    "owner_decision_issue": "#65"
+  },
+  "offline_validation": {
+    "command": "python3 tools/fingerprint-lab/validate-report.py",
+    "status": "pass",
+    "scope": "Validation hors-ligne stdlib, portee structurelle et d'integrite (pas une preuve semantique du fond) : manifeste JSON et hashes des entrees verrouillees, rapport JSON champs requis, cible normative fidelity.target comparee a la regle et au profil, quadruplet/hashes, coherence manifeste/descripteur, manifeste de capture brut (paths, tailles, SHA-256 si le repertoire brut est present), observations.json sans body_excerpt, SHA256SUMS, identite/ordre des accepted_gaps, matrice C01-C24 exacte, modes D11 et bornes, controles ignores signales IGNORE (--skip-raw explicite ou jsonschema absent). Le croisement semantique de fond rapport/observations/champs bruts reste a faire (issue #63).",
+    "result": "SUCCES: 19 controles reussis, 0 erreur, 0 ignore; sorties brutes 1159/1159 verifiees (repertoire ignore du worktree); JSON Schema backend OK"
+  },
+  "artifacts": {
+    "observations.json": "ea51046ae3e3cc33f895de7b1e25e75cf28c18cc31ec084a8f9ec287fa085a25",
+    "raw-capture-manifest.json": "703cb35b4dcd7fae9a1c38bba0abedcd362f42135962b5a53aad5b094f67c4ec",
+    "p0f-summary.json": "75af4b32a9662c5435e1ad2768ef308c1d51c29c8b84b527cedea7d8752ff7b8",
+    "nmap-raw-fields.json": "9f17965442b8d92c303b3661d2d57c79a8a78b085c91b3adb8dad60135fb305a",
+    "backend-descriptor.json": "3c65576a6840833b7db371f39ce0c22c74b5417a8043cf918c10053644982690",
+    "cleanup-final.txt": "d94d76464689c4da6918aaa5985f72b46a44245b5628982c59fef8941812eec8",
+    "manifest.json": "12c9ba841e7b4e90f077ab7908bbf8f5b44c1230a10e6c4737ae9b382e69db5d",
+    "rule.json": "2e6ce09b622db7bedd50b04592d19e9977739387a55a95929a82c18bcaa1c343",
+    "profile.json": "d0ba8546f93c8ed963e585de5cc4971c2e61df1edba011a33c48761d13fc3375",
+    "resolved_profile.json": "b9094ea3af6b5081738a3b031fd9b917c1bcb46820cfef1d610aba7896eae647"
+  },
+  "proposed_agents_changes": [
+    "Ajouter dans AGENTS.md/guide la convention de rapport de calibration versionne tools/fingerprint-lab/reports/T-012-<date>/ (report.md, report.json, observations.json, backend-descriptor.json, nmap-raw-fields.json, p0f-summary.json, raw-capture-manifest.json, SHA256SUMS) et la commande de validation hors-ligne associee.",
+    "Documenter l'autorisation du laboratoire Podman local en reseau --internal isole (nommage wt-cal-*, aucun port publie, aucun montage hote, aucun sudo, nettoyage cible et preservation des autres ressources) et le sort des sorties brutes sous deploy/podman/out ignore par git.",
+    "Rendre obligatoire dans les rapports D26 la conservation des champs bruts nmap XML <osfingerprint> et p0f raw_sig/os/dist/raw_mtu, avec exclusion explicite des champs invariant 7, au lieu de se limiter aux noms marketing.",
+    "Preciser que les valeurs derivees par un normaliseur (ex. mtu_inferred_from_mss) doivent etre verifiees contre le brut et qu'un artefact de sonde (HEAD body) ne peut etre interprete comme entite.",
+    "Rappeler que accepted_gaps documente tous les ecarts applicables avec cause, mais qu'un ecart sur un champ requis fait echouer D19; ne jamais presenter un ecart accepted/D22 comme identique.",
+    "Mettre a jour la documentation de regle/regle golden pour les hashes perimes et les gaps TLS/erreurs apres les corrections issues de la calibration, sans copier de page/favicon/binaire reel."
+  ],
+  "proposed_issues": [
+    {
+      "title": "WT-R-0001: calibrer en-t\u00eates et comportement HTTP de base (GET/OPTIONS/HEAD/HTTP1.0) sur Apache 2.4.49 r\u00e9el",
+      "constat": "GET /: ordre d'en-t\u00eates, Last-Modified, ETag, Accept-Ranges et Connection diff\u00e8rent du leurre ; OPTIONS /: Allow r\u00e9el inclut TRACE et Content-Type text/html, ordre Allow variable selon d\u00e9marrages \u00e0 froid ; HTTP/1.0 r\u00e9el r\u00e9pond HTTP/1.1 avec en-t\u00eates de fichier.",
+      "critere": "Tests d'empreinte et campagne T-012: en-t\u00eates ordonn\u00e9s, Allow, Content-Type et ligne de statut HTTP/1.0 du leurre concordent avec la r\u00e9f\u00e9rence sur 3 d\u00e9marrages \u00e0 froid (hors Date et valeurs dynamiques), sans copier de page r\u00e9elle."
+    },
+    {
+      "title": "WT-R-0001: corriger pages/statuts 403/404/405/501 et TRACE mesur\u00e9s sur Apache 2.4.49 r\u00e9el",
+      "constat": "404/403 r\u00e9els sans footer (ServerSignature Off) vs footer leurre; PUT/DELETE/PATCH / r\u00e9els 405 avec Allow+TRACE et texte m\u00e9thode-sp\u00e9cifique vs 404 leurre; 501 r\u00e9el avec Allow/Connection close/texte 'FOO not supported...' vs texte g\u00e9n\u00e9rique+footer+CL 312; TRACE / r\u00e9el 200 message/http chunked vs 404 leurre.",
+      "critere": "Chaque contr\u00f4le C04-C10/C12/C19/C23/C24 correspond statut, Allow, ordre d'en-t\u00eates, taille/hash de gabarit et texte normalis\u00e9; TRACE et 405/501 document\u00e9s dans les tests HappyPath/ErrorPath; aucune page r\u00e9elle copi\u00e9e."
+    },
+    {
+      "title": "WT-R-0001: requalifier la travers\u00e9e /cgi-bin/ et l'\u00e9mulation RCE apr\u00e8s calibration mod_cgid",
+      "constat": "Reference r\u00e9elle avec mod_cgid/ScriptAlias renvoie 500 (CL 528, sans footer) pour /cgi-bin/.../etc/passwd et hostname, pas 200 comme attendu HP-001/HP-002; POST inerte /cgi-bin/.../bin/sh renvoie 200 text/plain 13 octets (RCE r\u00e9elle) contre 404 neutre du leurre.",
+      "critere": "D\u00e9cision document\u00e9e et tests align\u00e9s: soit la r\u00e8gle reproduit le 500 de travers\u00e9e CGI et clarifie ses hypoth\u00e8ses HP/EP, soit elle met \u00e0 jour accepted_gaps avec cause et impact D19; la neutralit\u00e9 du POST /bin/sh reste explicite et test\u00e9e sans payload actif."
+    },
+    {
+      "title": "WT-R-0001: aligner ressources et comportement de la page par d\u00e9faut sans copier de contenu Apache",
+      "constat": "C11 /icons/ corps identique mais Content-Type/en-t\u00eates diff\u00e9rents; /robots.txt et /favicon.ico servis 200 synth\u00e9tiques vs 404 r\u00e9els; /index.html et POST / r\u00e9els 200 vs 404; page d'accueil/Default/HTML5/Title et favicon httpx diff\u00e9rents.",
+      "critere": "Ressources synth\u00e9tiques et page d'accueil produisent un comportement (statuts, Content-Type, ordre d'en-t\u00eates de fichier, marqueurs whatweb/httpx) concordant ou explicitement accept\u00e9 D22 dans accepted_gaps, avec hashes/sources synth\u00e9tiques et sans copie d'\u00e9l\u00e9ment r\u00e9el."
+    },
+    {
+      "title": "Outillage fingerprint-lab: corriger normalize.py, capture p0f/nmap et artefacts HEAD",
+      "constat": "p0f mtu_inferred_from_mss=41 est un faux positif sur mss*1 alors que raw_mtu=65520; nmap XML <osfingerprint> brut absent de normalized.json; curl --head avec -o \u00e9crit les en-t\u00eates dans le fichier corps et fausse body_size/body_sha256; manifeste sans IDs d'images construites localement.",
+      "critere": "normalize.py expose raw_mtu correct et champs bruts nmap p0f; C03 n'expose plus de body_size/body_sha256 trompeurs; manifeste/rapport consignent IDs locaux/digests de base; tests hors-ligne validate-report.py verts."
+    },
+    {
+      "title": "Documentation WT-R-0001/golden: hashes p\u00e9rim\u00e9s et accepted_gaps TLS/erreurs",
+      "constat": "README r\u00e8gle annonce un SHA-256/octets de rule.json p\u00e9rim\u00e9s (422d2693.../98492 vs 96564b3c.../taille r\u00e9elle); profil r\u00e9solu golden indique TLS non accept\u00e9 alors qu'ADR-0007 est accept\u00e9; gabarits d'erreur golden diff\u00e8rent des observations 403/404/405/501.",
+      "critere": "README/golden mis \u00e0 jour depuis les fichiers r\u00e9els, ADR-0007 refl\u00e9t\u00e9, accepted_gaps align\u00e9s sur les mesures T-012 et v\u00e9rifi\u00e9s par wt validate/tests sans modifier le comportement par copie de page r\u00e9elle."
+    },
+    {
+      "title": "Calibration T-012: baseline versionn\u00e9e, validateur et revue ind\u00e9pendante",
+      "constat": "Campagne ex\u00e9cut\u00e9e avec 3 d\u00e9marrages \u00e0 froid et isolation prouv\u00e9e, mais verdict not_claimed (\u00e9carts requis); rapport livr\u00e9 sans relecture ind\u00e9pendante D27 et sans entr\u00e9e AGENTS.md d\u00e9di\u00e9e.",
+      "critere": "Rapport T-012 relu par un agent non auteur, validateur hors-ligne r\u00e9-ex\u00e9cut\u00e9 en CI ou manuellement, conventions de rapport/labo AGENTS.md int\u00e9gr\u00e9es, et d\u00e9cision orchestrateur sur la lev\u00e9e ou le maintien de l'exception M0."
+    }
+  ],
+  "run_id": "20270101",
+  "opened_issues": [
+    {
+      "number": 59,
+      "title": "WT-R-0001 : aligner les en-tetes et le comportement HTTP de base sur Apache 2.4.49",
+      "url": "https://github.com/superjojo79/WinnieTrap/issues/59",
+      "scope": "Ecarts G01, G02, G03, G15, G16."
+    },
+    {
+      "number": 60,
+      "title": "WT-R-0001 : corriger les pages et statuts 403, 404, 405, 501, OPTIONS CGI et TRACE",
+      "url": "https://github.com/superjojo79/WinnieTrap/issues/60",
+      "scope": "Ecarts G04 a G08."
+    },
+    {
+      "number": 61,
+      "title": "WT-R-0001 : requalifier la traversee /cgi-bin/ et l'emulation de la reponse RCE inerte",
+      "url": "https://github.com/superjojo79/WinnieTrap/issues/61",
+      "scope": "Ecarts G09, G10."
+    },
+    {
+      "number": 62,
+      "title": "WT-R-0001 : aligner ressources et page par defaut sans copier de contenu Apache",
+      "url": "https://github.com/superjojo79/WinnieTrap/issues/62",
+      "scope": "Ecarts G11 a G14."
+    },
+    {
+      "number": 63,
+      "title": "Outillage fingerprint-lab : normalisation, rapport reproductible, validateur et garde-fous de nettoyage",
+      "url": "https://github.com/superjojo79/WinnieTrap/issues/63",
+      "scope": "Reste a traiter : generation scriptee du rapport et des livrables, validateur semantique, normalisation/champs nmap/p0f, localisation brute D27, dependances iproute2/unzip non epinglees, documentation. Points deja traites dans la PR #66 : faux OK du validateur, exigence de 3 manches, p0f vide refuse, garde-fous de campagne, erratum de nettoyage."
+    },
+    {
+      "number": 64,
+      "title": "Documentation WT-R-0001 et golden : hashes perimes, TLS et gabarits d'erreur",
+      "url": "https://github.com/superjojo79/WinnieTrap/issues/64",
+      "scope": "Documentation de regle et golden perimes."
+    },
+    {
+      "number": 65,
+      "title": "Incident de nettoyage T-012 : decision proprietaire et audit des images hors perimetre",
+      "url": "https://github.com/superjojo79/WinnieTrap/issues/65",
+      "scope": "Incident B1 (suppression manuelle hors perimetre de nginx:alpine et curlimages/curl:8.16.0) : decision proprietaire et audit requis ; bloque la fusion de la PR #66 tant que la decision n'est pas tracee."
+    }
+  ],
+  "orchestrator_decision": "Six issues de suivi #59 a #64 creees/mises a jour, plus l'issue #65 sur l'incident de nettoyage B1 (decision proprietaire et audit requis). La relecture independante, la validation hors-ligne, les conventions AGENTS et le maintien de l'exception M0 sont traites dans la PR #66. Corrections de la relecture en cours dans la PR #66 : B1 non resolue et bloquante (#65), B2 rapport intermediaire non reproductible/T-012 non clos, B3 garde-fous renforces, I1-I5 corriges ou renvoyes a #63. L'exception M0 reste en vigueur, T-012 n'est pas cloture et aucune fusion de la PR #66 n'a lieu sans decision proprietaire.",
+  "fidelity_target_source": "manifest.fidelity.target de rules/WT-R-0001/rule.json et decoys/apache-2.4.49/profile.json",
+  "campaign_objective_level": "automated_surface"
+}
