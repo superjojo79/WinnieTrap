@@ -1,0 +1,11 @@
+{
+  "schema_version": "wt.siem/0.1",
+  "record_kind": "alert",
+  "alert": {
+    "code": "Heartbeat missing",
+    "severity": "high",
+    "occurred_at": "2026-12-30T22:20:30.123456Z",
+    "decoy_id": "decoy-wt-r-0001-lab",
+    "stream_id": null
+  }
+}

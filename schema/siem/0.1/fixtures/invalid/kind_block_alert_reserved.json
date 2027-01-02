@@ -1,0 +1,5 @@
+{
+  "schema_version": "wt.siem/0.1",
+  "record_kind": "block_alert",
+  "block_alert": {}
+}
