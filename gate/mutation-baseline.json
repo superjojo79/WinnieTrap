@@ -65,7 +65,7 @@
     "reviewer": "orchestrateur (D-047, 2026-12-31)"
   },
   {
-    "id": "crates/wt-engine/src/sink_client.rs:246:23: delete ! in SinkClient::spawn",
+    "id": "crates/wt-engine/src/sink_client.rs:210:23: delete ! in SinkClient::spawn",
     "justification": "Mutant non atteignable sur l'hôte de mutation Linux : la boucle appartient à la branche `#[cfg(not(unix))]` de `SinkClient::spawn`, absente de la compilation Linux ; la branche Windows est compilée et couverte par le test Windows `non_unix_spawn_waits_for_stop_until_shutdown`, qui vérifie que la tâche reste en attente jusqu'à l'arrêt demandé. Aucun comportement Linux n'est modifié.",
     "reviewer": "orchestrateur (D-049, 2026-12-31)"
   }

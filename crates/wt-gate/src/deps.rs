@@ -1514,7 +1514,7 @@ mod tests {
         assert!(report.forbidden_active.is_empty());
         assert!(report.boundary_violations.is_empty());
         assert!(report.diagnostics.is_empty());
-        assert_eq!(report.workspace_members.len(), 4);
+        assert_eq!(report.workspace_members.len(), 5);
         assert!(
             report
                 .workspace_members
