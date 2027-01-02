@@ -2,7 +2,7 @@
 
 > Source de vérité pour tous les agents (et les humains) qui travaillent dans ce dépôt. Tout autre fichier d'instructions (`AGENT.md`, `CLAUDE.md`, règles d'outils) doit renvoyer ici sans dupliquer le contenu.
 >
-> Version 0.9 — 2026-12-31. Stack et contrats arrêtés par les ADR 0001 à 0006 (`docs/adr/`), la revue croisée T-008 arbitrée dans `docs/adr/arbitrage-2026-12-30.md` et l'ADR-0007 TLS accepté le 2026-12-31 (qui amende partiellement 0002 et 0004). L'ADR-0009 réordonne les jalons et redéfinit le blocage d'IP au niveau de l'institution (amende partiellement 0003 et 0005). Les sections autrefois marquées « à compléter » sont renseignées ; les valeurs marquées « hypothèse » ou « à vérifier » dans les ADR restent à démontrer.
+> Version 0.9 — 2026-12-31. Stack et contrats arrêtés par les ADR 0001 à 0006 (`docs/adr/`), la revue croisée T-008 arbitrée dans `docs/adr/arbitrage-2026-12-30.md` et l'ADR-0007 TLS accepté le 2026-12-31 (qui amende partiellement 0002 et 0004). L'ADR-0009 réordonne les jalons et redéfinit le blocage d'IP au niveau de l'institution (amende partiellement 0003 et 0005). L'ADR-0012, accepté le 2027-01-02, fixe le récepteur d'événements (amende partiellement 0002 et 0005). Les sections autrefois marquées « à compléter » sont renseignées ; les valeurs marquées « hypothèse » ou « à vérifier » dans les ADR restent à démontrer.
 
 ## 1. Mission et rôles
 
@@ -66,7 +66,7 @@ Chaque règle embarque ses cas de test dans son paquet :
 
 ### 3.3 Tests de mutation
 
-- **Seuil minimum : 95 % de mutants tués.** S'applique au noyau et au moteur d'interprétation (`wt-core`, y compris le modèle de règle et l'interpréteur pur), au moteur d'exécution et d'empreinte (`wt-engine`, `wt-fingerprint`), au gate (`wt-gate`), à la console (`wt-console`), puis à la politique de garde-fous, au tarpit et aux connecteurs dès qu'ils existent. Le seuil est vérifié par paquet et globalement par le passage complet : chaque nuit, à l'acceptation d'un jalon et sur chaque étiquette de version (ADR-0010).
+- **Seuil minimum : 95 % de mutants tués.** S'applique au noyau et au moteur d'interprétation (`wt-core`, y compris le modèle de règle et l'interpréteur pur), au moteur d'exécution et d'empreinte (`wt-engine`, `wt-fingerprint`), au gate (`wt-gate`), à la console (`wt-console`), au relais et au récepteur d'événements (`wt-telemetry`), puis à la politique de garde-fous, au tarpit et aux connecteurs dès qu'ils existent. Le seuil est vérifié par paquet et globalement par le passage complet : chaque nuit, à l'acceptation d'un jalon et sur chaque étiquette de version (ADR-0010).
 - **Dans une PR**, seuls les mutants du diff sont évalués, avec une exigence plus stricte : aucun survivant non justifié. Le passage redevient complet si la PR supprime ou ignore un test, supprime une donnée de test, ou modifie le lockfile, la configuration de build ou la baseline. Une PR sans code Rust ni donnée de test n'en lance aucun (ADR-0010 D1 à D3).
 - **Règle de blocage** : tant qu'une issue `mutation-nocturne` est ouverte, aucune PR n'est fusionnée, sauf celle qui corrige l'échec (ADR-0010 D4).
 - Un paquet de règle étant de la donnée, la mutation ne s'y applique pas : la couverture des branches de données est assurée par les contrôles du gate `wt validate` sur les tests embarqués (couverture des transitions, matchers, tables, pages d'erreur, événements ; ADR-0001 D26).
@@ -234,6 +234,7 @@ Toute PR qui ajoute ou modifie un outil met ce tableau à jour.
 │   ├── wt-fingerprint/    # rendu octet-exact des réponses et profils (HTTP/1.x ordonné)
 │   ├── wt-engine/         # adaptateurs asynchrones : écoute HTTP, spool fsync, client sink, backend Podman, sink de test local
 │   ├── wt-gate/           # binaire `wt` : validate, gate mutation, deps (ne dépend jamais de wt-engine)
+│   ├── wt-telemetry/      # M0c : wt-relay et wt-receiver, TLS mutuel, hors de l'hôte du leurre (ADR-0012)
 │   └── wt-console/        # M1b : approbations ; M3a : supervision (processus séparé, rendu serveur sans JS)
 ├── rules/
 │   └── WT-R-0001/         # paquet : rule.json, README.md, fixtures/
